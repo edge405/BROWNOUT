@@ -2,6 +2,7 @@ class_name TownScape
 extends Street
 ## The barangay drawn from TownMap. Inherits the storm, the sky and the dawn from the story's street.
 
+var sky: Dictionary = TownNights.WEATHER.ulan
 var lamps: Array[OmniLight3D] = []
 var doors: Array[Node3D] = []
 var _lamp_glass: Array[MeshInstance3D] = []
@@ -545,6 +546,11 @@ func follow(at: Vector3, delta: float) -> void:
 func _weather_parts() -> void:
 	_make_rain(Vector3(0, 4.6, 0), Vector3(8.0, 0.1, 8.0), 1700, 0.62)
 	_follow.append(_rain[0])
+	if sky.wind > 0.0:
+		var gale: ParticleProcessMaterial = _rain[0].process_material
+		gale.direction = Vector3(-0.62, -1, 0.2)
+		gale.initial_velocity_min = 11.0
+		gale.initial_velocity_max = 14.0
 	var mist := GPUParticles3D.new()
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -575,12 +581,18 @@ func _weather_parts() -> void:
 	mist.layers = 4   # Kept out of the CCTV night light.
 	_eaves()
 
+func _apply_quality() -> void:
+	super()
+	env.volumetric_fog_density = 0.028 * sky.fog
+	for r in _rain:
+		r.amount_ratio *= sky.rain
+
 ## The open barangay needs a little more sky than the view from the store did.
 func _tint() -> void:
 	super()
 	var night := 1.0 - _dawn
 	env.ambient_light_energy += 0.16 * night
-	env.fog_density = 0.034 - 0.022 * _dawn
+	env.fog_density = 0.034 * sky.fog - 0.022 * _dawn * sky.fog
 	env.fog_light_color = Color("1b2740").lerp(Color("c69a86"), _dawn).lerp(Color("7f93b5"), _flash * 0.5)
 	env.background_color = Color("101a2c").lerp(Color("c98f78"), _dawn).lerp(Color("8fa6cc"), _flash * 0.6)
 	_sun.light_energy += 0.24 * night

@@ -164,7 +164,7 @@ func _make_rain(at: Vector3, box: Vector3, amount: int, life: float) -> void:
 	sm.emission_enabled = true
 	sm.emission = Color(0.16, 0.20, 0.26)
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# Drops right against the lens would read as white bars.
 	sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA

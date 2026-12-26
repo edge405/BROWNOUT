@@ -144,6 +144,9 @@ func setup(mode: String) -> void:
 			best.text += "    Today: %s" % (str(first) if first >= 0 else "not played")
 		factor.text = "Score x%.2f" % Modifiers.factor(_mods)
 	for id: String in Modifiers.ALL:
+		if Modifiers.ALL[id].get("town", false):
+			_mods.erase(id)
+			continue
 		var c := CheckButton.new()
 		c.text = "%s   x%.2f   %s" % [Modifiers.ALL[id].name, Modifiers.ALL[id].factor, Modifiers.ALL[id].en]
 		c.button_pressed = id in _mods

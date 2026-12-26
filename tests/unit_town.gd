@@ -9,10 +9,12 @@ func ok(v: bool, what: String) -> void:
 	checks += 1
 	if not v: failed += 1; printerr("FAILED: ", what)
 func _initialize() -> void:
-	for f: Callable in [geometry, commands, doors_and_hides, store, fairness, kapre, white, tiktik, tikbalang, manananggal, aswang, neighbours, economy, story, versus, partners, determinism]: f.call()
+	for f: Callable in [geometry, commands, doors_and_hides, store, fairness, kapre, white, tiktik, tikbalang, manananggal, aswang, neighbours, mercy, economy, story, versus, partners, determinism]: f.call()
 	print("%s unit_town: %d checks, %d failed" % ["PASS" if failed == 0 else "FAIL", checks, failed]); quit(1 if failed else 0)
 func fresh(beings := {}, night := 0, extra := {}, players := [1]) -> void:
-	var r := TownRun.begin("town", 5); r.night = night; var c := TownNights.for_run(r); c.beings = beings; c.deliveries = 0; c.notes = []; c.merge(extra, true)
+	var r := TownRun.begin("town", 5); r.night = night; var c := TownNights.for_run(r);
+	for how: String in ["sold", "waited", "kapre", "white", "aswang", "found", "tikbalang", "manananggal"]: r.flags["taught_" + how] = true   # The first warnings are behind us.
+	c.beings = beings; c.deliveries = 0; c.notes = []; c.merge(extra, true)
 	sim = TownSim.new(r, players, c); sim.auto_guests_off = true; k = sim.keepers[1]; got = {}
 	for f in sim.folk: f.plans.clear()
 func play(seconds: float, c: Cmd = null, until := "") -> bool:
@@ -136,8 +138,16 @@ func aswang() -> void:
 func neighbours() -> void:
 	fresh({}, 0); var f := sim.folk_named("kap"); f.plans = [[0.0, "lane_w", 3.0]]; play(12.0); ok(f.pos.distance_to(TownMap.PLACES.lane_w) < 3.0 or f.state in ["staying", "back", "going"], "neighbours keep their routines"); play(75.0); ok(f.at_home(), "and go home")
 	sim.delivery = {who = "ising", home = 3, item = "kandila", left = 50.0}; k.give("kandila"); k.pos = Vector2(21, -1.0); var money := sim.earned; use("home:3"); ok(sim.earned > money and sim.run.trust.ising == 2 and sim.delivery.is_empty(), "delivery pays and is remembered"); ok(k.count("kandila") == 1, "a trusted friend gives something back")
-	for id: String in ["berto", "nena", "joy", "kap"]: sim.take_folk(id, "test")
-	ok(sim.ending == "alone" and sim.run.lost.size() == 4, "four lost ends it")
+	for id: String in ["berto", "nena", "joy", "kap", "tess"]: sim.take_folk(id, "test")
+	ok(sim.ending == "alone" and sim.run.lost.size() == 5, "five lost ends it")
+## In the campaign a new danger teaches once before it costs.
+func mercy() -> void:
+	fresh(); sim.run.flags.clear(); sim.hurt(k, "white"); play(3.2); ok(sim.run.candles == 3 and sim.run.log[-1].get("mercy", false), "the first catch only warns"); k.safe = 0.0; sim.hurt(k, "white"); play(3.2); ok(sim.run.candles == 2, "the second costs a candle"); k.safe = 0.0; sim.hurt(k, "kapre"); play(3.2); ok(sim.run.candles == 2, "each danger warns once")
+	var kept := TownRun.from_dict(JSON.parse_string(JSON.stringify(sim.run.to_dict()))); ok(kept.flags.has("taught_white"), "and the lesson is saved")
+	fresh(); sim.run.flags.clear(); sim.run.mods = ["isang_kandila"]; sim.run.candles = 1; sim.hurt(k, "white"); play(3.2); ok(sim.ending == "white", "one candle means one candle")
+	fresh(); sim.run.mods = ["may_gabay"]; for i in 4: k.safe = 0.0; sim.hurt(k, "aswang"); play(3.2)
+	ok(sim.run.candles == 1, "with a guide every other catch only warns: %d" % sim.run.candles)
+	fresh(); sim.run.candles = 1; sim.earned = 999; sim.t = sim.config.length; sim.mistakes = 1; play(0.1); ok(sim.ending == "dawn" and sim.run.candles == 2, "dawn relights one"); fresh(); sim.run.candles = 1; sim.earned = 999; sim.t = sim.config.length; play(0.1); ok(sim.run.candles == 3, "a clean night relights two")
 func economy() -> void:
 	var r := TownRun.begin("town", 1); r.pesos = 200; r.stock.kape = 0; var p := r.price("kape"); ok(p > 0 and r.buy("kape") and r.stock.kape == 5 and r.pesos == 200 - p, "restock"); ok(r.buy("lente") and not r.buy("lente"), "an upgrade is bought once"); ok(not r.buy("cctv"), "no credit"); r.pesos = 50; r.pay(80); ok(r.pesos == 0 and r.debt == 30, "what is short becomes debt"); r.pesos = 100; r.pay(0); ok(r.debt == 0 and r.pesos == 70, "and is paid first")
 	r.night = 3; r.lost = ["kap"]; r.notes = ["belo"]; r.flags = {pahinga = true}; var q := TownRun.from_dict(JSON.parse_string(JSON.stringify(r.to_dict()))); ok(q.night == 3 and q.pesos == 70 and q.lost == ["kap"] and q.has("lente") and q.stock.kape == 5 and q.flags.pahinga, "save round trip"); ok(TownRun.from_dict({"mode": "town", "night": 1}).candles == 3 and TownRun.from_dict({"mode": "town", "future": 1, "upgrades": ["nope"]}).upgrades.is_empty(), "old and unknown fields are tolerated")

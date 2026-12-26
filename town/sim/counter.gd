@@ -143,7 +143,7 @@ func plan(i: int) -> Visit:
 		var other: String = ids[mini(int(d[9] * ids.size()), ids.size() - 1)]
 		if other != v.order[0]:
 			v.order.append(other)
-	v.patience = float(c.patience) * (0.9 + 0.2 * d[10]) * (1.25 if sim.run.has("bangko") else 1.0) * (0.75 if "nagmamadali" in sim.run.mods else 1.0) + (7.0 if v.order.size() > 1 else 0.0)
+	v.patience = float(c.patience) * (0.9 + 0.2 * d[10]) * (1.25 if sim.run.has("bangko") else 1.0) * (0.75 if "nagmamadali" in sim.run.mods else 1.0) * (1.3 if "may_gabay" in sim.run.mods else 1.0) + (7.0 if v.order.size() > 1 else 0.0)
 	if teach:
 		v.patience *= 1.5
 	return v

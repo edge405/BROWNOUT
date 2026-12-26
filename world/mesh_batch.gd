@@ -119,7 +119,8 @@ func card(material: String, at: Vector3, size: float, turn: Basis, color := Colo
 	var h := size * 0.5
 	for k: int in [0, 1, 2, 0, 2, 3]:
 		var uv: Vector2 = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)][k]
-		st.set_normal(turn.y)
+		# A crown is lit as one mass, not sheet by sheet.
+		st.set_normal((Vector3.UP + turn.y * signf(turn.y.y + 0.001) * 0.35).normalized())
 		st.set_uv(uv)
 		st.add_vertex(at + turn * Vector3((uv.x - 0.5) * size, h * 0.12 * (1.0 if k == 0 or k == 2 else -1.0), (uv.y - 0.5) * size))
 

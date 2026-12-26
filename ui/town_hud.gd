@@ -37,7 +37,7 @@ func _make_gauges() -> Control:
 	return g
 
 func _card_words() -> Array:
-	var under := "11:00 PM   ·   Quota P%d" % int(night.config.quota)
+	var under := "11:00 PM   ·   Quota P%d   ·   %s. %s" % [int(night.config.quota), night.scape.sky.name, night.scape.sky.en]
 	if night.hunter:
 		under = "Ikaw ang aswang. Patayin ang tatlong kandila bago mag-umaga.   ·   Put out three candles before dawn"
 	return [String(night.config.title).to_upper(), under]

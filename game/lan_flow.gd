@@ -113,7 +113,7 @@ func start(seed_value := 0) -> void:
 	var c := session.sim.config
 	# The guest is told the rules of the night, never its seed.
 	host.start(session, {mode = mode, night = run.night, upgrades = run.upgrades, lost = run.lost, hunter = hunter == 2, first = Snapshot.make(session.sim, 2),
-		config = {title = c.title, quota = c.quota, length = c.length, tells = c.tells, beings = c.beings, par = c.par}})
+		config = {title = c.title, quota = c.quota, length = c.length, tells = c.tells, beings = c.beings, par = c.par, weather = c.weather}})
 	_play(TownNight.new(session, run, c, hunts))
 
 func _play(n: TownNight) -> void:

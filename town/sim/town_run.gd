@@ -4,7 +4,7 @@ extends RefCounted
 
 const VERSION := 1
 const MAX_CANDLES := 3
-const MAX_LOST := 4
+const MAX_LOST := 5
 const DEBT_LIMIT := 250
 
 var mode := "town"           ## town, nightmare, seeded, coop, versus

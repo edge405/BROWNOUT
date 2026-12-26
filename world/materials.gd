@@ -35,6 +35,9 @@ static func surface(id: String) -> StandardMaterial3D:
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				m.alpha_scissor_threshold = 0.4
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				m.roughness_texture = null
+				m.roughness = 1.0
+				m.metallic_specular = 0.05
 	_cache[id] = m
 	return m
 

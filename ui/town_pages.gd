@@ -53,7 +53,7 @@ func setup(mode: String) -> void:
 	var words: Array = {"town": ["ANG BARYO", "Lola is not coming home tonight. Keep the store, walk the lane, and find out what happened to Rosa. Six nights, bills every morning, and everything out there learns."],
 		"seeded": ["HAMON NG BARYO", "One night, the same for everyone this week. Four presences chosen by the calendar. Try as often as you like; only your best counts."],
 		"nightmare": ["SARILING BANGUNGOT", "Choose what walks tonight. More danger, more points."]}[mode]
-	v.add_child(_tag(words[0], 60, Look.PAPER, "title"))
+	v.add_child(_tag(words[0], 42 if mode == "nightmare" else 60, Look.PAPER, "title"))
 	v.add_child(ui.para(_tag(words[1], 22), 680))
 	ui.gap(v, 4)
 	var best := _tag("", 22, Look.AMBER, "strong")
@@ -109,8 +109,9 @@ func setup(mode: String) -> void:
 	if mode == "town" and Profile.town.run != null:
 		v.add_child(_tag("Starting again replaces the run you left unfinished.", 19, Look.RED))
 	ui.gap(v, 4)
-	var start := ui.button(v, "Buksan ang tindahan   ·   Start", "town_start", mode)
-	ui.button(v, "Back", "title" if mode == "town" else "challenges")
+	var foot := _row(v)
+	var start := ui.button(foot, "Buksan ang tindahan   ·   Start", "town_start", mode)
+	ui.button(foot, "Back", "title" if mode == "town" else "challenges")
 	start.grab_focus.call_deferred()
 
 func challenges() -> void:
@@ -302,6 +303,8 @@ func finale(id: String, run: TownRun, practice: bool) -> void:
 	v.add_child(_tag("Nights %d    Longest streak %d    Neighbours lost %d    Papers %d    %d:%02d on shift" % [run.night + 1, run.acc.best_streak, run.lost.size(), run.notes.size(), int(run.clock) / 60, int(run.clock) % 60], 21))
 	ui.gap(v, 8)
 	ui.button(v, "Isa pa   ·   Again", "town_again")
+	if run.mode == "town" and not good:
+		ui.button(v, "Ulitin ang gabing ito   ·   Try this night again, as practice", "town_retry")
 	ui.button(v, "Review the night", "town_review")
 	ui.button(v, "Title", "title")
 	ui.focus_first()

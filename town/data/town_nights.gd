@@ -3,15 +3,21 @@ extends RefCounted
 ## Difficulty for the barangay. Each campaign night brings one new presence and keeps the old ones.
 
 const STORY: Array[Dictionary] = [
-	{title = "Ang Puno", length = 300.0, quota = 140, par = 9000, human = 0.70, tells = {hands = 1.0}, teach = "hands", twin = 0.0, latent = 0.0, hide = 0.0, double = 0.0, patience = 48.0, gap = 16.0, beings = {kapre = 2}, deliveries = 70.0, hunters = 1, first = 8.0},
-	{title = "Ang Babae sa Ulan", length = 330.0, quota = 155, par = 12500, human = 0.64, tells = {hands = 1.0, dry = 1.3}, teach = "dry", twin = 0.2, latent = 0.3, hide = 0.2, double = 0.1, patience = 44.0, gap = 15.0, beings = {kapre = 2, white = 2}, deliveries = 75.0, hunters = 1},
-	{title = "Mahinang Tiktik", length = 350.0, quota = 165, par = 13500, human = 0.60, tells = {hands = 1.0, dry = 1.0, again = 1.2}, teach = "", twin = 0.35, latent = 0.4, hide = 0.3, double = 0.2, patience = 42.0, gap = 14.0, beings = {kapre = 2, tiktik = 2, aswang = 2}, deliveries = 75.0, hunters = 1},
-	{title = "Baligtad", length = 370.0, quota = 185, par = 17500, human = 0.57, tells = {hands = 1.0, dry = 1.0, again = 1.0, leaf = 1.4}, teach = "leaf", twin = 0.45, latent = 0.5, hide = 0.3, double = 0.3, patience = 40.0, gap = 13.0, beings = {kapre = 3, white = 2, aswang = 2, tikbalang = 3}, deliveries = 70.0, hunters = 1},
-	{title = "Ang Kalahati", length = 390.0, quota = 200, par = 16000, human = 0.55, tells = {hands = 1.0, dry = 1.0, again = 1.0, leaf = 1.0}, teach = "", twin = 0.55, latent = 0.5, hide = 0.35, double = 0.35, patience = 38.0, gap = 12.0, beings = {kapre = 3, tiktik = 3, aswang = 3, manananggal = 3}, deliveries = 70.0, hunters = 1},
-	{title = "Ang Huling Brownout", length = 420.0, quota = 210, par = 19000, human = 0.52, tells = {hands = 1.0, dry = 1.0, again = 1.0, leaf = 1.0}, teach = "", twin = 0.65, latent = 0.6, hide = 0.4, double = 0.4, patience = 36.0, gap = 11.0, beings = {kapre = 3, white = 3, tiktik = 3, aswang = 4, manananggal = 3, tikbalang = 3}, deliveries = 75.0, hunters = 2, finale = true},
+	{title = "Ang Puno", weather = "ulan", length = 300.0, quota = 140, par = 9000, human = 0.70, tells = {hands = 1.0}, teach = "hands", twin = 0.0, latent = 0.0, hide = 0.0, double = 0.0, patience = 48.0, gap = 16.0, beings = {kapre = 2}, deliveries = 70.0, hunters = 1, first = 8.0},
+	{title = "Ang Babae sa Ulan", weather = "hamog", length = 330.0, quota = 155, par = 12500, human = 0.64, tells = {hands = 1.0, dry = 1.3}, teach = "dry", twin = 0.2, latent = 0.3, hide = 0.2, double = 0.1, patience = 44.0, gap = 15.0, beings = {kapre = 2, white = 2}, deliveries = 75.0, hunters = 1},
+	{title = "Mahinang Tiktik", weather = "ulan", length = 350.0, quota = 165, par = 13500, human = 0.60, tells = {hands = 1.0, dry = 1.0, again = 1.2}, teach = "", twin = 0.35, latent = 0.4, hide = 0.3, double = 0.2, patience = 42.0, gap = 14.0, beings = {kapre = 2, tiktik = 2, aswang = 2}, deliveries = 75.0, hunters = 1},
+	{title = "Baligtad", weather = "hamog", length = 370.0, quota = 185, par = 17500, human = 0.57, tells = {hands = 1.0, dry = 1.0, again = 1.0, leaf = 1.4}, teach = "leaf", twin = 0.45, latent = 0.5, hide = 0.3, double = 0.3, patience = 40.0, gap = 13.0, beings = {kapre = 3, white = 2, aswang = 2, tikbalang = 3}, deliveries = 70.0, hunters = 1},
+	{title = "Ang Kalahati", weather = "ulan", length = 390.0, quota = 200, par = 16000, human = 0.55, tells = {hands = 1.0, dry = 1.0, again = 1.0, leaf = 1.0}, teach = "", twin = 0.55, latent = 0.5, hide = 0.35, double = 0.35, patience = 38.0, gap = 12.0, beings = {kapre = 3, tiktik = 3, aswang = 3, manananggal = 3}, deliveries = 70.0, hunters = 1},
+	{title = "Ang Huling Brownout", weather = "bagyo", length = 420.0, quota = 210, par = 19000, human = 0.52, tells = {hands = 1.0, dry = 1.0, again = 1.0, leaf = 1.0}, teach = "", twin = 0.65, latent = 0.6, hide = 0.4, double = 0.4, patience = 36.0, gap = 11.0, beings = {kapre = 3, white = 3, tiktik = 3, aswang = 4, manananggal = 3, tikbalang = 3}, deliveries = 75.0, hunters = 2, finale = true},
 ]
 ## Morning bills by night: electricity, rent on the stall, ice.
 const BILLS := [70, 80, 95, 110, 120, 0]
+## What the sky does to a night: how far sound carries, seconds between lightning, and how it looks.
+const WEATHER := {
+	"ulan": {name = "Ulan", en = "Steady rain.", noise = 1.0, storm = 1.0, blow = 0.0, fog = 1.0, rain = 0.75, wind = 0.0},
+	"hamog": {name = "Hamog", en = "Mist and drizzle: every step carries.", noise = 1.2, storm = 1.8, blow = 0.0, fog = 1.75, rain = 0.32, wind = -7.0},
+	"bagyo": {name = "Bagyo", en = "Storm: it hides your steps, and kills transformers.", noise = 0.72, storm = 0.55, blow = 0.45, fog = 1.15, rain = 1.0, wind = 8.0},
+}
 const BEINGS := {
 	"aswang": {name = "Aswang", en = "Wears faces, runs as a dog, learns your hiding places."},
 	"tiktik": {name = "Tiktik", en = "The scout. Faint ticking is close."},
@@ -29,6 +35,8 @@ static func for_run(run: TownRun) -> Dictionary:
 		"coop": c = coop(run)
 		"versus": c = versus()
 		_: c = STORY[clampi(run.night, 0, STORY.size() - 1)].duplicate(true)
+	if run.mode in ["nightmare", "versus"]:
+		c.weather = WEATHER.keys()[absi(hash([run.run_seed, "sky"])) % 3]
 	if run.mode == "town":
 		c.notes = TownStory.notes_for(run)
 	return c
@@ -41,7 +49,7 @@ static func seeded(seed_value: int) -> Dictionary:
 	c.beings = {"aswang": 3}
 	while c.beings.size() < 4:
 		c.beings[kinds[rng.randi_range(0, kinds.size() - 1)]] = 3
-	c.merge({title = "Hamon ng Baryo", length = 360.0, quota = 190, par = 15000, teach = "", notes = ["x1", "x2", "x3"], folk_prey = true}, true)
+	c.merge({weather = WEATHER.keys()[rng.randi_range(0, 2)], title = "Hamon ng Baryo", length = 360.0, quota = 190, par = 15000, teach = "", notes = ["x1", "x2", "x3"], folk_prey = true}, true)
 	return c
 
 ## Custom nightmare: each presence 0..5, plus pace and scarcity.

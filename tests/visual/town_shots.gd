@@ -7,6 +7,7 @@ const SPOTS := {
 	yard = [1.9, 5.7, 3.6, -0.05], alley = [6.0, 6.5, 0.1, 0.0], fuse = [-26.0, -4.6, 1.5, 0.05], eskinita = [-15.7, 5.6, 0.0, 0.0], back = [1.2, 2.6, 3.3, -0.02], east = [20.0, 9.0, -1.9, 0.0],
 }
 var tag := "x"
+var sky := ""
 var night: TownNight
 var sim: TownSim
 
@@ -18,6 +19,8 @@ func _ready() -> void:
 			want = a.trim_prefix("--shots=").split(",")
 		elif a.begins_with("--tag="):
 			tag = a.trim_prefix("--tag=")
+		elif a.begins_with("--sky="):
+			sky = a.trim_prefix("--sky=")
 		elif a == "--dark":
 			dark = true
 	if want.is_empty():
@@ -28,8 +31,10 @@ func _ready() -> void:
 	run.night = 5
 	run.upgrades = ["cctv"]
 	var c := TownNights.for_run(run)
+	if sky != "": c.weather = sky
 	var s := LocalSession.new(run)
 	sim = s.sim
+
 	night = TownNight.new(s, run, c)
 	add_child(night)
 	night.eye.auto = func(_s: Dictionary) -> Cmd:

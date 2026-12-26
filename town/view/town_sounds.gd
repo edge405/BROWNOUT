@@ -23,6 +23,9 @@ const TABLE := {
 ## Sounds that travel: unit size multiplied, so they are heard across the barangay.
 const FAR := ["howl", "church_bell", "shriek", "shriek_far", "fuse_blows", "folk_taken", "folk_scream", "delivery", "grid_on", "weep", "sever", "rosa_rests", "roof_scratch"]
 
+var wind := 0.0              ## Decibels, from the weather.
+var wet := 0.0
+
 func hear(e: Dictionary, eye: Vector3) -> void:
 	if not TABLE.has(e.k):
 		return
@@ -43,9 +46,9 @@ func hear(e: Dictionary, eye: Vector3) -> void:
 func ambience(s: Dictionary, own: Vector2, ending: bool) -> void:
 	var me: Dictionary = s.me
 	var inside := TownMap.shared().roofed(own)
-	Sfx.loop("rain_roof", (0.0 if inside else -9.0) if not ending else -20.0)
-	Sfx.loop("rain_street", (-9.0 if inside else -2.0) if not ending else -20.0)
-	Sfx.loop("wind", -22.0 if inside else -13.0)
+	Sfx.loop("rain_roof", (0.0 if inside else -9.0) + wet if not ending else -20.0)
+	Sfx.loop("rain_street", (-9.0 if inside else -2.0) + wet if not ending else -20.0)
+	Sfx.loop("wind", (-22.0 if inside else -13.0) + wind)
 	Sfx.loop("drone", -21.0, null, "Music")
 	Sfx.loop("frogs", -20.0, Vector3(-20, 0, 14))
 	Sfx.loop("radio", -10.0 if s.lit and not ending else -60.0, Vector3(2.55, 1.10, 0.42), "Music")

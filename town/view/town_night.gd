@@ -42,6 +42,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	store.town = true
 	store.looks = TownLooks.clean(Profile.town.looks, Profile.data.achievements)
+	scape.sky = TownNights.WEATHER[config.get("weather", "ulan")]
+	sounds.wind = scape.sky.wind
+	sounds.wet = linear_to_db(scape.sky.rain) + 2.5
 	add_child(scape)
 	add_child(store)
 	add_child(eye)
@@ -210,6 +213,8 @@ func _on_event(e: Dictionary) -> void:
 		"wake":
 			Sfx.play("snuff", 0.0)
 			store.altar.flare()
+			if d.get("mercy", false) and not hunter:
+				hud.hint("Kumurap lang ang kandila. Sa susunod, mamamatay na ito.", "The candle only flickered: a first warning. Next time it goes out.")
 		"note":
 			var n: Dictionary = TownStory.NOTES[d.id]
 			hud.text_message(n.title, n.text, n.en)

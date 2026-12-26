@@ -51,6 +51,12 @@ func chosen(action: String, data: Variant) -> void:
 			resume()
 		"town_again":
 			begin(run.mode, run.mods, run.custom)
+		"town_retry":
+			run = TownRun.from_dict(_opening)
+			run.practice = true
+			_nights.pop_back()
+			_over = ""
+			start_night()
 		"town_evening":
 			if run and _over == "" and not night:
 				ui.town.evening(run)

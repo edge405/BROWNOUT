@@ -49,12 +49,14 @@ var tell_weights := {}
 var auto_guests_off := false
 var trails: Array = []       ## Positions once a second, for the morning map.
 var _next_delivery := 40.0
+var sky: Dictionary          ## A row of TownNights.WEATHER.
 var _storm := 0.0
 
 func _init(state: TownRun, players: Array = [1], settings := {}) -> void:
 	run = state
 	config = settings if not settings.is_empty() else TownNights.for_run(run)
 	rng.seed = hash([run.run_seed, run.night, "town"])
+	sky = TownNights.WEATHER[config.get("weather", "ulan")]
 	for i in TownMap.DOORS.size():
 		open.append(false)
 		bars.append(0)
@@ -168,8 +170,11 @@ func _world(dt: float) -> void:
 				list.remove_at(i)
 	_storm -= dt
 	if _storm <= 0.0:
-		_storm = rng.randf_range(45.0, 80.0)
+		_storm = rng.randf_range(45.0, 80.0) * sky.storm
 		tell("lightning", Vector2.ZERO, {near = rng.randf() < 0.4})
+		if grid and rng.randf() < sky.blow:
+			grid = false
+			tell("fuse_blows", TownMap.FUSE)
 		if rng.randf() < 0.22 and cams_ok.has(true) and run.has("cctv"):
 			var i := rng.randi_range(0, 3)
 			if cams_ok[i]:
@@ -216,8 +221,9 @@ func _dawn() -> void:
 			finish("quota")
 			return
 	var clean := mistakes == 0
-	if clean and run.candles < TownRun.MAX_CANDLES and not "isang_kandila" in run.mods:
-		run.candles += 1
+	# Every dawn relights a candle. A night without a mistake relights two.
+	if not "isang_kandila" in run.mods:
+		run.candles = mini(run.candles + (2 if clean else 1), TownRun.MAX_CANDLES)
 	run.add("night_end", {candles = run.candles if met else 0, flawless = clean and met})
 	for tell_id: String in fails:
 		run.habits["fail_" + tell_id] = int(run.habits.get("fail_" + tell_id, 0)) + int(fails[tell_id])
@@ -300,7 +306,7 @@ func tell(kind: String, at: Vector2, data := {}, to := -1) -> void:
 	events.append({k = kind, x = at.x, z = at.y, d = data, to = to})
 
 func noise(at: Vector2, radius: float, by := -1) -> void:
-	noises.append({pos = at, r = radius, by = by})
+	noises.append({pos = at, r = radius * sky.noise, by = by})
 
 func score(kind: String, extra := {}, k: Keeper = null) -> void:
 	var e: Dictionary = extra.duplicate()
@@ -328,9 +334,9 @@ func set_heat(at: Vector2) -> void:
 	var z := TownMap.zone(at)
 	run.habits.zones[z] = float(run.habits.zones.get(z, 0.0)) + 0.1
 
-## After two losses in a night the rest lock themselves in. Grief should teach, not cascade.
+## After a loss the rest lock themselves in, except on the last night. Grief should teach, not cascade.
 func can_take() -> bool:
-	return bool(config.get("folk_prey", true)) and int(tally.get("taken", 0)) < 2
+	return bool(config.get("folk_prey", true)) and int(tally.get("taken", 0)) < (2 if config.get("finale", false) else 1)
 
 func alarm(k: Keeper) -> void:
 	for b in beings:
@@ -396,14 +402,21 @@ func _lie_down(k: Keeper, dt: float) -> void:
 		while packs.size() > 6:
 			packs.pop_front()
 		k.bag.clear()
-	run.candles -= 1
-	score("harm", {how = k.down_how}, k)
+	# In the campaign, the first time each thing catches you it only teaches.
+	var mercy: bool = run.mode == "town" and not "isang_kandila" in run.mods and not run.flags.has("taught_" + k.down_how)
+	mercy = mercy or "may_gabay" in run.mods and int(tally.harms) % 2 == 1
+	if mercy:
+		run.flags["taught_" + k.down_how] = true
+		score("harm", {how = k.down_how, mercy = true}, k)
+	else:
+		run.candles -= 1
+		score("harm", {how = k.down_how}, k)
 	k.pos = TownMap.WAKE
 	k.jump += 1
 	k.safe = 5.0
 	k.battery = maxf(k.battery, 0.3)
 	k.breath = 1.0
-	tell("wake", k.pos, {how = k.down_how}, k.id)
+	tell("wake", k.pos, {how = k.down_how, mercy = mercy}, k.id)
 	if run.candles <= 0:
 		finish("tatlo" if k.down_how in ["sold", "waited"] else k.down_how)
 
