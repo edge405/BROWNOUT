@@ -1,25 +1,37 @@
 """Runs every headless suite in parallel. A suite passes only with a PASS line, exit code 0 and no script errors.
-Usage: python tests/run.py [suite ...]   flow_shift@3 plays only night index 3. Set GODOT to override the engine path."""
-import glob, os, subprocess, sys, time
-from concurrent.futures import ThreadPoolExecutor
+Usage: python tests/run.py [suite ...]   flow_shift@3 plays only night index 3. Set GODOT to override the engine path.
+A script that cannot load leaves the engine idling, so such a suite is stopped at once instead of timing out."""
+import glob, os, subprocess, sys, tempfile, time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GODOT=os.environ.get('GODOT',r'C:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe')
 BAD=('SCRIPT ERROR','Parse Error','Compile Error','SHADER ERROR','FAILED:')
-def run(job):
+DEAD=('Parse Error','Compile Error','Failed to load script')
+LONG=('flow_shift','flow_town','unit_town','net_')      # start these first
+def run(job,limit=170):
     t=time.time(); name,_,night=job.partition('@')
     script=[f'tests/{name}.gd','--'] if name.startswith('unit_') else ['tests/harness.gd','--','--run='+name]
     args=['--profile=test_'+job.replace('@','_')]+(['--night='+night] if night else [])
-    try: p=subprocess.run([GODOT,'--headless','--fixed-fps','60','--path',ROOT,'--script',*script,*args],capture_output=True,text=True,encoding='utf8',errors='replace',timeout=170)
-    except subprocess.TimeoutExpired as e: return job,False,'TIMEOUT\n'+(e.stdout or b'').decode('utf8','replace')[-1500:],time.time()-t
-    out=p.stdout+p.stderr; good=p.returncode==0 and f'PASS {name}' in out and not any(b in out for b in BAD)
+    with tempfile.TemporaryFile('w+',encoding='utf8',errors='replace') as f:
+        p=subprocess.Popen([GODOT,'--headless','--fixed-fps','60','--path',ROOT,'--script',*script,*args],stdout=f,stderr=subprocess.STDOUT); why=''; dead=0
+        while p.poll() is None:
+            time.sleep(.15); f.seek(0); out=f.read()
+            if any(d in out for d in DEAD): dead=dead or time.time()
+            if dead and time.time()-dead>2: why='SCRIPT DID NOT LOAD\n'
+            elif time.time()-t>limit: why='TIMEOUT\n'
+            if why: subprocess.run(['taskkill','/F','/T','/PID',str(p.pid)],capture_output=True); p.wait(); break
+        f.seek(0); out=why+f.read()
+    good=p.returncode==0 and not why and f'PASS {name}' in out and not any(b in out for b in BAD)
     return job,good,out,time.time()-t
 def jobs():
-    names=sorted(os.path.basename(f)[:-3] for f in glob.glob(ROOT+'/tests/*_*.gd'))
-    return [j for n in names for j in ([f'{n}@{k}' for k in (0,2,3,4)] if n=='flow_shift' else [n])]
+    names=sorted(os.path.basename(f)[:-3] for f in glob.glob(ROOT+'/tests/*_*.gd') if not f.endswith('town_bot.gd'))
+    js=[j for n in names for j in ([f'{n}@{k}' for k in (0,2,3,4)] if n=='flow_shift' else [n])]
+    return sorted(js,key=lambda j: not j.startswith(LONG))
 if __name__=='__main__':
-    bad=0
-    with ThreadPoolExecutor(5) as ex:
-        for name,good,out,dt in ex.map(run,sys.argv[1:] or jobs()):
-            lines=[l for l in out.splitlines() if l.startswith('PASS') or l.startswith('INFO')] if good else [l for l in out.splitlines() if l.strip()][-40:]
-            print(f"[{'ok' if good else 'FAIL'}] {name} {dt:.1f}s\n    "+'\n    '.join(lines)); bad+=not good
-    print('ALL PASS' if not bad else f'{bad} SUITE(S) FAILED'); sys.exit(bad>0)
+    bad=[]; t=time.time()
+    with ThreadPoolExecutor(6) as ex:
+        for f in as_completed([ex.submit(run,j) for j in (sys.argv[1:] or jobs())]):
+            name,good,out,dt=f.result()
+            lines=[l for l in out.splitlines() if l.startswith(('PASS','INFO'))] if good else [l for l in out.splitlines() if l.strip()][-40:]
+            print(f"[{'ok' if good else 'FAIL'}] {name} {dt:.1f}s\n    "+'\n    '.join(lines),flush=True); bad+=[] if good else [name]
+    print(('ALL PASS' if not bad else 'FAILED: '+' '.join(bad))+f' in {time.time()-t:.0f}s'); sys.exit(bool(bad))

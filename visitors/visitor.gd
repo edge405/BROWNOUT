@@ -9,7 +9,7 @@ const COUNTER_Y := 1.012
 const STAND := Vector3(0, 0, -0.60)
 const EYES := [Vector3(-0.031, 0.1395, 0.0725), Vector3(0.031, 0.1395, 0.0725)]
 
-enum Hands { WALK, HIDDEN, COUNTER, OFFER, REACH }
+enum Hands { WALK, HIDDEN, COUNTER, OFFER, REACH, BEG }
 
 var person: Dictionary
 var is_wet := true
@@ -37,6 +37,9 @@ var _puddle: MeshInstance3D
 var _third_hidden := true
 var _third_x := 0.05
 var _move: Tween
+var _legs: Array[Limb] = []
+var stride := 0.0          ## Ground speed when something else moves the body.
+var _step := 0.0
 
 func setup(id: String, wet: bool) -> void:
 	person = People.get_person(id)
@@ -146,6 +149,16 @@ func _make_wet() -> void:
 	add_child(_puddle)
 	_puddle.global_position = Vector3(0, COUNTER_Y + 0.002, -0.10)
 
+## Swaps the standing legs for a walking pair. The window only ever shows people from the waist up.
+func give_legs() -> void:
+	for old: MeshInstance3D in _body.find_children("legs*", "MeshInstance3D", true, false):
+		old.visible = false
+	var trousers := TownBody.cloth(Color("2a2e38"), 1.0 if is_wet else 0.0)
+	var feet := TownBody.skin(Color(person.tone), 1.0 if is_wet else 0.0)
+	for x: float in [-0.085, 0.085]:
+		var leg := Limb.create(_body, Vector3(x, 0.70, 0.0), "walk_legs", "thigh", "shin", Vector3(0, -0.30, 0.0), trousers, feet)
+		_legs.append(leg)
+
 # --- entrances and exits
 
 func walk_in(side: float, seconds: float) -> void:
@@ -240,6 +253,9 @@ func _pose_targets() -> void:
 				var swing := sin(_time * 6.4 + i * PI) * (0.16 if walking else 0.0)
 				arm.target = Transform3D(Basis(Vector3.RIGHT, 1.45), Vector3(x * 0.235, 0.80, 0.05 + swing))
 				arm.curl = 0.5
+			Hands.BEG:
+				arm.target = Transform3D(Basis(Vector3.RIGHT, -0.35) * Basis(Vector3.UP, -x * 0.2), Vector3(x * 0.17, 1.12 + 0.02 * sin(_time * 2.0 + i), 0.36))
+				arm.curl = 0.22
 			Hands.HIDDEN:
 				arm.target = Transform3D(Basis(Vector3.RIGHT, 1.0), Vector3(x * 0.16, 0.86, 0.15))
 				arm.curl = 0.4
@@ -254,6 +270,9 @@ func _pose_targets() -> void:
 		if _third_hidden:
 			third.target = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(_third_x * 0.5, 0.80, 0.08))
 		else:
+			if hands == Hands.BEG:
+				third.target = Transform3D(Basis(Vector3.RIGHT, -0.2), Vector3(0.02, 0.98, 0.44))
+				return
 			third.target = Transform3D(Basis(Vector3.UP, 0.06), Vector3(_third_x, top, 0.385 + creep * 0.20))
 			third.curl = 0.06 + 0.25 * absf(sin(_time * 1.7)) * creep
 
@@ -264,6 +283,11 @@ func _process(delta: float) -> void:
 		arm.pose(delta, _time)
 	if third:
 		third.pose(delta, _time)
+	if not _legs.is_empty():
+		walking = stride > 0.15
+		_step = fposmod(_step + delta * (stride * 3.3 + 0.4), TAU)
+		for i in 2:
+			_legs[i].stride(_step + i * PI, clampf(stride / 1.8, 0.0, 1.35))
 	# Weight, breath, footsteps.
 	_lean = lerpf(_lean, creep, 1.0 - exp(-1.5 * delta))
 	var breath := sin(_time * 1.5)

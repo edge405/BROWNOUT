@@ -1,4 +1,4 @@
-"""Generates tileable surface textures and printed matter. Run: python art/textures.py [surfaces|labels|icon] (all by default)"""
+"""Generates tileable surface textures and printed matter. Run: python art/textures.py [surfaces|labels|town|signs|icon] (all by default)"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -128,6 +128,60 @@ def labels():
         d.rectangle((0,0,512,90),fill='#1f6b3a'); d.rectangle((0,422,512,512),fill='#1f6b3a'); fit(d,'BIGAS',(30,110,482,300),AN,'#a3241b',200); fit(d,'SINANDOMENG · 50 KG',(40,320,472,400),BC,'#1f6b3a',70)
     sheet('bigas',(512,512),'#ded6bf',bigas,.18)
     sheet('garapon',(512,200),'#f6efd9',lambda d,i:fit(d,'KENDI  P1',(30,20,482,180),AN,'#c02a62',150))
+def town():
+    # ground, bark and canopy for the barangay
+    global rg; rg=np.random.default_rng(31); n=512
+    a=fbm(n,2.2); f=fbm(n,.9,18); wet=ss(.25,1.0,-fbm(n,2.6)); peb=ss(1.3,1.9,fbm(n,.4,45)); tuft=ss(.7,1.6,fbm(n,1.5,8))*(1-wet)
+    m=mix((.34+.05*a+.04*f)[...,None]*np.array([1.,.86,.68]),[.40,.39,.36],peb*.7); m=mix(m,(.27+.08*fbm(n,.5,50))[...,None]*np.array([.80,1.,.52]),tuft*.75); m=m*(1-.42*wet[...,None])
+    save('mud',m,(a*.8+f*.5+peb*1.2+tuft*fbm(n,.3,60)*.9)*(1-wet),1.5,(.86+.05*f)*(1-wet)+.07*wet)
+    k=fbm(n,1.7,ax=5,ay=.8); cr=ss(.55,1.,1-np.abs(k)*.9); g=fbm(n,.9,12)
+    save('bark',mix((.55+.07*g+.06*fbm(n,2.))[...,None]*np.array([1.,.92,.80]),[.17,.14,.11],cr*.7),-cr*3+g*.5,1.3,.93+0*k)
+    im=Image.new('RGBA',(n,n),(70,92,52,0)); d=ImageDraw.Draw(im)
+    for i in range(520):
+        x,y=rg.uniform(0,n,2); L=rg.uniform(26,54); w=L*rg.uniform(.26,.40); t=rg.uniform(0,6.28); c=rg.uniform(.55,1.25); col=(int(118*c),int(150*c),int(84*c),255); u=np.array([np.cos(t),np.sin(t)]); v=np.array([-u[1],u[0]])
+        pts=[np.array([x,y])+u*L*(q-.5)+v*w*.5*np.sin(np.pi*q**.8)*sg for sg,qs in ((1,np.linspace(0,1,8)),(-1,np.linspace(1,0,8))) for q in qs]
+        for ox in (-n,0,n):
+            for oy in (-n,0,n):
+                if -60<x+ox<n+60 and -60<y+oy<n+60: d.polygon([(a_[0]+ox,a_[1]+oy) for a_ in pts],fill=col); e=u*L*.45; d.line((x+ox-e[0],y+oy-e[1],x+ox+e[0],y+oy+e[1]),fill=tuple(int(q*.72) for q in col[:3])+(255,),width=2)
+    im.save(T+'leaf_a.png'); lum=np.asarray(im.convert('L'),float)/255; img(nrm(lum*3,1.)).save(T+'leaf_n.png'); img(.62+0*lum).save(T+'leaf_r.png')
+def signs():
+    F=lambda f,s: ImageFont.truetype(f'{R}/fonts/{f}.ttf',s)
+    AN,BC,KB='Anton-Regular','BarlowCondensed-SemiBold','Kalam-Bold'
+    def fit(d,t,box,font,col):
+        x0,y0,x1,y1=box; s=400
+        while s>6:
+            b=d.textbbox((0,0),t,font=F(font,s),align='center')
+            if b[2]-b[0]<=x1-x0 and b[3]-b[1]<=y1-y0: break
+            s-=2
+        d.multiline_text(((x0+x1)/2-(b[0]+b[2])/2,(y0+y1)/2-(b[1]+b[3])/2),t,font=F(font,s),fill=col,align='center')
+    def age(im,k=.14,edge=.3):
+        a=np.asarray(im.convert('RGB'),float)/255; h,w=a.shape[:2]; m=int(2**np.ceil(np.log2(max(h,w)))); f=fbm(m,2.)[:h,:w]; run=fbm(m,1.6,ax=16,ay=1)[:h,:w]; a=a*(1-k*np.clip(f,0,3)[...,None]); a=mix(a,[.40,.24,.15],ss(1.,2.6,run)*.6)
+        y,x=np.mgrid[0:h,0:w]; e=np.minimum(np.minimum(x,w-x),np.minimum(y,h-y))/min(h,w); return img(a*(1-edge*ss(.12,0,e+.02*f))[...,None])
+    def sheet(name,size,ground,draw,k=.14,e=.3): im=Image.new('RGB',size,ground); draw(ImageDraw.Draw(im)); age(im,k,e).save(L+name+'.png')
+    def board(a,b,band,ink,sub):
+        def go(d): d.rectangle((10,10,1013,141),outline=ink,width=5); fit(d,a,(40,18,984,98),AN,ink); d.rectangle((40,104,984,136),fill=band); fit(d,b,(60,106,964,133),BC,sub)
+        return go
+    sheet('barangay',(1024,152),'#e6dfc8',board('BARANGAY SAN ROQUE','TANGGAPAN NG PUNONG BARANGAY · KGG. R. MAGSINO','#1c4f86','#1c4f86','#f5efd8'))
+    sheet('kapilya',(1024,180),'#efe8d6',lambda d:(fit(d,'KAPILYA NI SAN ROQUE',(40,18,984,110),AN,'#6d2f22'),fit(d,'Misa: Linggo, 6:00 ng umaga',(200,120,824,166),BC,'#4d4238')))
+    sheet('botika',(1024,152),'#f1f3ee',board('BOTIKA NG BAYAN','GAMOT · BITAMINA · GATAS','#1f7a45','#1f7a45','#f1f3ee'))
+    sheet('barbero',(1024,164),'#cfd9e2',board('BARBERO NI MANG TONYO','GUPIT · AHIT · KUWENTO','#a3241b','#1b3566','#fff1d0'))
+    def danger(d): d.rectangle((8,8,247,311),outline='#1a1a1a',width=8); d.polygon([(140,30),(76,150),(120,150),(98,232),(180,112),(134,112),(160,30)],fill='#1a1a1a'); fit(d,'PANGANIB',(20,240,236,300),AN,'#a3130f')
+    sheet('danger',(256,320),'#e9bd22',danger)
+    def nawa(d):
+        fit(d,'NAWAWALA',(24,18,360,96),AN,'#a01712'); d.rectangle((92,108,292,328),fill='#8f8a7d'); d.ellipse((146,142,238,250),fill='#c9b79c'); d.pieslice((86+42,120,256,250),180,360,fill='#2a241f'); d.rectangle((128,184,146,300),fill='#2a241f'); d.rectangle((238,184,256,300),fill='#2a241f'); d.pieslice((112,248,272,410),180,360,fill='#e6e1d4')
+        for x in (174,210): d.ellipse((x-5,196,x+5,204),fill='#241c16')
+        d.line((180,228,204,228),fill='#7a4a3c',width=3); fit(d,'ROSA D., 19',(40,338,344,384),BC,'#26221d'); fit(d,'huling nakita sa may balon',(30,392,354,430),KB,'#26221d'); fit(d,'Oktubre 1986',(60,440,324,486),BC,'#5a5348')
+    sheet('nawawala',(384,512),'#ddd2b4',nawa,.2,.45)
+    def fiesta(d):
+        for i in range(20): d.polygon([(480,288),(480+900*np.cos(i*.314),288+900*np.sin(i*.314)),(480+900*np.cos(i*.314+.157),288+900*np.sin(i*.314+.157))],fill='#e0a52c')
+        fit(d,'MALIGAYANG',(150,40,810,170),AN,'#8d1b14'); fit(d,'PISTA!',(150,170,810,430),AN,'#8d1b14'); fit(d,'Barangay San Roque',(200,450,760,530),KB,'#1d3d66')
+    sheet('fiesta',(960,576),'#efc255',fiesta)
+    sheet('bawal',(512,308),'#d9d3c0',lambda d:(fit(d,'BAWAL\nBUKSAN',(40,20,472,226),AN,'#8d1b14'),fit(d,'Utos ng Kapitan, 1986',(60,238,452,290),BC,'#322c26')))
+    def hal(d):
+        d.rectangle((0,0,480,150),fill='#1c4f86'); fit(d,'MAGSINO',(24,14,456,136),AN,'#f6e7b0'); d.ellipse((150,190,330,410),fill='#a9815f'); d.pieslice((140,170,340,360),180,360,fill='#c9c6bd'); d.pieslice((70,390,410,700),180,360,fill='#f0eee4')
+        for x in (208,272): d.ellipse((x-8,284,x+8,296),fill='#1a1512')
+        d.arc((196,310,284,370),20,160,fill='#5f2b20',width=6); d.rectangle((0,500,480,624),fill='#a3241b'); fit(d,'KAPITAN MULI!',(24,508,456,570),AN,'#fff1cf'); fit(d,'Subok na. Mula pa 1989.',(40,574,440,616),BC,'#fff1cf')
+    sheet('halalan',(480,624),'#e9e4d2',hal,.16,.4)
 def icon():
     im=Image.new('RGB',(1024,1024),'#0b111d'); g=Image.new('L',im.size); ImageDraw.Draw(g).ellipse((120,20,904,800),fill=150)
     im.paste('#c9822f',(0,0),g.filter(ImageFilter.GaussianBlur(120))); d=ImageDraw.Draw(im); d.rectangle((0,640,1024,1024),fill='#3a2115'); d.rectangle((0,606,1024,650),fill='#a8693f')
@@ -137,4 +191,4 @@ def icon():
         d.line((x-60*s,y-5,x-122*s,y+90*s),fill=c,width=int(34*s)); d.ellipse((x-139*s,y+72*s,x-105*s,y+108*s),fill=c)
     im.resize((256,256),Image.LANCZOS).save(R+'/icon.png')
 if __name__=='__main__':
-    for part in sys.argv[1:] or ['surfaces','labels','icon']: dict(surfaces=surfaces,labels=labels,icon=icon)[part]()
+    for part in sys.argv[1:] or ['surfaces','labels','town','signs','icon']: dict(surfaces=surfaces,labels=labels,town=town,signs=signs,icon=icon)[part]()

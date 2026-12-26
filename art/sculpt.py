@@ -239,6 +239,12 @@ def sleeve_fn(P):
     out=out+.0052*np.sin((z+.35*y)*105+2.2*np.sin(np.arctan2(y,x)*2+z*18))*np.exp(-((z-Z1)/.085)**2)
     out=out+.0032*folds(P[:,[2,1,0]],2,40)+.0026*np.sin(z*190+x*40)*step(.75,.95,t)
     return S(out,np.maximum(q-r+.013,end-.05-z),.004)*.85
+def bare_fn(P):   # shoulder, biceps, elbow, forearm: skin over not much
+    x,y,z=P.T; d=U(ell(P,(0,.004,.0),(.056,.054,.060)),cap(P,(0,0,.02),(0,-.002,Z1),.041,.031),.03)
+    d=U(d,ell(P,(0,.012,.125),(.036,.030,.075)),.03); d=U(d,ell(P,(0,-.012,Z1),(.034,.036,.036)),.02)
+    d=U(d,cap(P,(0,0,Z1),(0,0,Z2-.02),.033,.0215),.02); d=U(d,ell(P,(-.006,.008,Z1+.070),(.032,.027,.070)),.025)
+    for k in (-1,1): d=U(d,cap(P,(.008*k,-.013,Z1+.10),(.007*k,-.014,Z2-.02),.0075,.006),.010)
+    return np.maximum(d,z-Z2+.012)+.0012*folds(P,6,70)
 def bind(m,L):
     v=m['v']; J=joints(L); pos=[]
     for n,p,t in J: pos.append(t+(pos[p] if p>=0 else 0))
@@ -256,10 +262,10 @@ def bind(m,L):
 def mirror(m):
     m={**m}; m['v']=m['v']*A(-1,1,1); m['n']=m['n']*A(-1,1,1); m['f']=m['f'][:,::-1]; return m
 def make_arm(kind):
-    L,thin,wrong=dict(plain=(1.,1.,False),fine=(.98,.86,False),wrong=(1.55,.80,True))[kind]
+    L,thin,wrong=dict(plain=(1.,1.,False),fine=(.98,.86,False),wrong=(1.55,.80,True),bare=(1.40,.82,True))[kind]
     hx=.16
     hand=mesh('skin',hand_fn(L,thin,wrong),(-hx,-.05,Z2-.10),(.09,.05,Z2+.115+.10*L),.0021,hand_paint(L,wrong))
-    slv=mesh('cloth',sleeve_fn,(-.09,-.09,-.08),(.09,.09,Z2),.0068)
+    slv=mesh('cloth',sleeve_fn,(-.09,-.09,-.08),(.09,.09,Z2),.0068) if kind!='bare' else mesh('cloth',bare_fn,(-.075,-.07,-.075),(.075,.07,Z2),.0052)
     for m in (hand,slv): bind(m,L)
     J=joints(L)
     glb.write(f'{OUT}/arm_{kind}_r.glb',[hand,slv],J)
@@ -307,6 +313,6 @@ def make_person(name):
     glb.write(f'{OUT}/{name}_head.glb',ms+[hood]); glb.write(f'{OUT}/{name}_body.glb',[body,legs])
     return name+': '+' '.join(f"{m['name']} {len(m['v'])}" for m in ms+[hood,body,legs])
 if __name__=='__main__':
-    os.makedirs(OUT,exist_ok=True); want=sys.argv[1:] or list(PEOPLE)+['tiktik','arm:plain','arm:fine','arm:wrong']
+    os.makedirs(OUT,exist_ok=True); want=sys.argv[1:] or list(PEOPLE)+['tiktik','arm:plain','arm:fine','arm:wrong','arm:bare']
     with ProcessPoolExecutor(5) as ex:
         for r in [ex.submit(make_arm,w[4:]) if w.startswith('arm:') else ex.submit(make_tiktik) if w=='tiktik' else ex.submit(make_person,w) for w in want]: print(r.result(),flush=True)

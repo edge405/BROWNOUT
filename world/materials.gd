@@ -31,6 +31,10 @@ static func surface(id: String) -> StandardMaterial3D:
 			m.normal_texture = load("res://assets/textures/%s_n.png" % id)
 			m.roughness_texture = load("res://assets/textures/%s_r.png" % id)
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if id == "leaf":
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				m.alpha_scissor_threshold = 0.4
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_cache[id] = m
 	return m
 

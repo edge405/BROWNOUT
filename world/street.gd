@@ -18,6 +18,15 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.seed = 91
 	var b := MeshBatch.new()
+	_build_lane(b)
+	b.commit(self)
+	_atmosphere()
+	_weather_parts()
+	Settings.changed.connect(_apply_quality)
+	_apply_quality()
+
+## Overridden by the barangay, which has a whole town to draw.
+func _build_lane(b: MeshBatch) -> void:
 	b.box("asphalt", Vector3(0, -0.06, -5.2), Vector3(26, 0.1, 9.4), Color("b4b8bf"), Basis.IDENTITY, 0.0)
 	b.box("cement", Vector3(0, -0.02, -0.95), Vector3(9, 0.09, 1.1), Color("85857f"))
 	for i in 5:
@@ -31,13 +40,11 @@ func _ready() -> void:
 			b.rod("dark", f.call(s / 12.0), f.call((s + 1) / 12.0), 0.011, Color("0c0d0f"), 4)
 	_tricycle(b, Vector3(-2.55, 0, -3.9))
 	_banana(b, Vector3(3.0, 0, -5.6))
-	b.commit(self)
-	_atmosphere()
+
+func _weather_parts() -> void:
 	_make_rain(Vector3(0, 4.2, -3.6), Vector3(6.5, 0.1, 2.5), 900, 0.62)
 	_make_rain(Vector3(0.4, 4.2, 7.0), Vector3(1.7, 0.1, 1.5), 160, 0.55)
 	_eaves()
-	Settings.changed.connect(_apply_quality)
-	_apply_quality()
 
 func _house(b: MeshBatch, x: float, i: int) -> void:
 	var z := -8.6 - _rng.randf() * 0.6

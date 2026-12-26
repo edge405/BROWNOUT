@@ -15,6 +15,7 @@ const BAYS := {
 }
 const WOODS := ["84664a", "775a40", "8e7052", "7e6246", "6d533b"]
 
+var town := false            ## In the barangay the yard has a gate and the back door really shuts.
 var shutter: Shutter
 var stock: Stock
 var altar: Altar
@@ -38,7 +39,8 @@ func _ready() -> void:
 	_yard(b)
 	b.commit(self)
 	_paper()
-	_bodies()
+	if not town:
+		_bodies()
 	shutter = Shutter.new()
 	add_child(shutter)
 	stock = Stock.new()
@@ -74,7 +76,8 @@ func _shell(b: MeshBatch) -> void:
 	for x: float in [DOOR.x - 0.04, DOOR.y + 0.04]:
 		b.box("wood", Vector3(x, 1.07, ROOM_Z + 0.05), Vector3(0.08, 2.14, 0.19), _wood(1))
 	b.box("wood", Vector3(1.925, 2.16, ROOM_Z + 0.05), Vector3(1.12, 0.09, 0.19), _wood(1))
-	b.box("paint", Vector3(1.40, 1.05, 5.55), Vector3(0.045, 2.05, 0.90), Color("4c6e78"))
+	if not town:
+		b.box("paint", Vector3(1.40, 1.05, 5.55), Vector3(0.045, 2.05, 0.90), Color("4c6e78"))
 	# Front wall around the window.
 	for side: float in [-1.0, 1.0]:
 		b.box("paint", Vector3(side * 2.27, 1.95, -0.05), Vector3(1.96, 1.96, 0.12), Color("64877b"), Basis.IDENTITY, 0.0)
@@ -200,8 +203,14 @@ func _clutter(b: MeshBatch) -> void:
 
 func _yard(b: MeshBatch) -> void:
 	b.box("cement", Vector3(1.4, -0.06, 6.95), Vector3(4.4, 0.1, 3.9), Color("8d8c86"), Basis.IDENTITY, 0.0)
-	for x: float in [-0.72, 3.52]:
-		b.box("gi", Vector3(x, 1.05, 6.95), Vector3(0.03, 2.1, 3.9), Color("8f948f"), Basis.IDENTITY, 0.0)
+	b.box("gi", Vector3(-0.72, 1.05, 6.95), Vector3(0.03, 2.1, 3.9), Color("8f948f"), Basis.IDENTITY, 0.0)
+	if town:
+		b.box("gi", Vector3(3.52, 1.05, 7.75), Vector3(0.03, 2.1, 2.3), Color("8f948f"), Basis.IDENTITY, 0.0)
+		b.box("gi", Vector3(3.52, 1.05, 5.20), Vector3(0.03, 2.1, 0.40), Color("8f948f"), Basis.IDENTITY, 0.0)
+		for z: float in [5.38, 6.62]:
+			b.box("wood", Vector3(3.52, 1.1, z), Vector3(0.09, 2.2, 0.08), _wood(4))
+	else:
+		b.box("gi", Vector3(3.52, 1.05, 6.95), Vector3(0.03, 2.1, 3.9), Color("8f948f"), Basis.IDENTITY, 0.0)
 	b.box("gi", Vector3(1.4, 1.05, YARD_Z + 0.05), Vector3(4.3, 2.1, 0.03), Color("8f948f"), Basis.IDENTITY, 0.0)
 	for i in 4:
 		b.box("wood", Vector3(-0.66 + i * 1.38, 1.1, YARD_Z), Vector3(0.07, 2.2, 0.07), _wood(4))
