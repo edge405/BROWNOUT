@@ -48,7 +48,7 @@ func host() -> void:
 		var p: Vector2 = s.sim.keepers[2].pos if s.sim.keepers.has(2) else s.sim.hunter.pos
 		if not there.has(s._spent): there[s._spent] = p
 	var took := (Time.get_ticks_msec() - t0) / 1000.0
-	ok(s.sim.ending != "", "the night ends"); var mine := s.result()
+	ok(s.sim.ending != "", "the night ends: clock %.1f of %.0f after %.0f s and %d frames, guest away %.1f, paused %s, focus %s" % [s.sim.t, s.sim.config.length, took, frames, s.guest_away, get_tree().paused, main.lan.night != null]); var mine := s.result()
 	ok(await until(func() -> bool: return main.lan.night == null and main.screens.open(), 15.0), "the host sees the result")
 	ok(await until(func() -> bool: return FileAccess.file_exists(FILE % mode), 15.0), "the guest finishes"); await get_tree().create_timer(0.4).timeout
 	var g: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE % mode)) if FileAccess.file_exists(FILE % mode) else null

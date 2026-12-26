@@ -26,6 +26,7 @@ var _back := ""
 var title_mode := true
 var town := TownPages.new(self)
 var lan := LanPages.new(self)
+var watch := WatchPages.new(self)
 
 func _ready() -> void:
 	layer = 10
@@ -41,6 +42,7 @@ func _ready() -> void:
 	clear()
 
 func clear() -> void:
+	_waiting = ""
 	if _page:
 		_page.queue_free()
 		_page = null
@@ -84,9 +86,42 @@ func button(to: Container, text: String, action: String, data: Variant = null, e
 	b.mouse_entered.connect(func() -> void: if not b.disabled: b.grab_focus())
 	b.pressed.connect(func() -> void:
 		Sfx.play("ui", -4.0)
-		chosen.emit(action, data))
+		if action != "":
+			chosen.emit(action, data))
 	to.add_child(b)
 	return b
+
+## A choice with more to say than its name: a small line, a title, and what it does.
+func card(to: Container, wide: float, top: String, name: String, what: String, action: String, data: Variant, enabled := true, tall := 168.0) -> Button:
+	var b := button(to, "", action, data, enabled)
+	b.custom_minimum_size = Vector2(wide, tall)
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 12 if side in ["left", "right"] else 7)
+	b.add_child(m)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 0)
+	m.add_child(v)
+	v.add_child(Look.label(top, 18, Look.AMBER if enabled else Look.DIM, "strong"))
+	v.add_child(Look.label(name, 29, Look.PAPER if enabled else Look.DIM, "strong"))
+	v.add_child(para(Look.label(what, 20, Look.PAPER if enabled else Look.DIM), wide - 24.0))
+	# The button grows to hold whatever language is written on it.
+	m.minimum_size_changed.connect(func() -> void: b.custom_minimum_size.y = maxf(tall, m.get_combined_minimum_size().y))
+	b.custom_minimum_size.y = maxf(tall, m.get_combined_minimum_size().y)
+	return b
+
+## The mark on whichever of a row of buttons is in force.
+static func chosen_box() -> StyleBox:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.09, 0.20, 0.42, 0.16)
+	s.border_color = Look.INKS[Look.AMBER]
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(3)
+	s.set_content_margin_all(8)
+	return s
 
 ## Painted letters under a failing bulb.
 func lettering(text: String, px: int, color := Look.PAPER) -> Label:
@@ -125,28 +160,56 @@ func scroller(inside: Control, area: Vector2) -> ScrollContainer:
 
 func title() -> void:
 	title_mode = true
-	var all := page(0.18, 400, true, false)
+	var all := page(0.18, 430, true, false)
 	all.add_theme_constant_override("separation", 0)
-	var name := lettering("BROWNOUT", 112)
-	all.add_child(name)
-	all.add_child(Look.label("The Third Hand", 34, Look.AMBER, "hand"))
+	all.add_child(lettering("BROWNOUT", 112))
+	all.add_child(Look.label(Lang.say("TAGLINE"), 30, Look.AMBER, "hand"))
 	gap(all, 12)
 	var list := Sheet.new(Sheet.Kind.LEDGER, Vector2(24, 16)).aged(3.1).ruled(27.0, 12.0)
 	all.add_child(list)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	list.add_child(v)
+	var play := button(v, Lang.say("PLAY"), "watch")
+	play.add_theme_font_size_override("font_size", 32)
+	button(v, Lang.say("LEGACY"), "legacy")
+	button(v, Lang.say("RECORDS"), "records")
+	button(v, Lang.say("SETTINGS"), "settings", "title")
+	button(v, Lang.say("QUIT"), "quit")
+	gap(all, 10)
+	languages(all, title)
+	focus_first()
+
+## The three languages by their own names, always in reach from the title.
+func languages(to: Container, again: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	to.add_child(row)
+	for code: String in Lang.ORDER:
+		var b := button(row, Lang.NAMES[code], "")
+		b.add_theme_font_size_override("font_size", 19)
+		b.set_meta("language", code)
+		if code == Settings.values.language:
+			b.add_theme_stylebox_override("normal", chosen_box())
+		b.pressed.connect(func() -> void:
+			Settings.put("language", code)
+			again.call_deferred())
+
+## The shifts BROWNOUT was before the watch. Kept whole.
+func legacy() -> void:
+	var v := page(0.42, 620, true)
+	v.add_child(Look.label(Lang.say("LEGACY"), 54, Look.PAPER, "title"))
+	v.add_child(para(Look.label(Lang.say("LEGACY_SUB"), 21, Look.DIM), 600))
+	gap(v, 6)
 	if Profile.data.run != null:
-		button(v, "Ituloy   ·   Night %d%s" % [int(Profile.data.run.night) + (2 if Profile.data.run.get("shop", false) else 1), "   (practice)" if Profile.data.run.get("practice", false) else ""], "continue")
+		button(v, Lang.say("LEGACY_CONTINUE_STORY", {n = int(Profile.data.run.night) + (2 if Profile.data.run.get("shop", false) else 1)}), "continue")
 	if Profile.town.run != null:
 		button(v, town.saved_line(), "town_continue")
-	button(v, "Ang Baryo   ·   six nights in the barangay", "town_setup", "town")
-	button(v, "Limang Gabi   ·   five nights at the window", "setup", "story")
-	button(v, "Mga Hamon   ·   challenges", "challenges")
-	button(v, "Dalawang Manlalaro   ·   local network", "lan")
-	button(v, "Mga Rekord at Gantimpala", "records")
-	button(v, "Settings", "settings", "title")
-	button(v, "Quit", "quit")
+	button(v, Lang.say("LEGACY_TOWN"), "town_setup", "town")
+	button(v, Lang.say("LEGACY_STORY"), "setup", "story")
+	button(v, Lang.say("LEGACY_CHALLENGES"), "challenges")
+	button(v, Lang.say("LEGACY_LAN"), "lan")
+	button(v, Lang.say("BACK"), "title")
 	focus_first()
 
 func setup(mode: String) -> void:
@@ -200,67 +263,156 @@ func mods() -> Array:
 func pause(live := false) -> void:
 	# A stopped clock must not be free time to count hands, so the window goes dark.
 	var v := page(0.72 if live else HIDDEN, 420)
+	v.add_child(Look.label(Lang.say("PAUSED"), 72, Look.PAPER, "title"))
 	if live:
-		v.add_child(Look.label("SANDALI LANG", 72, Look.PAPER, "title"))
-		v.add_child(Look.label("The night goes on without you. It is shared.", 23, Look.RED))
-		gap(v, 10)
-		button(v, "Resume", "resume")
-		button(v, "Settings", "settings", "pause")
-		button(v, "Leave the night", "title_confirm")
-		focus_first()
-		return
-	v.add_child(Look.label("SANDALI LANG", 72, Look.PAPER, "title"))
-	v.add_child(Look.label("Paused", 23, Look.DIM))
+		v.add_child(para(Look.label(Lang.say("PAUSED_LIVE"), 23, Look.RED), 400))
 	gap(v, 10)
-	button(v, "Resume", "resume")
-	button(v, "Restart this night", "restart")
-	v.add_child(Look.label("Replaying or leaving a night midway turns the run into practice: no records.", 18, Look.DIM))
-	button(v, "Settings", "settings", "pause")
-	button(v, "Quit to title", "title_confirm")
+	button(v, Lang.say("RESUME"), "resume")
+	if not live:
+		button(v, Lang.say("RESTART_NIGHT"), "restart")
+		v.add_child(para(Look.label(Lang.say("RESTART_NOTE"), 18, Look.DIM), 400))
+	button(v, Lang.say("SETTINGS"), "settings", "pause")
+	button(v, Lang.say("LEAVE_NIGHT"), "title_confirm")
 	focus_first()
 
-func settings(back: String) -> void:
+const TABS := ["GAME", "KEYS", "PICTURE", "SOUND"]
+var _tab := "GAME"
+var _waiting := ""           ## The action whose new key is being asked for.
+
+func settings(back: String, tab := "") -> void:
 	_back = back
-	var v := page(HIDDEN if back == "pause" else 0.80, 660)
-	v.add_child(Look.label("SETTINGS", 54, Look.PAPER, "title"))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 28)
-	grid.add_theme_constant_override("v_separation", 3)
-	v.add_child(grid)
-	for row: Array in [["Mouse sensitivity", "sensitivity", 0.05], ["Field of view", "fov", 1.0], ["Brightness", "brightness", 0.05], ["Master volume", "master", 0.05], ["Music volume", "music", 0.05], ["Effects volume", "sfx", 0.05]]:
-		grid.add_child(Look.label(row[0], 22))
-		var s := HSlider.new()
-		s.min_value = Settings.RANGES[row[1]][0]
-		s.max_value = Settings.RANGES[row[1]][1]
-		s.step = row[2]
-		s.value = Settings.values[row[1]]
-		s.custom_minimum_size = Vector2(330, 30)
-		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		s.value_changed.connect(func(x: float) -> void: Settings.put(row[1], x))
-		grid.add_child(s)
-	grid.add_child(Look.label("Graphics", 22))
-	var o := OptionButton.new()
-	for q: String in ["Low", "Medium", "High"]:
-		o.add_item(q)
-	o.selected = Settings.values.quality
-	o.item_selected.connect(func(i: int) -> void: Settings.put("quality", i))
-	grid.add_child(o)
-	var flags := GridContainer.new()
-	flags.columns = 2
-	v.add_child(flags)
-	for row: Array in [["Fullscreen", "fullscreen"], ["V-Sync", "vsync"], ["Invert mouse Y", "invert_y"], ["Head bob", "bob"], ["Camera shake", "shake"], ["English subtitles", "english"], ["Show ticking on screen", "cues"]]:
-		var c := CheckButton.new()
-		c.text = row[0]
-		c.button_pressed = Settings.values[row[1]]
-		c.custom_minimum_size.x = 326
-		c.add_theme_font_size_override("font_size", 21)
-		c.toggled.connect(func(on: bool) -> void: Settings.put(row[1], on))
-		flags.add_child(c)
+	_waiting = ""
+	if tab != "":
+		_tab = tab
+	var v := page(HIDDEN if back == "pause" else 0.80, 760)
+	v.add_child(Look.label(Lang.say("SETTINGS"), 50, Look.PAPER, "title"))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	v.add_child(tabs)
+	var here: Button
+	for t: String in TABS:
+		var b := button(tabs, Lang.say("TAB_" + t), "")
+		b.set_meta("tab", t)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void: settings.call_deferred(back, t))
+		if t == _tab:
+			b.add_theme_stylebox_override("normal", chosen_box())
+			here = b
+	var body := VBoxContainer.new()
+	body.custom_minimum_size.y = 404
+	body.add_theme_constant_override("separation", 8)
+	v.add_child(body)
+	match _tab:
+		"GAME":
+			body.add_child(Look.label(Lang.say("SET_LANGUAGE"), 22, Look.AMBER, "strong"))
+			languages(body, settings.bind(back))
+			gap(body, 4)
+			_sliders(body, [["ui_scale", 0.05]])
+			_flags(body, ["hints", "numbers", "cues", "shake", "bob"])
+		"KEYS":
+			_sliders(body, [["sensitivity", 0.05]])
+			_flags(body, ["invert_y"])
+			_rebinding(body)
+		"PICTURE":
+			_sliders(body, [["brightness", 0.05], ["fov", 1.0]])
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			body.add_child(Look.label(Lang.say("SET_QUALITY"), 22))
+			body.add_child(row)
+			for q in 3:
+				var b := button(row, Lang.say("QUALITY_%d" % q), "")
+				b.set_meta("quality", q)
+				b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				b.pressed.connect(func() -> void:
+					Settings.put("quality", q)
+					settings.call_deferred(back))
+				if q == Settings.values.quality:
+					b.add_theme_stylebox_override("normal", chosen_box())
+			body.add_child(para(Look.label(Lang.say("QUALITYSUB_%d" % Settings.values.quality), 19, Look.DIM), 740))
+			_flags(body, ["fullscreen", "vsync"])
+		"SOUND":
+			_sliders(body, [["master", 0.05], ["music", 0.05], ["sfx", 0.05]])
 	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
 	v.add_child(h)
-	button(h, "Done", "settings_back", back).grab_focus.call_deferred()
-	button(h, "Reset to defaults", "settings_reset", back)
+	button(h, Lang.say("DONE"), "settings_back", back)
+	button(h, Lang.say("RESET"), "settings_reset", back)
+	here.grab_focus.call_deferred()
+
+func _sliders(to: Container, rows: Array) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 8)
+	to.add_child(grid)
+	for row: Array in rows:
+		var key: String = row[0]
+		var name := Look.label(Lang.say("SET_" + key.to_upper()), 22)
+		name.custom_minimum_size.x = 240
+		grid.add_child(name)
+		var s := HSlider.new()
+		s.min_value = Settings.RANGES[key][0]
+		s.max_value = Settings.RANGES[key][1]
+		s.step = row[1]
+		s.value = Settings.values[key]
+		s.custom_minimum_size = Vector2(380, 30)
+		s.set_meta("setting", key)
+		grid.add_child(s)
+		var shown := Look.label("", 22, Look.DIM, "strong")
+		shown.custom_minimum_size.x = 60
+		grid.add_child(shown)
+		var tell := func(x: float) -> void: shown.text = "%d°" % x if key == "fov" else "%d%%" % roundi(x * 100.0)
+		tell.call(s.value)
+		s.value_changed.connect(func(x: float) -> void:
+			Settings.put(key, x)
+			tell.call(x))
+
+func _flags(to: Container, keys: Array) -> void:
+	for key: String in keys:
+		var c := CheckButton.new()
+		c.text = Lang.say("SET_" + key.to_upper())
+		c.button_pressed = Settings.values[key]
+		c.set_meta("setting", key)
+		c.add_theme_font_size_override("font_size", 22)
+		c.toggled.connect(func(on: bool) -> void:
+			Sfx.play("ui", -4.0)
+			Settings.put(key, on))
+		to.add_child(c)
+
+func _rebinding(to: Container) -> void:
+	to.add_child(Look.label(Lang.say("KEYS_SUB"), 19, Look.DIM))
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 3)
+	to.add_child(grid)
+	for action: String in Controls.REBIND:
+		var name := Look.label(Lang.say("KEY_" + action.to_upper()), 20)
+		name.custom_minimum_size.x = 152
+		grid.add_child(name)
+		var b := button(grid, Controls.cap(action), "")
+		b.set_meta("rebind", action)
+		b.add_theme_font_size_override("font_size", 19)
+		b.custom_minimum_size.x = 82
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.pressed.connect(func() -> void:
+			_waiting = action
+			b.text = Lang.say("PRESS_A_KEY"))
+	var back := button(to, Lang.say("KEYS_RESTORE"), "")
+	back.add_theme_font_size_override("font_size", 19)
+	back.pressed.connect(func() -> void:
+		Controls.restore()
+		settings.call_deferred(_back))
+
+func _input(event: InputEvent) -> void:
+	if _waiting == "" or not (event is InputEventKey or event is InputEventMouseButton) or not event.is_pressed() or event.is_echo():
+		return
+	if not (event is InputEventKey and event.physical_keycode == KEY_ESCAPE):
+		Controls.bind(_waiting, event)
+	get_viewport().set_input_as_handled()
+	settings.call_deferred(_back)
 
 func records() -> void:
 	var v := page(0.86, 1060)

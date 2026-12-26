@@ -7,10 +7,13 @@ const DEFAULTS := {
 	"sensitivity": 0.5, "invert_y": false, "fov": 72.0, "bob": true, "shake": true,
 	"master": 0.8, "music": 0.7, "sfx": 0.9, "quality": 1, "fullscreen": false, "vsync": true,
 	"brightness": 1.0, "english": true, "cues": true,
+	"language": "en", "numbers": true, "hints": true, "seen_basics": false, "ui_scale": 1.0,
 }
-const RANGES := {"sensitivity": [0.05, 1.5], "fov": [60.0, 95.0], "master": [0.0, 1.0], "music": [0.0, 1.0], "sfx": [0.0, 1.0], "quality": [0, 2], "brightness": [0.7, 1.6]}
+const CHOICES := {"language": ["en", "fil", "hil"]}
+const RANGES := {"sensitivity": [0.05, 1.5], "fov": [60.0, 95.0], "master": [0.0, 1.0], "music": [0.0, 1.0], "sfx": [0.0, 1.0], "quality": [0, 2], "brightness": [0.7, 1.6], "ui_scale": [0.8, 1.3]}
 
 var values := DEFAULTS.duplicate()
+var keys := {}         ## Action to the key or button the player chose for it, as Controls writes it.
 var profile := ""      ## Tests pass --profile=name so they never touch the player's files.
 var _dirty := false
 
@@ -37,10 +40,16 @@ func load_file() -> void:
 	if f.load(path()) == OK:
 		for key: String in DEFAULTS:
 			values[key] = _clean(key, f.get_value("settings", key, DEFAULTS[key]))
+		keys = {}
+		if f.has_section("keys"):
+			for action in f.get_section_keys("keys"):
+				keys[action] = str(f.get_value("keys", action, ""))
 	apply()
 
 func _clean(key: String, v: Variant) -> Variant:
 	var d: Variant = DEFAULTS[key]
+	if CHOICES.has(key):
+		return v if v in CHOICES[key] else d
 	if d is bool:
 		return v if v is bool else d
 	if not (v is float or v is int) or is_nan(float(v)):
@@ -54,7 +63,9 @@ func put(key: String, v: Variant) -> void:
 	apply()
 
 func reset() -> void:
+	var language: String = values.language
 	values = DEFAULTS.duplicate()
+	values.language = language
 	_dirty = true
 	apply()
 
@@ -71,6 +82,7 @@ func apply() -> void:
 			DisplayServer.window_set_mode(want)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values.vsync else DisplayServer.VSYNC_DISABLED)
 	_quality()
+	Lang.use(values.language)
 	changed.emit()
 
 func _quality() -> void:
@@ -88,6 +100,8 @@ func save_file() -> void:
 	var f := ConfigFile.new()
 	for key: String in values:
 		f.set_value("settings", key, values[key])
+	for action: String in keys:
+		f.set_value("keys", action, keys[action])
 	if f.save(path()) != OK:
 		push_warning("Could not save settings")
 	_dirty = false
@@ -99,3 +113,6 @@ func _process(_d: float) -> void:
 func _exit_tree() -> void:
 	if _dirty:
 		save_file()
+
+func touch() -> void:
+	_dirty = true

@@ -1,0 +1,55 @@
+extends "res://tests/bot.gd"
+## The watch from the title to the morning and back, by keys and clicks: every page, pausing, losing, trying again, languages.
+var main: Node
+func press(action: String, data: Variant = null) -> bool:
+	if not main.screens._page: return false
+	for b in main.screens._page.find_children("*", "Button", true, false):
+		if b.get_meta("action", "") == action and (data == null or b.get_meta("data") == data) and not b.disabled:
+			b.pressed.emit(); await frames(2); return true
+	return false
+func words() -> String:
+	var out := ""
+	if main.screens._page:
+		for l in main.screens._page.find_children("*", "Label", true, false): out += l.text + "\n"
+	return out
+func click(button: MouseButton, down: bool) -> void:
+	var e := InputEventMouseButton.new(); e.button_index = button; e.pressed = down; e.position = Vector2(640, 360); Input.parse_input_event(e); Input.flush_buffered_events()
+func swing() -> void: click(MOUSE_BUTTON_LEFT, true); await frames(2); click(MOUSE_BUTTON_LEFT, false)
+func night_() -> WatchNight: return main.watch.night
+func run() -> void:
+	for f: String in ["watch"]: DirAccess.remove_absolute("user://%s%s.json" % [Settings.profile, f])
+	Settings.reset(); Settings.put("language", "en")
+	main = load("res://main.tscn").instantiate(); add_child(main); await frames(3)
+	ok(await press("watch"), "the watch is first on the title"); ok("THE NIGHT WATCH" in words(), "its page"); ok(await press("watch_level", "madali") and main.watch.book.level == "madali", "a level is chosen"); ok(await press("watch_how", "watch") and "White: block" in words(), "how to survive"); await press("watch_how_back"); await press("watch_level", "tanod")
+	ok(await press("watch_start"), "it begins"); ok(night_() != null and not main.screens.open() and main.current() == night_(), "the night is up")
+	await until(func() -> bool: return night_()._warm == 0, 3.0); var n := night_(); var b := n.battle; var me := n.me; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Moving and looking.
+	var from := me.pos; n.eye.face(0.0); hold("forward"); await wait(0.5); release("forward"); ok(me.pos.distance_to(from) > 0.3, "keys walk")
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var yaw: float = n.eye.yaw(); var mm := InputEventMouseMotion.new(); mm.relative = Vector2(120, 0); mm.screen_relative = Vector2(120, 0); Input.parse_input_event(mm); await frames(2); ok(n.eye.yaw() < yaw, "the mouse turns the eyes")
+	# A swing meets a hound; its health falls.
+	b.beasts.clear(); me.pos = Vector2(0, -5); me.vel = Vector2.ZERO; n.eye.face(0.0); var dog := b.spawn("aso", Vector2(0, -6.4), "hunt", -1); dog.go("stagger"); await swing(); await wait(0.4); ok(dog.hp < dog.most, "a click cuts"); ok(me.tally.swings >= 1, "one swing was made")
+	click(MOUSE_BUTTON_RIGHT, true); await wait(0.2); ok(me.act == "guard", "the right button guards"); click(MOUSE_BUTTON_RIGHT, false); await wait(0.1)
+	b.remove(dog); b.beasts.clear(); var wind := me.stamina; hold("back"); await tap("dodge"); release("back"); ok(me.stamina < wind and me.tally.dodges == 1, "Space dodges")
+	# Building.
+	await wait(0.8); me.stuff.kahoy = 9; await tap("build"); ok(n.eye.building == "harang", "B builds"); await tap("slot4"); ok(n.eye.building == "sulo", "number chooses"); await tap("slot1"); n.eye.face(0.0, -0.45); await frames(3); await swing(); await wait(0.3); ok(b.builds.size() == 1 and me.stuff.kahoy == 6, "a click places it, once: %d" % b.builds.size()); await tap("build"); ok(n.eye.building == "", "B puts it away")
+	# The workbench stops the night, and the key that opened it closes it.
+	me.pos = Field.BENCH + Vector2(-0.9, 1.0); me.stuff.bakal = 9; var to := Field.BENCH - me.pos; n.eye.face(atan2(-to.x, -to.y), -0.4); await frames(3); await tap("act"); await frames(3); ok(main.watch.choosing == "bench" and get_tree().paused, "the bench opens"); var t0 := b.t; await wait(0.3); ok(b.t == t0, "and time waits")
+	ok(await press("watch_forge", "talas1") and "talas1" in me.bench and me.stuff.bakal == 6, "something is made"); ok(await press("watch_forge", "sibat") and "sibat" in me.owned and me.weapon == "sibat", "a spear in hand"); await tap("pause"); await frames(2); ok(main.watch.choosing == "" and not get_tree().paused and not main.screens.open(), "Esc closes the bench, not the game")
+	# Pause, settings and languages.
+	await tap("pause"); ok(get_tree().paused and "PAUSED" in words(), "Esc pauses"); await press("settings"); ok("Language" in words(), "settings from here"); var page: Node = main.screens._page
+	for c in page.find_children("*", "Button", true, false):
+		if c.get_meta("language", "") == "fil": c.pressed.emit(); break
+	await frames(3); ok(Settings.values.language == "fil" and "Wika" in words() and not "Language" in words(), "the language changes on the spot"); await press("settings_back"); ok("NAKAHINTO" in words(), "everywhere"); await press("resume"); await frames(2); ok(not get_tree().paused and n.hud._goal.text == "Maghanda bago dumilim", "and in the night: " + n.hud._goal.text); Settings.put("language", "en")
+	# A nest falls: one of three charms, by its number.
+	b.fall_dark(); b.beasts.clear(); b.nests[0].stock = 0.0; b.gnaw(b.nests[0], 5000.0, me, "apoy"); await frames(4); ok(main.watch.choosing == "charms" and me.offer.size() == 3, "charms are offered"); await tap("pause"); ok(main.watch.choosing == "charms", "Esc does not throw the choice away"); await tap("slot2"); await frames(3); ok(me.charms.size() == 1 and main.watch.choosing == "" and not get_tree().paused, "the second is taken")
+	# She comes, and the lamp goes out: a reason, and two ways to try again.
+	b.call_boss(); await frames(4); b.lamp = 0.05; await until(func() -> bool: return main.screens.open(), 9.0); ok("THE LAMP WENT OUT" in words() and "What to change" in words(), "a loss is explained"); ok(main.watch.night == null, "the night is put away")
+	ok(await press("watch_boss"), "try her again"); await until(func() -> bool: return night_() != null and night_().battle.boss != null, 3.0); n = night_(); ok(n.battle.boss != null and n.me.charms.size() == 1 and "sibat" in n.me.owned and n.battle.lamp >= 50.0 and n.battle.living_nests() == 2, "from her arrival, with everything earned")
+	await until(func() -> bool: return n._warm == 0, 3.0); await wait(0.3); n.battle.boss.hp = 0.0; n.battle.slain(n.battle.boss, n.me, "talim"); ok(n.battle.over == "won", "she dies, it is won"); await until(func() -> bool: return main.screens.open(), 12.0); ok("MORNING" in words() and "not a record" in words(), "won, but not filed"); ok(main.watch.book.best.is_empty(), "nothing filed")
+	# Again, from the start, with nothing carried over.
+	ok(await press("watch_again"), "again"); await until(func() -> bool: return night_() != null and night_()._warm == 0, 4.0); n = night_(); ok(n.battle.phase == "dusk" and n.me.charms.is_empty() and n.me.owned.size() == 2 and n.battle.t < 0.3 and n.battle.builds.is_empty(), "a clean night")
+	await tap("pause"); await press("restart"); await until(func() -> bool: return night_() != null and night_()._warm == 0, 4.0); ok(night_() != n and night_().battle.t < 0.3 and not get_tree().paused, "restart is quick and clean"); n = night_(); n.battle.fall_dark(); n.battle.call_boss(); await frames(3); n.battle.boss.hp = 0.0; n.battle.slain(n.battle.boss, n.me, "talim"); await until(func() -> bool: return main.screens.open(), 12.0); ok(main.watch.book.best.has("una/tanod") and "New best" in words(), "a whole night is filed")
+	var again := WatchBook.new("user://%swatch.json" % Settings.profile); ok(again.best.has("una/tanod") and "una" in again.won, "and still there after a restart of the game")
+	await press("title"); ok(await press("legacy") and await press("setup", "story"), "the earlier editions are kept"); main.to_title(); await frames(3)
+	main.free(); await frames(3)

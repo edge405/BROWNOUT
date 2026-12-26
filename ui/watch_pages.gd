@@ -1,0 +1,173 @@
+class_name WatchPages
+extends RefCounted
+## Menus of the watch: choosing a night, the workbench, the charms, and the account in the morning.
+
+var ui: Screens
+
+func _init(screens: Screens) -> void:
+	ui = screens
+
+static func clock(seconds: float) -> String:
+	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+
+func play(book: WatchBook) -> void:
+	var v := ui.page(0.42, 660, true)
+	v.add_child(Look.label(Lang.say("WATCH_TITLE"), 62, Look.PAPER, "title"))
+	v.add_child(ui.para(Look.label(Lang.say("WATCH_PITCH"), 23, Look.DIM), 640))
+	ui.gap(v, 6)
+	v.add_child(Look.label(Lang.say("WATCH_LEVEL"), 23, Look.AMBER, "strong"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	for id: String in WatchNights.LEVEL_ORDER:
+		var b := ui.button(row, Lang.say("LEVEL_" + id.to_upper()), "watch_level", id)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if id == book.level:
+			b.add_theme_stylebox_override("normal", ui.chosen_box())
+	v.add_child(ui.para(Look.label(Lang.say("LEVELSUB_" + book.level.to_upper()), 21, Look.PAPER), 640))
+	var top := book.top(0, book.level)
+	v.add_child(Look.label(Lang.say("BEST_NONE") if top.is_empty() else Lang.say("BEST_LINE", {score = top.score, rank = top.rank, time = clock(top.t)}), 21, Look.AMBER, "strong"))
+	ui.gap(v, 8)
+	var start := ui.button(v, Lang.say("WATCH_START"), "watch_start", 0)
+	ui.button(v, Lang.say("HOW_TITLE"), "watch_how", "watch")
+	ui.button(v, Lang.say("BACK"), "title")
+	start.grab_focus.call_deferred()
+
+## The whole game on one page, with the player's own keys.
+func how(back: String) -> void:
+	var v := ui.page(0.80 if back != "pause" else Screens.HIDDEN, 980)
+	v.add_child(Look.label(Lang.say("HOW_TITLE"), 50, Look.PAPER, "title"))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 40)
+	v.add_child(h)
+	var a := VBoxContainer.new()
+	a.add_theme_constant_override("separation", 4)
+	h.add_child(a)
+	for i in 5:
+		a.add_child(Look.label(Lang.say("HOW_%d" % (i + 1)), 24, Look.AMBER, "strong"))
+		a.add_child(ui.para(Look.label(Lang.say("HOWSUB_%d" % (i + 1)), 20), 500))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 14)
+	g.add_theme_constant_override("v_separation", 3)
+	h.add_child(g)
+	for id: String in ["hit", "guard", "dodge", "run", "act", "torch", "salt", "fire", "heal", "build"]:
+		var c := WatchHud.cap(Controls.cap(id), 18)
+		c.size_flags_horizontal = Control.SIZE_SHRINK_END
+		g.add_child(c)
+		g.add_child(ui.para(Look.label(Lang.say("KEYSUB_" + id.to_upper()), 20), 340))
+	ui.button(v, Lang.say("BACK"), "watch_how_back", back)
+	ui.focus_first()
+
+func charms(offer: Array) -> void:
+	var v := ui.page(0.55, 960)
+	_center(v, Look.label(Lang.say("CHARMS_TITLE"), 52, Look.PAPER, "title"))
+	_center(v, Look.label(Lang.say("CHARMS_SUB"), 23, Look.DIM))
+	ui.gap(v, 6)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	v.add_child(h)
+	var n := 0
+	for id: String in offer:
+		n += 1
+		ui.card(h, 300, "%d   %s" % [n, Lang.say("SCHOOL_" + String(Armory.CHARMS[id].school).to_upper())], Lang.say("CHARM_" + id.to_upper()), Lang.say("CHARMSUB_" + id.to_upper()), "watch_charm", id)
+	ui.focus_first()
+
+func bench(f: Fighter, b: Battle, focus := "") -> void:
+	var v := ui.page(0.55, 860)
+	v.add_child(Look.label(Lang.say("BENCH_TITLE"), 48, Look.PAPER, "title"))
+	v.add_child(Look.label(Lang.say("BENCH_SUB"), 21, Look.DIM))
+	var have: Array = []
+	for k: String in Armory.STUFF:
+		have.append("%d %s" % [f.stuff[k], Lang.say("STUFF_" + k.to_upper())])
+	v.add_child(Look.label(Lang.say("BENCH_HAVE", {what = "    ".join(PackedStringArray(have))}), 23, Look.AMBER, "strong"))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 8)
+	v.add_child(g)
+	var first: Button = null
+	for id: String in Armory.BENCH_ORDER:
+		var state := b.bench_state(f, id)
+		var top := WatchHud.things(Armory.BENCH[id].cost)
+		if state == "have": top = Lang.say("BENCH_DONE")
+		elif state == "locked": top = Lang.say("BENCH_LOCKED", {what = Lang.say("BENCH_" + String(Armory.BENCH[id].need).to_upper())})
+		var c := ui.card(g, 418, top, Lang.say("BENCH_" + id.to_upper()), Lang.say("BENCHSUB_" + id.to_upper()), "watch_forge", id, state == "ok", 104)
+		if state == "ok" and (first == null or id == focus):
+			first = c
+	var close := ui.button(v, Lang.say("BENCH_CLOSE"), "watch_close")
+	(first if first else close).grab_focus.call_deferred()
+
+func pause(live: bool) -> void:
+	var v := ui.page(0.62, 420)
+	v.add_child(Look.label(Lang.say("PAUSED"), 62, Look.PAPER, "title"))
+	if live:
+		v.add_child(ui.para(Look.label(Lang.say("PAUSED_LIVE"), 21, Look.RED), 400))
+	ui.gap(v, 6)
+	ui.button(v, Lang.say("RESUME"), "resume")
+	if not live:
+		ui.button(v, Lang.say("RESTART_NIGHT"), "restart")
+	ui.button(v, Lang.say("HOW_TITLE"), "watch_how", "pause")
+	ui.button(v, Lang.say("SETTINGS"), "settings", "pause")
+	ui.button(v, Lang.say("LEAVE_NIGHT"), "title_confirm")
+	ui.focus_first()
+
+func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: bool) -> void:
+	var v := ui.page(0.74, 820)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 34)
+	v.add_child(h)
+	var a := VBoxContainer.new()
+	a.custom_minimum_size.x = 330
+	h.add_child(a)
+	a.add_child(Look.label(Lang.say("WON" if r.won else "LOST"), 50, Look.PAPER if r.won else Look.RED, "title"))
+	a.add_child(Look.label("%s   ·   %s" % [Lang.say("NIGHT_%d" % (r.night + 1)), Lang.say("LEVEL_" + String(r.level).to_upper())], 21, Look.DIM))
+	if r.won:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 22)
+		a.add_child(line)
+		line.add_child(Look.label(r.rank, 124, {"S": Look.AMBER, "A": Look.GREEN}.get(r.rank, Look.PAPER), "title"))
+		var s := VBoxContainer.new()
+		s.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_child(s)
+		s.add_child(Look.label(str(r.score), 46, Look.PAPER, "title"))
+		s.add_child(Look.label(Lang.say("BEST_NEW") if filed.best else Lang.say("BEST_WAS", {score = filed.before}), 21, Look.GREEN if filed.best else Look.DIM, "strong"))
+	else:
+		a.add_child(Look.label(Lang.say("LOST_HOW", {time = clock(r.t), n = r.nests}), 21, Look.DIM))
+		ui.gap(a, 4)
+		a.add_child(Look.label(Lang.say("LESSON_TITLE"), 23, Look.AMBER, "strong"))
+		a.add_child(ui.para(Look.label(Lang.say(r.lesson), 23), 330))
+	if not ranked:
+		a.add_child(ui.para(Look.label(Lang.say("UNRANKED"), 19, Look.DIM), 330))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 26)
+	g.add_theme_constant_override("v_separation", 1)
+	h.add_child(g)
+	for l: Array in r.lines:
+		var n: Variant = clock(l[1]) if l[0] == "time" else l[1]
+		var name := Look.label(Lang.say("LINE_" + String(l[0]).to_upper(), {n = n}), 22)
+		name.custom_minimum_size.x = 330
+		g.add_child(name)
+		_right(g, "%+d" % l[2], Look.RED if l[2] < 0 else Look.PAPER)
+	g.add_child(Look.label(Lang.say("LINE_LEVEL"), 22, Look.DIM))
+	_right(g, "x%.1f" % r.factor, Look.DIM)
+	g.add_child(Look.label(Lang.say("LINE_TOTAL"), 26, Look.AMBER, "strong"))
+	_right(g, str(r.score), Look.AMBER, 26)
+	ui.gap(v, 6)
+	var again := ui.button(v, Lang.say("AGAIN"), "watch_again")
+	if can_retry_boss:
+		ui.button(v, Lang.say("AGAIN_BOSS"), "watch_boss")
+	ui.button(v, Lang.say("TO_TITLE"), "title")
+	again.grab_focus.call_deferred()
+
+func _right(to: Container, text: String, color: Color, px := 22) -> void:
+	var l := Look.label(text, px, color, "strong")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.custom_minimum_size.x = 90
+	to.add_child(l)
+
+func _center(to: Container, l: Label) -> void:
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	to.add_child(l)

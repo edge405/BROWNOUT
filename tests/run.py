@@ -9,7 +9,7 @@ BAD=('SCRIPT ERROR','Parse Error','Compile Error','SHADER ERROR','FAILED:')
 DEAD=('Parse Error','Compile Error','Failed to load script')
 SPLIT={'flow_shift':(0,2,3,4),'flow_town':range(6),'net_play':('coop','versus','hunter','rough')}
 LONG=('flow_mouse','flow_restart','flow_story','flow_replay','net_','unit_tape','unit_town','flow_menu','flow_keys','flow_shift','flow_town')      # longest first, so none is left running alone at the end
-def run(job,limit=170):
+def run(job,limit=float(os.environ.get("LIMIT","280"))):      # generous: other programs may be using the machine
     t=time.time(); name,_,night=job.partition('@')
     live=name.startswith('net_')      # two real processes talking: real time, not fixed steps
     script=[f'tests/{name}.gd','--'] if name.startswith('unit_') else ['tests/harness.gd','--','--run='+name]

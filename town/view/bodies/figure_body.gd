@@ -9,7 +9,7 @@ var _twitch := Vector3.ZERO
 var _twitch_in := 3.0
 
 func wear(id: String, tone: Color, tints := {}, female := false, fades := false) -> void:
-	figure.fades = fades
+	figure.fades = figure.fades or fades
 	if not figure.get_parent():
 		add_child(figure)
 	figure.setup(id, id, tone, female)

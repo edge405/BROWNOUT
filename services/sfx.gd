@@ -1,7 +1,7 @@
 extends Node
 ## Autoload "Sfx". Plays named sounds from assets/audio, flat or placed in the world.
 
-const LOOPS := ["rain_roof", "rain_street", "generator", "breath", "drone", "frogs", "radio", "wind", "chase", "heart_loop", "crickets", "dasal", "santelmo", "videoke", "tv"]
+const LOOPS := ["rain_roof", "rain_street", "generator", "breath", "drone", "frogs", "radio", "wind", "chase", "heart_loop", "crickets", "dasal", "santelmo", "videoke", "tv", "tambol", "kulintang", "fire_loop"]
 const VOICES := 20
 
 var _bank := {}

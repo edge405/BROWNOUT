@@ -23,6 +23,7 @@ boot_splash/show_image=false
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
+Lang="*res://services/lang.gd"
 Settings="*res://services/settings.gd"
 Controls="*res://services/controls.gd"
 Sfx="*res://services/sfx.gd"

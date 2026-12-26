@@ -6,6 +6,7 @@ var night: Night
 var screens := Screens.new()
 var town := TownFlow.new()
 var lan := LanFlow.new()
+var watch := WatchFlow.new()
 var _stage: Node3D
 var _snapshot := {}
 var _pending := {}
@@ -19,6 +20,8 @@ func _ready() -> void:
 	add_child(town)
 	lan.ui = screens
 	add_child(lan)
+	watch.ui = screens
+	add_child(watch)
 	to_title()
 	# `-- --play=story|daily|endless` skips the menu, for smoke tests of packaged builds.
 	for a in OS.get_cmdline_user_args():
@@ -26,13 +29,21 @@ func _ready() -> void:
 			begin(a.trim_prefix("--play="), [])
 		elif a == "--play=town":
 			town.begin("town", [])
+		elif a == "--play=watch":
+			watch.begin(0, watch.book.level)
 
 ## Whichever night is on screen.
 func current() -> Node:
+	if watch.night:
+		return watch.night
 	return night if night else (town.night if town.night else lan.night)
 
+## Whether the night on screen is shared with others, and so cannot be stopped by one of them.
+func _live() -> bool:
+	return lan.night != null or (watch.night != null and watch.night.link != null)
+
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and not event.is_echo() and current() and not current().ending:
+	if event.is_action_pressed("pause") and not event.is_echo() and current() and not current().ending and watch.choosing == "":
 		if town.watching:
 			town.stop_watching()
 			get_viewport().set_input_as_handled()
@@ -44,21 +55,27 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and current() and not lan.night and not current().ending and not get_tree().paused and DisplayServer.get_name() != "headless" and Settings.profile == "":
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and current() and not _live() and not current().ending and not get_tree().paused and DisplayServer.get_name() != "headless" and Settings.profile == "":
 		_pause()
 
 func _pause() -> void:
-	get_tree().paused = lan.night == null
-	if lan.night:
-		lan.night.eye.active = false
+	get_tree().paused = not _live()
+	if _live():
+		current().eye.active = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	screens.pause(lan.night != null)
+	_pause_page()
+
+func _pause_page() -> void:
+	if watch.night:
+		screens.watch.pause(_live())
+	else:
+		screens.pause(_live())
 
 func _resume() -> void:
 	screens.clear()
 	get_tree().paused = false
-	if lan.night:
-		lan.night.eye.active = true
+	if _live():
+		current().eye.active = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func to_title() -> void:
@@ -88,6 +105,7 @@ func _drop_night() -> void:
 		night = null
 	town.forget()
 	lan.leave()
+	watch.drop()
 	Sfx.hush()
 
 func begin(mode: String, mods: Array, seed_value := 0) -> void:
@@ -165,9 +183,13 @@ func _achieve(r: Dictionary) -> void:
 func _on_chosen(action: String, data: Variant) -> void:
 	if action.begins_with("town_"):
 		return town.chosen(action, data)
+	if action.begins_with("watch"):
+		return watch.chosen(action, data)
 	if action.begins_with("lan"):
 		return lan.chosen(action, data)
 	match action:
+		"legacy":
+			screens.legacy()
 		"challenges":
 			screens.town.challenges()
 		"title":
@@ -195,13 +217,15 @@ func _on_chosen(action: String, data: Variant) -> void:
 			screens.settings(data)
 		"settings_back":
 			if data == "pause":
-				screens.pause(lan.night != null)
+				_pause_page()
 			else:
 				screens.title()
 		"resume":
 			_resume()
 		"restart":
-			if town.night:
+			if watch.night:
+				watch.restart()
+			elif town.night:
 				town.restart()
 			else:
 				restart_night()
@@ -245,3 +269,5 @@ func _exit_tree() -> void:
 	GearMesh.release()
 	Puff.release()
 	TownMap.release()
+	WatchFx.release()
+	Field.drop()
