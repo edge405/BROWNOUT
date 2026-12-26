@@ -89,7 +89,7 @@ Neither translation has been checked by a native speaker yet. [Corrections are v
 | | |
 | --- | --- |
 | **System** | 64-bit Windows. Tested on Windows 11 |
-| **Graphics** | A card or chip with Vulkan or Direct3D 12 |
+| **Graphics** | A card or chip with Vulkan 1.2 |
 | **Memory** | The game itself uses about 2.2 GB |
 | **Disk** | 200 MB |
 
@@ -113,7 +113,7 @@ These modes are new. They have been tested with two copies of the game on one co
 | | |
 | --- | --- |
 | **It does not start** | Unpack the whole ZIP first and keep `BROWNOUT.exe` and `BROWNOUT.pck` together. Update your graphics driver. |
-| **It closes right after starting** | Restart the computer and update the graphics driver. If it still happens, start it from a terminal with `BROWNOUT.exe --rendering-driver d3d12`. |
+| **It closes right after starting** | Restart the computer and update the graphics driver. If it still happens, please [open an issue](https://github.com/edge405/BROWNOUT/issues). |
 | **It is slow** | Settings → Display → Graphics → Low. |
 | **It is too dark** | Settings → Display → Brightness. |
 | **The mouse looks the wrong way up** | Settings → Game → Invert mouse up and down. |

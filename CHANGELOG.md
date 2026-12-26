@@ -10,7 +10,7 @@ Versions are numbered major.minor.patch. A version ending in `-beta` is for tryi
 
 ### Fixed
 
-- The game could close right after starting on some Intel graphics, because it asked the driver to rebuild the window at every start. It now asks only when a setting changes.
+- The game could close right after starting while the graphics driver was in a bad state (seen on Intel graphics), because it asked the driver to rebuild the window at every start. It now asks only when a setting changes.
 
 ## 4.0.0-beta.3
 

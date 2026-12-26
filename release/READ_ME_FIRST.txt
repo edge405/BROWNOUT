@@ -19,7 +19,8 @@ Choose "More info", then "Run anyway". SHA-256 checksums are published beside ea
 IF IT DOES NOT START, OR RUNS SLOWLY
 
   - Keep BROWNOUT.exe and BROWNOUT.pck in the same folder.
-  - Update the graphics driver. The card must support Vulkan 1.2 or Direct3D 12.
+  - Update the graphics driver. The card must support Vulkan 1.2.
+    If the game closes right after starting, restart the computer and try again.
   - Settings > Display > Graphics > Low.
 
 
