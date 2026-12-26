@@ -10,21 +10,25 @@ var _score := Look.label("", 38, Look.PAPER, "strong")
 var _mult := Look.label("", 24, Look.AMBER, "strong")
 var _till := Look.label("", 22, Look.DIM)
 var _prompt := Look.label("", 24, Look.PAPER, "strong")
-var _hint_box := PanelContainer.new()
-var _name := Look.label("", 21, Look.AMBER, "strong")
+var _key := PanelContainer.new()
+var _ask := HBoxContainer.new()
+var _band := ColorRect.new()
+var _top := VBoxContainer.new()
+var _hint_box := Sheet.new(Sheet.Kind.TAPE, Vector2(26, 7))
+var _name := Look.label("", 23, Look.AMBER, "hand")
 var _line := Look.label("", 30, Look.PAPER, "strong")
 var _line_en := Look.label("", 21, Look.DIM)
-var _hint := Look.label("", 23, Look.AMBER)
+var _hint := Look.label("", 23, Look.PAPER, "strong")
 var _alert := Look.label("", 84, Look.RED, "title")
 var _alert_en := Look.label("", 28, Look.PAPER, "strong")
-var _lesson := PanelContainer.new()
-var _lesson_a := Look.label("", 27, Look.PAPER, "strong")
+var _lesson := Sheet.new(Sheet.Kind.CARD, Vector2(28, 14))
+var _lesson_a := Look.label("", 27, Look.RED, "strong")
 var _lesson_b := Look.label("", 21, Look.DIM)
-var _toast := PanelContainer.new()
+var _toast := Sheet.new(Sheet.Kind.PHONE, Vector2(20, 14))
 var _toast_from := Look.label("", 19, Look.AMBER, "strong")
 var _toast_a := Look.label("", 23, Look.PAPER, "strong")
 var _toast_b := Look.label("", 19, Look.DIM)
-var _notes := PanelContainer.new()
+var _notes := Sheet.new(Sheet.Kind.LEDGER, Vector2(32, 26)).aged(6.3).ruled(27.0, 17.0)
 var _veil := ColorRect.new()
 var _black := ColorRect.new()
 var _feed := VBoxContainer.new()
@@ -51,30 +55,41 @@ func _ready() -> void:
 	_corner(_title, 36, 24)
 	_corner(_clock, 36, 46)
 	_right(_score, 22)
-	_right(_mult, 68)
-	_right(_till, 98)
+	_right(_mult, 94)
+	_right(_till, 66)
 	# One line, low on the counter: hands and faces must stay uncovered.
-	_middle(_prompt, 1.0, -168)
-	_middle(_name, 1.0, -136)
+	_band.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_band.offset_left = 0
+	_band.offset_top = -158
+	_band.offset_bottom = -34
+	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var smear := ShaderMaterial.new()
+	smear.shader = preload("res://shaders/band.gdshader")
+	_band.material = smear
+	_root.add_child(_band)
+	_root.move_child(_band, 1)
+	_ask_line()
+	_middle(_name, 1.0, -146)
 	_middle(_line, 1.0, -114)
 	_middle(_line_en, 1.0, -75)
-	_middle(_alert, 0.28, 0)
-	_middle(_alert_en, 0.28, 108)
+	_middle(_alert, 0.24, 0)
+	_middle(_alert_en, 0.24, 108)
 	_middle(_card, 0.36, 0)
 	_middle(_card_en, 0.36, 116)
-	_box(_hint_box, [_hint], Look.AMBER)
-	_hint_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_hint_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_hint_box.offset_top = 190
-	_box(_lesson, [_lesson_a, _lesson_b], Look.RED)
-	_box(_toast, [_toast_from, _toast_a, _toast_b], Look.AMBER)
-	_lesson.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_lesson.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_lesson.offset_top = 96
+	# Notes to the player are stuck along the top edge, clear of whoever is at the window.
+	_top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_top.offset_top = 66
+	_top.add_theme_constant_override("separation", 12)
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_top)
+	_box(_lesson, [_lesson_a, _lesson_b], _top)
+	_box(_hint_box, [_hint], _top)
+	_box(_toast, [_toast_from, _toast_a, _toast_b], _root)
 	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_toast.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_toast.offset_right = -36
-	_toast.offset_top = -98      # Under the hint line, which may be long.
+	_toast.offset_top = -98
 	for l: Label in [_toast_a, _toast_b]:
 		l.custom_minimum_size.x = 330
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -88,6 +103,10 @@ func _ready() -> void:
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_black.color = Color.BLACK
 	_root.add_child(_black)
+	for l: Label in [_card, _alert]:
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://shaders/brown_sign.gdshader")
+		l.material = paint
 	var words := _card_words()
 	_card.text = words[0]
 	_card_en.text = words[1]
@@ -112,6 +131,7 @@ func _tick_messages(delta: float, quiet: bool, english: bool) -> void:
 	for k: String in _t:
 		_t[k] = maxf(0.0, _t[k] - delta)
 	_fade(_name, _t.speak)
+	_fade(_band, _t.speak)
 	_fade(_line, _t.speak)
 	_fade(_line_en, _t.speak if english else 0.0)
 	_fade(_hint_box, _t.hint if not quiet else 0.0)
@@ -121,6 +141,13 @@ func _tick_messages(delta: float, quiet: bool, english: bool) -> void:
 	_fade(_lesson, _t.lesson)
 	_fade(_toast, _t.toast)
 	_toast_b.visible = english
+	# While the opening card hides the view, everything is drawn once so nothing stalls on first use.
+	if _card_t > 3.0:
+		for c: Control in [_band, _hint_box, _lesson, _toast, _alert, _notes]:
+			c.visible = true
+			c.modulate.a = 0.004
+	else:
+		_notes.modulate.a = 1.0
 
 func _tick_veil(delta: float, dread: float) -> void:
 	_hurt = maxf(0.0, _hurt - delta * 0.7)
@@ -142,7 +169,9 @@ func _tick_card(delta: float, ending: bool, failed: bool) -> void:
 
 func _show_prompt(text: String, english: bool) -> void:
 	var parts := text.split("|")
-	_prompt.text = ("E   " + parts[0]) if parts[0] != "" else ""
+	_prompt.text = parts[0]
+	_key.visible = true
+	_ask.visible = parts[0] != ""
 	if parts.size() > 1 and parts[1] != "" and english:
 		_prompt.text += "   ·   " + parts[1]
 
@@ -168,20 +197,49 @@ func _middle(l: Label, anchor_y: float, y: float) -> void:
 	l.offset_left = 0
 	l.offset_right = 0
 	l.offset_top = y
+	l.offset_bottom = y + 1      # grows down to the words
 
-func _box(p: PanelContainer, lines: Array, edge: Color) -> void:
-	p.add_theme_stylebox_override("panel", Look.panel(Look.INK, 16, edge))
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+## What the use key would do, with the key drawn as a key.
+func _ask_line() -> void:
+	var cap := StyleBoxFlat.new()
+	cap.bg_color = Color("e4d9bf")
+	cap.border_color = Color("8d8064")
+	cap.border_width_bottom = 4
+	cap.set_corner_radius_all(5)
+	cap.content_margin_left = 9
+	cap.content_margin_right = 9
+	cap.shadow_color = Color(0, 0, 0, 0.5)
+	cap.shadow_size = 4
+	_key.add_theme_stylebox_override("panel", cap)
+	_key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var e := Look.label("E", 21, Color("2a231c"), "strong")
+	e.add_theme_constant_override("shadow_outline_size", 0)
+	e.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	_key.add_child(e)
+	_ask.add_theme_constant_override("separation", 11)
+	_ask.add_child(_key)
+	_ask.add_child(_prompt)
+	_ask.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_ask.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_ask.grow_vertical = Control.GROW_DIRECTION_END
+	_ask.offset_top = -192
+	_ask.offset_bottom = -160
+	_ask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_ask)
+
+func _box(p: Sheet, lines: Array, to: Control) -> void:
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	p.add_child(v)
 	for l: Label in lines:
+		if to == _top:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
-	_root.add_child(p)
+	to.add_child(p)
 	p.visible = false
 
 func _build_notes() -> void:
-	_notes.add_theme_stylebox_override("panel", Look.panel(Color(0.06, 0.055, 0.05, 0.94), 26, Look.AMBER))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	_notes.add_child(v)
@@ -191,6 +249,14 @@ func _build_notes() -> void:
 	_notes.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_root.add_child(_notes)
 	_notes.visible = false
+
+## The page held up covers every other note.
+func _hold_notes(up: bool) -> void:
+	_notes.visible = up or _card_t > 3.0
+	for c: Control in [_top, _ask]:
+		c.modulate.a = 0.0 if up else 1.0
+	if up:
+		_toast.modulate.a = 0.0
 
 static func clock_text(t: float, length: float) -> String:
 	var minutes := int(clampf(t / length, 0.0, 1.0) * 360.0)
@@ -232,7 +298,7 @@ func text_message(who: String, line: String, en: String) -> void:
 	_t.toast = 9.0
 
 func points(amount: int, why: String) -> void:
-	var l := Look.label("%s  %+d" % [why, amount], 23, Look.GREEN if amount >= 0 else Look.RED, "strong")
+	var l := Look.label("%s  %+d" % [why, amount], 24, Look.GREEN if amount >= 0 else Look.RED, "hand")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_feed.add_child(l)
 	var tw := l.create_tween()
@@ -253,7 +319,7 @@ func hurt() -> void:
 func dawn(title: String) -> void:
 	_card.text = "UMAGA NA"
 	_card_en.text = "5:00 AM   ·   %s" % title
-	for l: Control in [_prompt, _name, _line, _line_en, _hint_box]:
+	for l: Control in [_ask, _band, _name, _line, _line_en, _hint_box]:
 		l.visible = false
 	_t.speak = 0.0
 

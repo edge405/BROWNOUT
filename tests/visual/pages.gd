@@ -17,7 +17,7 @@ func go() -> void:
 	var opening := run.to_dict().duplicate(true); var sim := TownSim.new(run, [1]); var bot := TownBot.new(1, "average", 3); while sim.ending == "": sim.step({1: bot.think(sim)})
 	var k: Keeper = sim.keepers[1]; var r := {ending = sim.ending, earned = sim.earned, quota = int(sim.config.quota), mistakes = sim.mistakes, title = sim.config.title, par = sim.config.par, skills = TownScore.skills(run.log, sim.tally, run.night), stats = k.stats, trails = sim.trails, opening = opening, length = sim.t, before = 0}
 	run.morning(sim.ending); run.pesos = 214; run.debt = 40
-	for i in 4: Profile.town.boards["town"] = Profile.town.boards.get("town", []) + [{score = 90210 - i * 11111, who = ["Apo", "Ana", "Jun", "Apo"][i], result = ["pahinga", "tatlo", "white", "manananggal"][i], mode = "town", seed = i, mods = []}]
+	for i in 4: Profile.town.boards["town"] = Profile.town.boards.get("town", []) + [{score = 90210 - i * 11111, who = ["Apo", "Ana", "Jun", "Apo"][i], result = ["pahinga", "tatlo", "white", "manananggal"][i], mode = "town", seed = i, mods = [], rules = TownScore.VERSION}]
 	Profile.town.boards["seeded/%d" % TownBook.week_seed()] = [Profile.town.boards.town[1]]; Profile.town.boards["nightmare+isang_kandila"] = [Profile.town.boards.town[2]]
 	Profile.town.run = {state = run.to_dict(), nights = [], buys = [], shop = true}
 	main = load("res://main.tscn").instantiate(); add_child(main); var u: Screens = main.screens; var t := u.town

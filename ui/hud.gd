@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	_till.add_theme_color_override("font_color", Look.GREEN if night.pesos_tonight >= night.config.quota else Look.DIM)
 	var f := night.player.focus
 	_show_prompt(f.prompt.call() if f and not night.ending else "", english)
-	_notes.visible = Input.is_action_pressed("notes") and not night.ending
+	_hold_notes(Input.is_action_pressed("notes") and not night.ending)
 	var b := night.roof.brain
 	_tick_veil(delta, 0.5 if b and b.state >= TiktikBrain.State.CORNER else 0.0)
 	_tick_card(delta, night.ending, night.failed != "")

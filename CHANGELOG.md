@@ -9,6 +9,7 @@
 - Changed: new storm sky, lightning, rain ripples, reflections and flashlight.
 - Added: walls muffle sound, rooms echo, and the neighbours can be heard.
 - Added: the camera breathes, leans and tightens with fear. Turning off head bob stops all of it.
+- Changed: new menus and HUD, written on ledger pages, tape, cardboard and an old phone. The bag shows pictures.
 - Fixed: security cameras hung in the air.
 - Fixed: the price list showed the wrong price for matches.
 - Fixed: a freeze when the first customer arrived.

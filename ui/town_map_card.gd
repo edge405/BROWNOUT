@@ -2,7 +2,7 @@ class_name TownMapCard
 extends Control
 ## The barangay drawn like a hand-made map. Shows where you are, and in the morning, where everything went.
 
-const PAPER := Color("cbbd97")
+const PAPER := Color("d6c9a4")
 const INK := Color("3a3226")
 const HUES := {aswang = Color("b23a2a"), white = Color("e9edf0"), tikbalang = Color("7a4a22"), tiktik = Color("3a3a3a"), manananggal = Color("9b2f6d"), kapre = Color("4d3a20")}
 

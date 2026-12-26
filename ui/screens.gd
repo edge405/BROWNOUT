@@ -46,21 +46,27 @@ func clear() -> void:
 func open() -> bool:
 	return _page != null
 
-func page(shade: float, wide := 460.0, left := false) -> VBoxContainer:
+## A ledger page over the scene, or bare words in the dark when `paper` is false.
+func page(shade: float, wide := 460.0, left := false, paper := true) -> VBoxContainer:
 	clear()
 	_shade.visible = true
-	_shade.color = Color(0.01, 0.012, 0.02, shade)
+	_shade.color = Color(0.01, 0.012, 0.02, shade * (0.8 if paper else 1.0))
 	var holder := MarginContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
-		holder.add_theme_constant_override("margin_" + side, 36 if side in ["top", "bottom"] else 84)
+		holder.add_theme_constant_override("margin_" + side, (14 if paper else 36) if side in ["top", "bottom"] else (40 if paper else 84))
 	_root.add_child(holder)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if left else Control.SIZE_SHRINK_CENTER
+	var body: Control = v
+	if paper:
+		body = Sheet.new(Sheet.Kind.LEDGER, Vector2(34, 22)).aged(wide * 0.013).ruled(27.0, 17.0)
+		body.add_child(v)
+		body.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	body.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if left else Control.SIZE_SHRINK_CENTER
 	v.custom_minimum_size.x = wide
 	v.add_theme_constant_override("separation", 7)
-	holder.add_child(v)
+	holder.add_child(body)
 	_page = holder
 	return v
 
@@ -78,6 +84,14 @@ func button(to: Container, text: String, action: String, data: Variant = null, e
 		chosen.emit(action, data))
 	to.add_child(b)
 	return b
+
+## Painted letters under a failing bulb.
+func lettering(text: String, px: int, color := Look.PAPER) -> Label:
+	var l := Look.label(text, px, color, "title")
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/brown_sign.gdshader")
+	l.material = m
+	return l
 
 func focus_first() -> void:
 	for b in _page.find_children("*", "Button", true, false):
@@ -108,10 +122,17 @@ func scroller(inside: Control, area: Vector2) -> ScrollContainer:
 
 func title() -> void:
 	title_mode = true
-	var v := page(0.18, 400, true)
-	v.add_child(Look.label("BROWNOUT", 104, Look.PAPER, "title"))
-	v.add_child(Look.label("The Third Hand", 34, Look.AMBER, "hand"))
-	gap(v, 6)
+	var all := page(0.18, 400, true, false)
+	all.add_theme_constant_override("separation", 0)
+	var name := lettering("BROWNOUT", 112)
+	all.add_child(name)
+	all.add_child(Look.label("The Third Hand", 34, Look.AMBER, "hand"))
+	gap(all, 12)
+	var list := Sheet.new(Sheet.Kind.LEDGER, Vector2(24, 16)).aged(3.1).ruled(27.0, 12.0)
+	all.add_child(list)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	list.add_child(v)
 	if Profile.data.run != null:
 		button(v, "Ituloy   ·   Night %d%s" % [int(Profile.data.run.night) + (2 if Profile.data.run.get("shop", false) else 1), "   (practice)" if Profile.data.run.get("practice", false) else ""], "continue")
 	if Profile.town.run != null:
@@ -315,7 +336,7 @@ func boons(run: RunState) -> void:
 
 func game_over(ending: String, r: Dictionary, run: RunState, filed: Dictionary) -> void:
 	var good := ending in ["home", "caught"]
-	var v := page(0.88, 700)
+	var v := page(0.88, 700, false, good)
 	var e: Array = ENDINGS.get(ending, ["UMAGA NA", "The night is over. The street is wet and ordinary."])
 	v.add_child(Look.label(e[0], 68, Look.PAPER if good or r.failed == "" else Look.RED, "title"))
 	v.add_child(para(Look.label(e[1], 25, Look.PAPER), 680))
@@ -342,8 +363,7 @@ func game_over(ending: String, r: Dictionary, run: RunState, filed: Dictionary) 
 	focus_first()
 
 func _announce(id: String) -> void:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.panel(Look.INK, 14, Look.AMBER))
+	var p := Sheet.new(Sheet.Kind.CARD, Vector2(22, 12))
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(Look.label(Profile.ACHIEVEMENTS[id][0], 24, Look.AMBER, "strong"))

@@ -249,8 +249,6 @@ func morning(r: Dictionary, run: TownRun, over: String) -> void:
 		bar.show_percentage = false
 		bar.custom_minimum_size = Vector2(190, 12)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar.add_theme_stylebox_override("background", Look.panel(Color(0.2, 0.19, 0.18), 0))
-		bar.add_theme_stylebox_override("fill", Look.panel(Look.AMBER, 0))
 		bar.value = float(r.skills[k]) * 100.0
 		grid.add_child(bar)
 		grid.add_child(_tag(SKILLS[k], 18))
@@ -285,7 +283,7 @@ static func advice(r: Dictionary, run: TownRun) -> Array[String]:
 
 func finale(id: String, run: TownRun, practice: bool) -> void:
 	var good := TownStory.is_good(id)
-	var v := ui.page(0.90, 760)
+	var v := ui.page(0.90, 760, false, good)
 	var e: Array = TownStory.ENDINGS[id]
 	v.add_child(_tag(e[0], 70, Look.PAPER if good else Look.RED, "title"))
 	v.add_child(ui.para(_tag(e[1], 26, Look.PAPER), 740))
@@ -314,7 +312,7 @@ func finale(id: String, run: TownRun, practice: bool) -> void:
 func verdict(text: String, good: bool) -> void:
 	if is_instance_valid(_verdict):
 		_verdict.text = text
-		_verdict.add_theme_color_override("font_color", Look.GREEN if good else Look.DIM)
+		Look.tone(_verdict, Look.GREEN if good else Look.DIM)
 
 # --- what has been learned
 
@@ -350,7 +348,7 @@ func journal(run: TownRun, back: String) -> void:
 			seen.append(String(TownStory.ENDINGS[id][0]).capitalize())
 	side.add_child(ui.para(_tag(", ".join(PackedStringArray(seen)), 18), 340))
 	ui.gap(v, 4)
-	ui.button(v, "Back", "town_evening" if back == "evening" else "records")
+	ui.button(_row(v), "Back", "town_evening" if back == "evening" else "records")
 	ui.focus_first()
 
 static func _count(have: Array, ids: Array) -> int:

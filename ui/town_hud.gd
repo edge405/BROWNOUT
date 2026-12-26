@@ -22,7 +22,7 @@ func _ready() -> void:
 	_lens.visible = false
 	_root.add_child(_lens)
 	_root.move_child(_lens, 0)
-	_corner(_goal, 36, 142)
+	_corner(_goal, 36, 156)
 	_corner(_cam, 36, 0)
 	_cam.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_cam.offset_left = 36
@@ -97,9 +97,12 @@ func _process(delta: float) -> void:
 	_line_down.visible = trouble != ""
 	_line_down.text = "%s\n%s" % [trouble.get_slice("|", 0), trouble.get_slice("|", 1)]
 	if watching:
+		_ask.visible = true
+		_key.visible = false
 		_prompt.text = "PINAPANOOD   x%d        E  speed        Esc  leave" % int(watch_speed)
-	_notes.visible = Input.is_action_pressed("notes") and not night.ending
-	_goal.visible = not _notes.visible
+	_hold_notes(Input.is_action_pressed("notes") and not night.ending)
+	for c: Control in [_cam, _goal]:
+		c.modulate.a = 0.0 if _notes.visible else 1.0
 	if _notes.visible:
 		_map.me = night.session.own if me.get("turns", 0) == 0 else Vector2.INF
 		_map.heading = night.eye._yaw

@@ -243,3 +243,19 @@ func s_santelmo() -> void:
 	await at(2.5, -20.5, Vector3(-1, 1.2, -25), false, 50)
 func omen(kind: String, where: Vector2) -> void:
 	sim.omen = Omen.new(); sim.config.omen = kind; sim.omen.setup(sim); sim.omen.side = 1.0; sim.omen.state = "here"; sim.omen.pos = where; sim.omen.left = 60.0; sim.omen.goal = where + Vector2(12, 0); sim.omen._walker.pos = where
+
+## Everything the HUD can say at once, then the held map.
+func s_hud() -> void:
+	call_guest("berto", "", "wrong", ["kape", "suka"])
+	var k: Keeper = sim.keepers[1]
+	k.bag.assign([["kape", 1], ["pagi", 3], ["tabako", 1]])
+	await at(0, 1.4, Vector3(0, 1.0, -0.2), true, 130)
+	k.battery = 0.55
+	night.hud.speak("Mang Berto", "Magandang gabi. Pabili nga ng kape at suka.", "Good evening. Coffee and vinegar, please.", 60.0)
+	night.hud.text_message("Lola Lina", "Apo, magsara ka nang maaga. May umiikot daw sa inyo.", "Close early, child. They say something is going around.")
+	night.hud.hint("Hawakan ang Q para isara ang bintana.", "Hold Q to shut the window.")
+	night.hud.points(320, "SALAMAT")
+	await frames_pass(30)
+func s_mapa() -> void:
+	Input.action_press("notes")
+	await frames_pass(20)
