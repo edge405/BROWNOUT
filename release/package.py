@@ -15,7 +15,7 @@ else:
     code,out=godot('--export-pack','Windows Desktop',pck); assert code==0 and os.path.exists(pck),out[-2000:]
     shutil.copyfile(GODOT.replace('_console.exe','.exe'),exe); kind='exported pack + editor engine binary (larger than a template export)'
 code,out=godot('--script','release/licenses.gd','--',os.path.join(W,'GODOT_LICENSES.txt')); assert code==0,out
-for f in ('README.md','ASSETS.md'): shutil.copy(os.path.join(ROOT,f),W)
+for f,to in (('docs/PLAYING.md','HOW_TO_PLAY.md'),('ASSETS.md','CREDITS.md')): shutil.copy(os.path.join(ROOT,f),os.path.join(W,to))
 for f in os.listdir(os.path.join(ROOT,'assets','fonts')):
     if f.endswith('OFL.txt'): shutil.copy(os.path.join(ROOT,'assets','fonts',f),W)
 z=os.path.join(B,'BROWNOUT-source.zip'); subprocess.run(['git','-C',ROOT,'archive','--format=zip','--prefix=BROWNOUT/','-o',z,'HEAD'],check=True)

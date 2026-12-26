@@ -11,7 +11,7 @@ keys ──► TownEye ──► Cmd (8 bytes) ──► Session ──► TownS
 ```
 
 - **`town/sim/`** is the whole night with no nodes, no engine clock and no global randomness. The same seed and the same commands always give the same night. Everything below depends on that.
-- **`town/net/snapshot.gd`** decides what one viewer may know. Views read nothing else, so a hidden hand or a false neighbour cannot leak to the screen or the network.
+- **`town/net/snapshot.gd`** decides what one viewer may know. Views read nothing else, so nothing hidden can leak to the screen or the network.
 - **`town/net/*_session.gd`** hides where the night comes from. `LocalSession` runs it here. `HostSession` also seats a guest. `ClientSession` receives it.
 - **`town/view/`** draws a session. `TownNight` owns the parts: `TownScape` (place and weather), `TownCast` (bodies), `TownProps`, `TownSounds`, `TownEye` (first person) and `TownHud`.
 - **`town/data/`** holds nights, weather, tools, upgrades, the story and every line of text.
@@ -22,7 +22,7 @@ keys ──► TownEye ──► Cmd (8 bytes) ──► Session ──► TownS
 
 Each file in `town/sim/beings/` extends `Being` and owns one creature's states. `TownSim.permit` limits how many hunt at once. Every catch is preceded by a cue the player can see or hear, and `unit_town` measures that gap. To add one: a `Being`, a row in `TownNights.BEINGS`, a body in `town/view/bodies/`, sounds in `TownSounds`, and lines in `TownWords`.
 
-The aswang adapts through `TownRun.habits`: the hiding places you reuse, the zones you walk, and the clues you miss.
+Some of them adapt to the player through `TownRun.habits`.
 
 ## Proof of scores
 

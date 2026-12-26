@@ -1,0 +1,20 @@
+# Changelog
+
+## Unreleased
+
+- Changed: shared nights, seeded nights and the last night of a campaign now need sales. Waiting for morning no longer wins.
+- Fixed: a run limited to one candle could gain more.
+- Fixed: weekly boards were lost too early.
+- Fixed: memory use grew with each barangay night.
+- Changed: new documentation.
+
+## 2.0.0
+
+- Added **Ang Baryo**: a six-night campaign in the barangay around the store, with deliveries, repairs, bills, papers and its own endings.
+- Added new creatures from Filipino folklore.
+- Added two-player co-op and versus on a local network.
+- Added weekly and custom nights, local boards, watchable replays and records you can exchange.
+
+## 1.0.0
+
+- **Limang Gabi**: five nights at the store window, daily and endless modes, upgrades, modifiers and eight endings.

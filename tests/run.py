@@ -1,10 +1,10 @@
 """Runs every headless suite in parallel. A suite passes only with a PASS line, exit code 0 and no script errors.
-Usage: python tests/run.py [suite ...]   flow_shift@3 plays only night index 3. Set GODOT to override the engine path.
+Usage: python tests/run.py [suite ...]   flow_shift@3 plays only night index 3. The engine comes from GODOT, else from the PATH.
 A script that cannot load leaves the engine idling, so such a suite is stopped at once instead of timing out."""
-import glob, os, subprocess, sys, tempfile, time
+import glob, os, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT=os.environ.get('GODOT',r'C:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe')
+GODOT=os.environ.get('GODOT') or shutil.which('godot') or sys.exit('Set GODOT to the Godot 4.8 executable (on Windows, the console one).')
 BAD=('SCRIPT ERROR','Parse Error','Compile Error','SHADER ERROR','FAILED:')
 DEAD=('Parse Error','Compile Error','Failed to load script')
 SPLIT={'flow_shift':(0,2,3,4),'flow_town':range(6),'net_play':('coop','versus','hunter','rough')}
