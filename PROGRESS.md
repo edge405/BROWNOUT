@@ -1,6 +1,6 @@
 # BROWNOUT • Development log
 
-Run started 2026-12-26 13:09 (UTC+8). Deadline 2026-12-27 13:09. Branch `feature/brownout`, from `main` (tested starter). Nothing pushed.
+Run started 2026-12-26 13:09 (UTC+8). Deadline 2026-12-27 13:09. Branch `feature/brownout`, from `main` (tested starter). `main` and `feature/brownout` are on GitHub.
 
 ## State
 

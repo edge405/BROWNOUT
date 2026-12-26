@@ -13,6 +13,7 @@ Created for BROWNOUT by code in this repository. No third-party packs, samples, 
 | Store, street, yard, goods | `world/*.gd` at runtime |
 | Barangay, creature bodies, tools, window charms | `town/view/*.gd`, `world/store.gd` at runtime |
 | `shaders/*` | Written for this project |
+| `docs/screenshots/*.jpg` | Captured from the game with `tests/visual/` |
 
 Brands on the packaging, signs, places and people are invented. The creatures are from Filipino folklore; their designs and the story are original.
 
