@@ -408,5 +408,11 @@
 	"LESSON_BARANG": "Sirain muna ang mga manika niya. Saka gamitin ang ilaw sa mga larawan niya, at apoy sa mga kulisap niya.",
 	"LAN_NIGHT": "Gabi: {night} (palitan)",
 	"LAN_NIGHT_IS": "Gabi: {night}",
-	"COACH_STAFF": "Sinasalo ng tungkod niya ang magagaang hampas. Umatake pagkatapos niyang umatake, mula sa likod, o pindutin nang matagal para sa mabigat na hampas."
+	"COACH_STAFF": "Sinasalo ng tungkod niya ang magagaang hampas. Umatake pagkatapos niyang umatake, mula sa likod, o pindutin nang matagal para sa mabigat na hampas.",
+	"WATCH_CALLING": "Sino ang magbabantay?",
+	"CALLING_NONE": "Ikaw lang",
+	"CALLINGSUB_NONE": "Walang kalakasan, walang kahinaan",
+	"CALLINGSUB_MANDIRIGMA": "May sibat na sa simula, at hindi gaanong nakakapagod ang mabigat na hampas. 15% na mas mahina ang tirador",
+	"CALLINGSUB_MANGANGASO": "40% na mas malakas ang tirador. Dagdag na kahoy at bakal. Mas kaunting buhay",
+	"CALLINGSUB_ALBULARYO": "25% na mas nakakagaling ang gamot. Dagdag na asin at gaas. Mas mahinang talim"
 }

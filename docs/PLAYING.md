@@ -46,6 +46,8 @@ From time to time a group sets out for the lamp or for you. The message on scree
 
 Winning the first night, at any level, opens the second. It has its own nests, creatures and last visitor, so what worked before may not be enough. The message under the goal at the top of the screen always says what to do next.
 
+Once you have won a night, you can also choose **who keeps watch**. The warrior starts with a spear and tires less, the hunter is best with the slingshot, and the healer gets more out of each flask. Each has a weak spot, shown under the choice. "Just you" has neither.
+
 ### Levels and score
 
 **Gentle** slows attacks and lets only one creature strike at a time. **Watchman** is the normal night. **Nightmare** is faster and pays more.

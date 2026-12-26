@@ -50,6 +50,7 @@ func host() -> void:
 	main._pause(); ok(not get_tree().paused and not says(Lang.say("RESTART_NIGHT")), "a shared night cannot be stopped or restarted alone"); main._resume()
 	while is_instance_valid(n) and not n.ending and n.battle.t < 170.0:
 		await get_tree().process_frame; frames += 1
+		if mode == "race": b.lamp = maxf(b.lamp, 40.0)       # A bot on a random night may lose first; here the guest must.
 		if link is WatchPeer:
 			held += int(link.stalled > 0.0); away = away or link.alone; back = back or away and not link.alone
 			if b.fighters.has(2): walked += minf(1.0, was.distance_to(b.fighters[2].pos)); was = b.fighters[2].pos
@@ -62,7 +63,9 @@ func host() -> void:
 		ok(n.cast._mates.size() == 1, "the partner is there to see"); b.dim(500.0, null)
 	else:
 		ok(link.rival.lamp > 0.0 and link.rival.t > 100.0, "news of the other village: %s" % link.rival); ok(n.hud._other.text.begins_with("Bisita"), "and it is on screen")
-		await until(func() -> bool: return b.over != "", 30.0)
+		await until(func() -> bool:
+			if b.over == "": b.lamp = maxf(b.lamp, 40.0)
+			return b.over != "", 30.0)
 	var over := await until(func() -> bool: return b.over != "", 12.0); ok(over, "it ends"); var score := 0; if is_instance_valid(n) and n.battle: score = int(n.battle.result().score)
 	var how := b.over; ok(await until(func() -> bool: return night() == null and main.screens.open(), 20.0), "the host reads the account"); ok(says(Lang.say("LAN_NO_RECORD")) and main.watch.book.top(0, "tanod").is_empty(), "which is no record")
 	if mode == "race": ok(how == "ahead" and says(Lang.say("RACE_WON")) and says("Bisita"), "whoever keeps the lamp wins the race: " + how)

@@ -16,6 +16,7 @@ def go(job):
             elif time.time()-t>limit: why='TIME LIMIT'
             if why: subprocess.run(['taskkill','/F','/T','/PID',str(p.pid)],capture_output=True); p.wait(); break
         f.seek(0); out=f.read()
+        if not why and 'INFO' not in out: why=f'NO RESULT, exit code {p.returncode}'
     return job,why,[l for l in out.splitlines() if l.strip() and not l.startswith('Godot Engine')][:400 if not why else 24]
 with ThreadPoolExecutor(5) as ex:
     for job,why,out in ex.map(go,jobs): print('==',job,why); print('\n'.join(out))

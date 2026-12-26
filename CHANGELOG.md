@@ -2,6 +2,16 @@
 
 Versions are numbered major.minor.patch. A version ending in `-beta` is for trying out and may still change.
 
+## 4.0.0-beta.4
+
+### New
+
+- **Callings.** Win any night, then choose who keeps watch. Each of the three is better at one thing and pays for it with another. You can also stay as you are.
+
+### Fixed
+
+- The game could close right after starting on some Intel graphics, because it asked the driver to rebuild the window at every start. It now asks only when a setting changes.
+
 ## 4.0.0-beta.3
 
 ### New

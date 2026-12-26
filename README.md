@@ -113,6 +113,7 @@ These modes are new. They have been tested with two copies of the game on one co
 | | |
 | --- | --- |
 | **It does not start** | Unpack the whole ZIP first and keep `BROWNOUT.exe` and `BROWNOUT.pck` together. Update your graphics driver. |
+| **It closes right after starting** | Restart the computer and update the graphics driver. If it still happens, start it from a terminal with `BROWNOUT.exe --rendering-driver d3d12`. |
 | **It is slow** | Settings → Display → Graphics → Low. |
 | **It is too dark** | Settings → Display → Brightness. |
 | **The mouse looks the wrong way up** | Settings → Game → Invert mouse up and down. |

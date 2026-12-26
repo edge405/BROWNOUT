@@ -83,7 +83,10 @@ func apply() -> void:
 		var now := DisplayServer.window_get_mode()
 		if values.fullscreen != (now == DisplayServer.WINDOW_MODE_FULLSCREEN or now == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN):
 			DisplayServer.window_set_mode(want)
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values.vsync else DisplayServer.VSYNC_DISABLED)
+		# Even the same value makes the driver rebuild the window's pictures, so only real changes are passed on.
+		var sync := DisplayServer.VSYNC_ENABLED if values.vsync else DisplayServer.VSYNC_DISABLED
+		if DisplayServer.window_get_vsync_mode() != sync:
+			DisplayServer.window_set_vsync_mode(sync)
 	_quality()
 	Lang.use(values.language)
 	changed.emit()

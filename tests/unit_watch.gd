@@ -13,7 +13,7 @@ func ok(yes: bool, what: String) -> void:
 		printerr("FAILED: ", what)
 
 func _initialize() -> void:
-	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, endless, second, fire, book, replay]:
+	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, endless, second, fire, book, callings, replay]:
 		part.call()
 		if b: b.close(); b = null
 	Field.drop()
@@ -320,6 +320,19 @@ func book() -> void:
 	ok(k.is_open(1) and k.night == 1 and k.top(1, "tanod").score == 7000 and k.top(0, "tanod").is_empty() and k.top(0, "madali").score == 5000, "each night keeps its own record")
 	var h := FileAccess.open(file, FileAccess.WRITE); h.store_string('{"night": 7, "won": ["una", 4]}'); h.close(); k = WatchBook.new(file); ok(k.night == 0 and k.is_open(1), "a strange file does no harm")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+
+func callings() -> void:
+	ok(Armory.CALLINGS.keys() == Armory.SCHOOLS, "one calling for each school of charms")
+	for id: String in Armory.CALLINGS:
+		fresh(); b.t = 0.0; var had: Dictionary = f.stuff.duplicate(); b.order(f, ["calling", id]); var kit: Dictionary = Armory.CALLINGS[id]
+		var gains := int(kit.owned.size() > 0) + int(kit.stuff.size() > 0) + int(kit.heal > 1.0) + int(kit.sling > 1.0) + int(kit.heavy < 1.0); var pays := int(kit.cups < 3) + int(kit.hp < 100.0) + int(kit.blade < 1.0) + int(kit.sling < 1.0)
+		ok(f.calling == id and gains >= 2 and pays >= 1, "%s is better at something and pays for it" % id)
+		ok(f.most == kit.hp and f.hp <= f.most and f.flasks == kit.cups and f.stuff.keys().all(func(k: String) -> bool: return f.stuff[k] == had[k] + int(kit.stuff.get(k, 0))), "%s starts with their own things" % id)
+		f.hp = 10.0; f.begin("drink", 0.1); play(0.2); ok(is_equal_approx(f.hp, 10.0 + 45.0 * kit.heal), "%s heals by %.0f" % [id, f.hp - 10.0])
+		var other: String = Armory.SCHOOLS[(Armory.SCHOOLS.find(id) + 1) % 3]; b.order(f, ["calling", other]); ok(f.calling == id, "nobody has two callings"); var saved: Dictionary = bytes_to_var(var_to_bytes(b.remember()))
+		var c := Battle.new(0, "tanod", 9); c.resume(saved); ok(c.fighters[1].calling == id and c.fighters[1].most == kit.hp and c.fighters[1].stuff == f.stuff, "%s is still one when the last fight is tried again" % id); c.close()
+	fresh(); b.t = 30.0; b.order(f, ["calling", "albularyo"]); ok(f.calling == "", "too late once the night is under way"); b.t = 0.0; b.order(f, ["calling", "hari"]); ok(f.calling == "", "nor anything unheard of")
+	for a: Array in [["calling", "albularyo"], ["calling", 5]]: ok(WatchPeer.unpack([0, 0.0, 0.0, 0.0, 0.0, "", [a]]).orders.size() == int(a[1] is String), "over the wire: %s" % str(a))
 
 func replay() -> void:
 	var marks: Array = []

@@ -408,5 +408,11 @@
 	"LESSON_BARANG": "Break his dolls first. Then use light on his images, and fire on his swarm.",
 	"LAN_NIGHT": "Night: {night} (change)",
 	"LAN_NIGHT_IS": "Night: {night}",
-	"COACH_STAFF": "His staff stops light blows. Strike right after he attacks, from behind, or hold for a heavy blow."
+	"COACH_STAFF": "His staff stops light blows. Strike right after he attacks, from behind, or hold for a heavy blow.",
+	"WATCH_CALLING": "Who keeps watch?",
+	"CALLING_NONE": "Just you",
+	"CALLINGSUB_NONE": "No strengths, no weak spots",
+	"CALLINGSUB_MANDIRIGMA": "Starts with a spear, and heavy blows tire you less. The slingshot hits 15% softer",
+	"CALLINGSUB_MANGANGASO": "The slingshot hits 40% harder. Extra wood and scrap. Less health",
+	"CALLINGSUB_ALBULARYO": "Flasks heal 25% more. Extra salt and kerosene. Weaker blades"
 }

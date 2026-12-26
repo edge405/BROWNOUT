@@ -58,7 +58,7 @@ static func unpack(a: Variant) -> Intent:
 	c.move = Vector2(a[3], a[4]).limit_length(1.0)
 	c.weapon = a[5]
 	for o: Variant in a[6].slice(0, 4):
-		if o is Array and ((o.size() == 5 and o[0] is String and o[0] == "build" and o[1] is String and Armory.BUILDS.has(o[1]) and [2, 3, 4].all(func(i: int) -> bool: return o[i] is float and is_finite(o[i]) and absf(o[i]) < 1000.0)) or (o.size() == 2 and o[0] is String and o[0] in ["bench", "charm"] and o[1] is String)):
+		if o is Array and ((o.size() == 5 and o[0] is String and o[0] == "build" and o[1] is String and Armory.BUILDS.has(o[1]) and [2, 3, 4].all(func(i: int) -> bool: return o[i] is float and is_finite(o[i]) and absf(o[i]) < 1000.0)) or (o.size() == 2 and o[0] is String and o[0] in ["bench", "charm", "calling"] and o[1] is String)):
 			c.orders.append(o)
 	return c
 

@@ -68,6 +68,14 @@ const CHARMS := {
 }
 const SCHOOLS := ["mandirigma", "mangangaso", "albularyo"]
 
+## Who keeps watch: chosen before the night, once the first one has been won. Each is better at one thing and pays for it.
+## `cups` flasks, `hp` health, `heal` what a flask gives, `blade`, `sling` and `heavy` multiply damage or, for heavy, its cost.
+const CALLINGS := {
+	"mandirigma": {owned = ["sibat"], stuff = {}, cups = 3, hp = 100.0, heal = 1.0, blade = 1.0, sling = 0.85, heavy = 0.65},
+	"mangangaso": {owned = [], stuff = {bakal = 2, kahoy = 3}, cups = 3, hp = 80.0, heal = 1.0, blade = 1.0, sling = 1.4, heavy = 1.0},
+	"albularyo": {owned = [], stuff = {asin = 3, gas = 1}, cups = 3, hp = 100.0, heal = 1.25, blade = 0.8, sling = 1.0, heavy = 1.0},
+}
+
 const SALT := {reach = 3.6, arc = 38.0, dmg = 12.0, poise = 26.0, wind = 0.16, rest = 0.30}
 const FIRE := {speed = 12.5, radius = 2.2, dmg = 24.0, burn = 11.0, life = 5.0, wind = 0.24, rest = 0.32}
 const FLASK := {time = 1.05, heal = 45.0}

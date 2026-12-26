@@ -9,6 +9,7 @@ var endless := {}              ## level to a list of {score, waves, t}, best fir
 var won: Array = []            ## Nights won at any level.
 var level := "tanod"           ## Last level chosen.
 var night := 0                 ## Last night chosen.
+var calling := ""              ## Last calling chosen.
 var tries := 0
 var _file := ""
 
@@ -36,6 +37,8 @@ func _init(file: String) -> void:
 		level = d.level
 	if d.get("night") is float and is_open(int(d.night)):
 		night = int(d.night)
+	if not won.is_empty() and d.get("calling") is String and Armory.CALLINGS.has(d.calling):
+		calling = d.calling
 	tries = int(d.tries) if d.get("tries") is float else 0
 
 func save() -> void:
@@ -43,7 +46,7 @@ func save() -> void:
 	if not f:
 		push_warning("Could not save the watch records")
 		return
-	f.store_string(JSON.stringify({version = 1, best = best, endless = endless, won = won, level = level, night = night, tries = tries}))
+	f.store_string(JSON.stringify({version = 1, best = best, endless = endless, won = won, level = level, night = night, calling = calling, tries = tries}))
 	f.close()
 	DirAccess.rename_absolute(_file + ".tmp", _file)
 

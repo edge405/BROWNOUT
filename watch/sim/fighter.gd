@@ -25,6 +25,8 @@ var vel := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
 var hp := HP
+var most := HP
+var calling := ""                 ## One of Armory.CALLINGS, or nobody in particular.
 var stamina := STAMINA
 var act := ""                      ## "", wind, charge, strike, rest, guard, dodge, draw, reload, throw, drink, hurt, broken, build, search, down
 var act_t := 0.0
@@ -74,6 +76,13 @@ func eye() -> Vector3:
 
 func has(charm: String) -> bool:
 	return charm in charms
+
+## How the calling changes something: a multiplier from Armory.CALLINGS.
+func kit(what: String) -> float:
+	return Armory.CALLINGS[calling][what] if calling != "" else 1.0
+
+func cups() -> int:
+	return Armory.CALLINGS[calling].cups if calling != "" else Armory.MAX_FLASKS
 
 func alive() -> bool:
 	return act != "down"
@@ -226,7 +235,7 @@ func _act(cmd: Intent, dt: float) -> void:
 			if act_t >= act_len:
 				flasks -= 1
 				var was := hp
-				hp = minf(HP, hp + Armory.FLASK.heal)
+				hp = minf(most, hp + Armory.FLASK.heal * kit("heal"))
 				battle.tell("healed", pos, {who = id, n = hp - was})
 				begin("")
 		"hurt", "broken", "build":
@@ -255,7 +264,7 @@ func _idle(cmd: Intent) -> void:
 		else:
 			battle.tell("lack", pos, {who = id, what = "gas"})
 	elif _want("heal"):
-		if flasks > 0 and hp < HP - 1.0:
+		if flasks > 0 and hp < most - 1.0:
 			begin("drink", Armory.FLASK.time)
 			battle.tell("drink", pos, {who = id})
 		elif flasks <= 0:
@@ -309,7 +318,7 @@ func _begin(which: String, pay := false) -> void:
 	move_id = which
 	move = arms().heavy if which == "heavy" else arms().light[int(which.trim_prefix("light"))]
 	if pay:
-		stamina = maxf(0.0, stamina - (move.cost - 9.0))
+		stamina = maxf(0.0, stamina - maxf(0.0, move.cost * (kit("heavy") if which == "heavy" else 1.0) - 9.0))
 		wait = REGEN_WAIT
 
 func _strike() -> void:
@@ -426,7 +435,7 @@ func receive(from: Beast, blow: Dictionary, dir: Vector2) -> String:
 			battle.memory.mash = maxf(0.0, battle.memory.mash - 7.0)
 			stamina = minf(STAMINA, stamina + 22.0)
 			if has("ganti"):
-				hp = minf(HP, hp + 7.0)
+				hp = minf(most, hp + 7.0)
 				focus = maxf(focus, 1.2)
 			battle.tell("parry", pos, {who = id, x = from.pos.x, z = from.pos.y})
 			return "parry"

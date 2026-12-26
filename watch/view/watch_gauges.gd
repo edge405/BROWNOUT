@@ -71,7 +71,7 @@ func _draw() -> void:
 
 func _vitals(f: Fighter, delta: float) -> void:
 	var y := size.y - 78.0
-	var full := f.hp / Fighter.HP
+	var full := f.hp / f.most
 	_hp = lerpf(_hp, full, 1.0 - exp(-20.0 * delta))
 	_slow = maxf(full, move_toward(_slow, full, delta * 0.45))
 	_breath = lerpf(_breath, f.stamina / Fighter.STAMINA, 1.0 - exp(-24.0 * delta))
@@ -88,7 +88,7 @@ func _vitals(f: Fighter, delta: float) -> void:
 	if _empty > 0.0:
 		draw_rect(Rect2(37, y + 25, w + 6, 16), Color(1.0, 0.35, 0.2, _empty * 0.8), false, 2.5)
 	# Flasks: ginger tea in tin cups, beside the key that drinks one.
-	for i in Armory.MAX_FLASKS:
+	for i in f.cups():
 		var c := Vector2(86 + i * 30, y - 25)
 		var on := i < f.flasks
 		var tin := Color("d3cbb8") if on else Color("5b564c")

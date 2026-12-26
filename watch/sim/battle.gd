@@ -195,7 +195,7 @@ func fallen(f: Fighter) -> void:
 func recall(f: Fighter) -> void:
 	if over != "":
 		return
-	f.hp = Fighter.HP * 0.75
+	f.hp = f.most * 0.75
 	f.stamina = Fighter.STAMINA
 	f.pos = HOME
 	f.vel = Vector2.ZERO
@@ -360,7 +360,7 @@ func blow(f: Fighter) -> void:
 				gnaw(n, m.dmg * _edge(f), f, f.arms().type)
 
 func _edge(f: Fighter) -> float:
-	var k := 1.0
+	var k := f.kit("blade")
 	if "talas1" in f.bench: k += 0.18
 	if "talas2" in f.bench: k += 0.22
 	if f.has("init") and f.hp < 45.0: k += 0.35
@@ -415,7 +415,7 @@ func slain(b: Beast, by: Fighter, type: String) -> void:
 				remove(o)
 		brighten(30.0)
 		for g: Fighter in fighters.values():
-			g.flasks = Armory.MAX_FLASKS
+			g.flasks = g.cups()
 			deal_charms(g)
 		tell("boss_dead", b.pos)
 		return
@@ -625,7 +625,7 @@ func _fly() -> void:
 						if b.open():
 							crit = maxf(crit, 2.0)
 						f.tally.hits += 1
-						_deal(f, b, s.dmg * crit, "bato", s.poise * (1.8 if hit.head else 1.0), crit)
+						_deal(f, b, s.dmg * crit * (f.kit("sling") if s.kind == "bato" else 1.0), "bato", s.poise * (1.8 if hit.head else 1.0), crit)
 					done = true
 					break
 			if not done:
@@ -738,6 +738,24 @@ func order(f: Fighter, o: Array) -> void:
 		"build": raise_build(f, o[1], Vector2(o[2], o[3]), o[4])
 		"bench": _bench(f, o[1])
 		"charm": _choose(f, o[1])
+		"calling": _call(f, o[1])
+
+## Only in the first moments, before anything has been done with the hands one has.
+func _call(f: Fighter, id: String) -> void:
+	if f.calling != "" or t > 3.0 or not Armory.CALLINGS.has(id):
+		return
+	answer(f, id)
+	for k: String in Armory.CALLINGS[id].stuff:
+		f.stuff[k] += Armory.CALLINGS[id].stuff[k]
+	for w: String in Armory.CALLINGS[id].owned:
+		f.owned.append(w)
+
+func answer(f: Fighter, id: String) -> void:
+	f.calling = id
+	if id != "":
+		f.most = Armory.CALLINGS[id].hp
+		f.hp = minf(f.hp, f.most)
+	f.flasks = mini(f.flasks, f.cups())
 
 func can_build(f: Fighter, kind: String, at: Vector2, turn: float) -> String:
 	var spec: Dictionary = Armory.BUILDS.get(kind, {})
@@ -911,7 +929,7 @@ func gnaw(n: Dictionary, by: float, f: Fighter, type: String, quiet := false) ->
 		tally.nests += 1
 		brighten(14.0)
 		for g: Fighter in fighters.values():
-			g.flasks = mini(Armory.MAX_FLASKS, g.flasks + 1)
+			g.flasks = mini(g.cups(), g.flasks + 1)
 			deal_charms(g)
 		tell("nest_dead", n.at, {id = n.id, left = living_nests(), by = f.id if f else 0})
 		director.nest_fell()
@@ -1159,7 +1177,7 @@ func remember() -> Dictionary:
 	for b: Dictionary in builds.values():
 		out.builds.append(b.duplicate())
 	for f: Fighter in fighters.values():
-		out.crew[f.id] = {stuff = f.stuff.duplicate(), charms = f.charms.duplicate(), bench = f.bench.duplicate(), owned = f.owned.duplicate(), weapon = f.weapon}
+		out.crew[f.id] = {stuff = f.stuff.duplicate(), charms = f.charms.duplicate(), bench = f.bench.duplicate(), owned = f.owned.duplicate(), weapon = f.weapon, calling = f.calling}
 	return out
 
 ## Starts from there instead of from dusk. Everyone is rested; nests that stood still stand.
@@ -1184,6 +1202,7 @@ func resume(from: Dictionary) -> void:
 		f.charms.assign(c.charms)
 		f.bench.assign(c.bench)
 		f.owned.assign(c.owned)
+		answer(f, c.get("calling", ""))
 		f.take(c.weapon)
 	for b: Dictionary in from.builds:
 		builds[b.id] = b.duplicate()

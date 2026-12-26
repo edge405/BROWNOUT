@@ -408,5 +408,11 @@
 	"LESSON_BARANG": "Gub-a anay ang iya mga monyeka. Dayon gamita ang suga sa iya mga larawan, kag kalayo sa iya mga insekto.",
 	"LAN_NIGHT": "Gab-i: {night} (ilisan)",
 	"LAN_NIGHT_IS": "Gab-i: {night}",
-	"COACH_STAFF": "Ginasalo sang sungkod niya ang mamag-an nga hampak. Mag-atake pagkatapos niya mag-atake, halin sa likod, ukon pisla sing malawig para sa mabug-at nga hampak."
+	"COACH_STAFF": "Ginasalo sang sungkod niya ang mamag-an nga hampak. Mag-atake pagkatapos niya mag-atake, halin sa likod, ukon pisla sing malawig para sa mabug-at nga hampak.",
+	"WATCH_CALLING": "Sin-o ang magabantay?",
+	"CALLING_NONE": "Ikaw lang",
+	"CALLINGSUB_NONE": "Wala sing kusog, wala sing kaluyahon",
+	"CALLINGSUB_MANDIRIGMA": "May bangkaw na sa sugod, kag indi tuman makakapoy ang mabug-at nga hampak. 15% nga mas mahina ang tirador",
+	"CALLINGSUB_MANGANGASO": "40% nga mas mabaskog ang tirador. Dugang nga kahoy kag bakal. Mas diutay nga kabuhi",
+	"CALLINGSUB_ALBULARYO": "25% nga mas makaayo ang bulong. Dugang nga asin kag gas. Mas mahina nga sulab"
 }

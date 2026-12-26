@@ -18,8 +18,9 @@ static func night_name(which: int) -> String:
 func play(book: WatchBook) -> void:
 	var v := ui.page(0.42, 700, true)
 	v.add_child(Look.label(Lang.say("WATCH_TITLE"), 62, Look.PAPER, "title"))
-	v.add_child(ui.para(Look.label(Lang.say("WATCH_PITCH"), 22, Look.DIM), 680))
-	ui.gap(v, 2)
+	if book.won.is_empty():
+		v.add_child(ui.para(Look.label(Lang.say("WATCH_PITCH"), 22, Look.DIM), 680))
+		ui.gap(v, 2)
 	v.add_child(Look.label(Lang.say("WATCH_NIGHT"), 23, Look.AMBER, "strong"))
 	var nights := HBoxContainer.new()
 	nights.add_theme_constant_override("separation", 10)
@@ -42,6 +43,18 @@ func play(book: WatchBook) -> void:
 		if id == book.level:
 			b.add_theme_stylebox_override("normal", ui.chosen_box())
 	v.add_child(ui.para(Look.label(Lang.say("LEVELSUB_" + book.level.to_upper()), 21, Look.PAPER), 680))
+	if not book.won.is_empty():
+		v.add_child(Look.label(Lang.say("WATCH_CALLING"), 23, Look.AMBER, "strong"))
+		var who := HBoxContainer.new()
+		who.add_theme_constant_override("separation", 10)
+		v.add_child(who)
+		for id: String in [""] + Armory.CALLINGS.keys():
+			var b := ui.button(who, Lang.say("CALLING_NONE" if id == "" else "SCHOOL_" + id.to_upper()), "watch_calling", id)
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if id == book.calling:
+				b.add_theme_stylebox_override("normal", ui.chosen_box())
+		v.add_child(ui.para(Look.label(Lang.say("CALLINGSUB_" + ("NONE" if book.calling == "" else book.calling.to_upper())), 21, Look.PAPER), 680))
 	var top := book.top(book.night, book.level)
 	v.add_child(Look.label(Lang.say("BEST_NONE") if top.is_empty() else Lang.say("BEST_LINE", {score = top.score, rank = top.rank, time = clock(top.t)}), 21, Look.AMBER, "strong"))
 	ui.gap(v, 4)
@@ -145,7 +158,7 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 	a.custom_minimum_size.x = 330
 	h.add_child(a)
 	a.add_child(Look.label(Lang.say(("WON" if good else "LOST") if race.is_empty() else ("RACE_WON" if good else "RACE_LOST")), 50, Look.PAPER if good else Look.RED, "title"))
-	a.add_child(Look.label("%s   ·   %s" % [Lang.say("MODE_ENDLESS") if endless else Lang.say("NIGHT_%d" % (r.night + 1)), Lang.say("LEVEL_" + String(r.level).to_upper())], 21, Look.DIM))
+	a.add_child(Look.label("%s   ·   %s" % [Lang.say("MODE_ENDLESS") if endless else Lang.say("NIGHT_%d" % (r.night + 1)), Lang.say("LEVEL_" + String(r.level).to_upper()) + ("" if r.get("calling", "") == "" else "   ·   " + Lang.say("SCHOOL_" + String(r.calling).to_upper()))], 21, Look.DIM))
 	if not race.is_empty():
 		a.add_child(ui.para(Look.label(Lang.say("RIVAL_LINE", {who = race.who, n = race.nests, lamp = race.lamp}), 23), 330))
 	if r.won:

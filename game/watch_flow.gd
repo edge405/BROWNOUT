@@ -38,6 +38,9 @@ func chosen(action: String, data: Variant) -> void:
 		"watch_night":
 			book.night = data
 			ui.watch.play(book)
+		"watch_calling":
+			book.calling = data
+			ui.watch.play(book)
 		"watch_start":
 			_night = data
 			begin(_night, book.level)
@@ -89,6 +92,8 @@ func open(n: WatchNight) -> void:
 	night = n
 	night.finished.connect(_on_finished, CONNECT_DEFERRED)
 	night.page_wanted.connect(_page, CONNECT_DEFERRED)
+	if book.calling != "" and night.battle.t < 1.0:
+		night.eye.orders.append(["calling", book.calling])
 	add_child(night)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
