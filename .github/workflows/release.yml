@@ -1,9 +1,11 @@
 # Pushing a tag such as v4.0.0-beta.1 checks the game, builds the Windows download and publishes it.
-# A version with a dash in it is published as a prerelease. Run by hand, it builds and tests without publishing.
+# A version with a dash in it is published as a prerelease.
+# Run by hand, or by pushing to the branch release-check, it builds and tests without publishing.
 name: Release
 on:
   push:
     tags: ["v*"]
+    branches: [release-check]
   workflow_dispatch:
 permissions:
   contents: write
