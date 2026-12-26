@@ -1,35 +1,95 @@
 # How to play
 
-This guide avoids spoilers. Lola's rules, the map and the papers you find explain the rest.
+This guide avoids spoilers. [The night watch](#the-night-watch) is the game that starts when you press Play. [The earlier editions](#the-earlier-editions) come after it.
 
-## Your first night
+![The title screen](screenshots/01-title.jpg)
 
-Start with **Ang Baryo** for the full game or **Limang Gabi** for a shorter one at the window. Both teach as you go.
+## The night watch
+
+**You win** by breaking the three nests around the village and surviving what comes after. **You lose** when the lamp in your store goes out.
+
+### The lamp
+
+It burns down slowly, and faster when a creature reaches it. If you fall, you wake beside it, and that costs some of its light. Each fall can cost more than the last. Kerosene refills it, and each nest you break brightens it.
+
+### Before dark
+
+You have a little over a minute. Search the piles in and around the houses for wood, scrap, salt and kerosene. Use the workbench at the back of the store to improve or make a weapon. Press **B** to build where you expect trouble. If you are ready early, use the lamp to let night fall.
+
+People may come to the window and trade supplies. Serving them is up to you.
+
+### Fighting
+
+- **White flash:** hold guard to block, or press it just in time to parry.
+- **Red flash:** it cannot be blocked. Dodge.
+- Swinging, blocking and dodging use stamina, the bar below your health. With none left you are slow and easy to knock down.
+- Hold attack for a heavy blow. It is slow, but it breaks their stance.
+- Swinging without a pause teaches them your rhythm. Step back sometimes.
+
+### Weaknesses
+
+| | |
+| --- | --- |
+| Hounds | Salt, and wide sweeps |
+| Ghosts | Hard to hit in the dark. Shine the flashlight on them, or use salt |
+| The horse-headed one | Meet its charge with a spear, or stand in front of a wall and move |
+| The giant | Leave it alone, or bring it something it likes |
+
+### Nests
+
+Orange marks at the top of the screen point to them. A nest is guarded, so clear the guards and then cut it down. Each one you break lets you choose one of three charms, which last until morning.
+
+From time to time a group sets out for the lamp or for you. The message on screen says which.
+
+### Levels and score
+
+**Gentle** slows attacks and lets only one creature strike at a time. **Watchman** is the normal night. **Nightmare** is faster and pays more.
+
+The score counts nests, the last fight, the light left, time and clean fighting. Killing more small creatures earns nothing, so there is no reason to wait and collect them. If you lose to the last visitor, you may start again from her arrival, but that run sets no record.
+
+## Settings
+
+**Esc** pauses and opens Settings. Most keys and mouse buttons can be changed on the Controls tab. You can also set the language, text size, brightness, field of view and graphics level, turn camera shake and head bob off, and show important sounds on the screen.
+
+## The earlier editions
+
+Open **Earlier editions** on the title screen. **Six nights in the village** is the largest, and **Five nights at the window** is shorter. Both teach as you go.
 
 Customers ask for something. Find it on the shelves, bring it to the window and hand it over with **E**, or hold **Q** to refuse them. You can refuse while holding an item, and you can put a wrong one back. Look again before you hand anything over.
 
-Candles are your lives. Mistakes, being caught and missing the night's sales quota can all cost one. When they are gone, so is the run. If the campaign is too harsh, the modifier **May Gabay** makes it gentler for a lower score.
+Candles are your lives. Mistakes, being caught and missing the night's sales quota can all cost one. When they are gone, so is the run. If the campaign is too harsh, the modifier **Guided** makes it gentler for a lower score.
 
 Hold **Tab** at any time for the map and the rules you know so far. Nothing in the game catches you without a warning you can see or hear.
 
-## Two players
+| | |
+| --- | --- |
+| **W A S D** · **Shift** · **C** | Move · run · crouch |
+| **E** or left click | Interact |
+| **F** or right click | Flashlight |
+| **Q** (hold) | Shut the window on a customer |
+| **R** · **G** | Use · put down what you hold |
+| **1–5** or mouse wheel | Choose from your bag |
+| **X** | Say *tabi-tabi po* |
+| **Tab** (hold) | Map and rules |
+
+### Two players
 
 Both players need the same version of the game and the same local network.
 
-1. Choose **Dalawang Manlalaro**.
-2. One player hosts, and picks **Dalawang Tindero** (together) or **Tindero at Aswang** (against each other).
+1. Choose **Earlier editions → Two players on a local network**.
+2. One player hosts, and picks two shopkeepers (together) or shopkeeper and aswang (against each other).
 3. The other picks the game from the list. If it does not appear, type the address shown on the host's screen.
 
 Windows may ask whether to allow the game on private networks; it has to be allowed. If it is still not found, check that UDP ports 47985 and 47986 are not blocked. Nothing is sent outside your network. If a connection drops, the guest rejoins automatically for a short while.
 
-## Scores and records
+### Scores and records
 
 Quick, correct decisions score more, and streaks multiply. A mistake ends the streak. Using the same defence again and again in one night pays less each time. Modifiers make a run harder and raise its multiplier.
 
-Replaying a finished story night, or leaving one halfway, turns the run into practice, which sets no records. Shared nights on the network set none either. In **Hamon ng Araw**, your first start of the day is the official one.
+Replaying a finished story night, or leaving one halfway, turns the run into practice, which sets no records. Shared nights on the network set none either. In the daily challenge, your first start of the day is the official one.
 
-Records stay on your computer; there is no online leaderboard. Barangay records can be watched again, or exported for a friend to import.
+Village records can be watched again, or exported for a friend to import.
 
-## Saves and settings
+## Saves
 
-Progress is saved between nights. In Godot, **Project → Open User Data Folder** shows the save files. Settings has graphics quality, fullscreen, V-Sync, mouse sensitivity, volume, subtitles, head bob and camera shake.
+Records and progress stay on your computer. There is no online leaderboard. They are in `%APPDATA%\Godot\app_userdata\BROWNOUT - The Third Hand`; paste that into the Explorer address bar to open it. Deleting that folder resets the game. A new version keeps your saves.

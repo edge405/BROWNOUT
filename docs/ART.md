@@ -14,6 +14,7 @@ Generated files are committed, so none of this is needed to play or to change th
 | `python art/sounds_town.py` | Barangay audio |
 | `godot --path . --script art/icons.gd` | Bag pictures, from the game's own models |
 | `python art/sounds_night.py` | Neighbours, distant traffic and drips |
+| `python art/sounds_fight.py` | Blows, warnings, creatures and drums of the night watch |
 
 Run `godot --headless --import` afterwards.
 

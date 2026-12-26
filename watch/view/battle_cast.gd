@@ -5,6 +5,7 @@ extends Node3D
 static var BODIES := {tiyanak = ImpBody, aso = HoundBody, tikbalang = HorseBody, multo = PhantomBody, kapre = GiantBody, balo = WidowBody, kalahati = HalfBody}
 const FAR := 46.0
 const DEATH := 1.5
+const RIM := 1 << 7                  ## A layer only creatures are on, for the light that draws their edge.
 
 var battle: Battle
 var eye: Node3D
@@ -19,11 +20,19 @@ var _next := {}
 var _mates := {}
 var _guest: Visitor
 var _pool := {}
+var _rim := DirectionalLight3D.new()  ## Moonlight from behind them, wherever the player looks: dark shapes stay readable.
 
 func setup(b: Battle, camera: Node3D, effects: WatchFx) -> void:
 	battle = b
 	eye = camera
 	fx = effects
+	_rim.light_color = Color("9fc0ff")
+	_rim.light_energy = 2.2
+	_rim.light_specular = 0.6
+	_rim.light_volumetric_fog_energy = 0.0
+	_rim.light_cull_mask = RIM
+	_rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(_rim)
 
 ## Builds one of each behind the opening card, so nothing stutters when it first appears.
 func warm(kinds: Array) -> void:
@@ -44,6 +53,8 @@ func _make(kind: String) -> TownBody:
 	var b: TownBody = BODIES[kind].new()
 	add_child(b)
 	b.watch = eye
+	for m in b.find_children("*", "GeometryInstance3D", true, false):
+		m.layers |= RIM
 	return b
 
 ## Called once after every simulation tick.
@@ -54,6 +65,7 @@ func tick() -> void:
 		_now[b.id] = b.row()
 
 func update(alpha: float, delta: float) -> void:
+	_rim.global_rotation = Vector3(-0.6, eye.global_rotation.y + PI + 0.5, 0.0)
 	for id: int in _now:
 		var r: Array = _now[id]
 		var a: Array = _was.get(id, r)

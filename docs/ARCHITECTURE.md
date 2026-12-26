@@ -1,8 +1,26 @@
 # Architecture
 
-Two games share one store. **Limang Gabi** (the window) is the original five-night story. **Ang Baryo** (the barangay) is the larger game around it. They share people, goods, sounds, bodies, menus and settings, and keep separate rules.
+Three games share one store. **The night watch** (`watch/`) is the action game behind Play. The earlier editions are **Five nights at the window** (`game/`, `core/`) and **Six nights in the village** (`town/`). They share the map, people, goods, sounds, bodies, menus and settings, and keep separate rules.
 
-## The barangay in one picture
+`game/main.gd` owns the menus and hands choices to one flow per game: `WatchFlow`, `TownFlow`, `LanFlow`, or its own window nights. `Curtain` covers the screen while a night is built.
+
+## The night watch
+
+```
+keys, mouse ──► WatchEye ──► Intent ──► Battle (60 ticks a second) ──► events
+                                          │                              │
+   HUD, bodies, props, effects ◄──────────┴──── WatchNight ◄─────────────┘
+```
+
+- **`watch/sim/`** is the whole fight without nodes. `Battle` applies every rule, from one `Intent` per fighter per tick. The same seed and intents give the same night. Randomness comes only from `Battle.rng`.
+- `Fighter` is a player: stamina, blows, guard, tools. `Beast` is anything hostile, with one subclass per kind in `watch/sim/beasts/`. `Director` decides when raids set out and what they go for. `Field` answers questions about walls and paths. `Reckoning` turns the end into a score.
+- **Only so many creatures attack at once.** A creature needs a token from `Battle` to start a blow, and the level sets how many there are. The others circle, flank or wait.
+- **They adapt.** `Battle.memory` counts what the player leans on, and creatures change their distance, timing and choice of attack.
+- **`watch/data/`** holds the numbers: creatures, weapons, buildings, charms, nights and levels.
+- **`watch/view/`** draws it. `WatchNight` steps the battle, blends between ticks and turns events into light, sound and words. Nothing in `view` changes a rule.
+- **Tests play it.** `WatchBot` sends the same intents a person would, at several levels of skill. Suites, balance runs and filmed footage all use it.
+
+## The village in one picture
 
 ```
 keys ──► TownEye ──► Cmd (8 bytes) ──► Session ──► TownSim (30 ticks a second)
@@ -58,7 +76,8 @@ A trusted host is assumed: whoever hosts could modify their own copy. Shared nig
 | --- | --- |
 | `settings.cfg` | Preferences, validated on load |
 | `profile.json` | Window records, achievements, the story run |
-| `town.json` | Barangay run, boards with tapes, papers, endings, looks |
+| `watch.json` | Best nights of the watch at each level |
+| `town.json` | Village run, boards with tapes, papers, endings, looks |
 | `padala/*.brownout` | Records to give to friends or bring in |
 
 Unknown keys are ignored and missing ones take defaults. An unreadable file is copied to `.bad` before starting fresh.

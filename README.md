@@ -2,85 +2,119 @@
 
 # BROWNOUT
 
-### The Third Hand
+### One lamp. Three nests. Until morning.
 
-*Bumabagyo. Walang kuryente. May kumakatok.*<br>
-A storm is in. The power is out. Someone is knocking.
+**First-person survival horror from Filipino folklore · Windows · Free**
 
-![The title screen: a sari-sari store in the rain](docs/screenshots/01-title.jpg)
+![Holding off the hounds at a nest](docs/screenshots/fight.webp)
 
-**First-person Filipino horror · Solo or two players on a local network · Windows**
+## [⬇ Download for Windows](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.1/BROWNOUT-4.0.0-beta.1-windows.zip)
+
+4.0.0-beta.1 · 126 MB · nothing to install · [other files and release notes](https://github.com/edge405/BROWNOUT/releases)
 
 </div>
 
-Your grandmother has left you her sari-sari store for the night. The neighbours still need coffee, vinegar and candles, so you keep the window open and the flashlight close.
+The power is out. Three nests have opened around the village, and what crawls out of them is walking towards your grandmother's sari-sari store. The kerosene lamp on her table is the only thing they fear.
 
-You have known these people your whole life. You know how they talk, how they pay, how they stand in the rain. Tonight, some of them are getting it slightly wrong.
+Search the houses before dark. Board the door, sharpen the bolo, and learn what each creature hates. Then go out there and break the nests before the lamp goes out.
 
-Lola left you a few rules. She did not have time to explain them.
+## Play
 
-## Features
+1. **[Download the ZIP](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.1/BROWNOUT-4.0.0-beta.1-windows.zip)** and unpack the whole folder.
+2. Start **`BROWNOUT.exe`**.
+3. If Windows shows "Windows protected your PC", choose **More info → Run anyway**. The game is not signed with a paid certificate.
 
-- **Look closely.** Every customer can be judged by what you see and hear. Serve a neighbour, or shut the window on something wearing one.
-- **Keep the store alive.** Stock, fuel, batteries and candles all run out. So does patience.
-- **Leave the light.** Deliver to doors, mend the power and search a barangay that does not want you outside.
-- **Folklore that hunts.** The creatures come from stories told across the Philippines. Each gives a warning, and each asks for something different.
-- **A family secret.** Scattered papers, changing loyalties and many endings.
-- **Scores worth fighting for.** Daily and weekly challenges, run modifiers, and replays that prove each barangay record.
+Press **Play**, then **Begin the night**. The first night teaches you as you go, and **Gentle** is a good level to learn on. A night takes about ten minutes.
+
+The first start takes longer than later ones, while your computer prepares the graphics.
+
+## What is in it
+
+- **Fights you win by reading.** A white flash can be blocked or parried. A red one must be dodged. Every attack shows itself first, and every swing costs stamina.
+- **Creatures with a weakness.** Salt, light, fire, a wall in the right place. They flank, retreat and notice your habits, so one trick will not last the night.
+- **A store worth defending.** Barricades, spikes, salt lines and torches. Trade at the window if you need supplies.
+- **Your own way to win.** Five weapons, a workbench, and a charm to choose for each nest you break.
+- **A last visitor.** She has more than one way of fighting.
+- **Every loss explained.** The morning account says what went wrong, line by line, and one thing to try next.
 
 | | |
 | :---: | :---: |
-| ![Inside the store](docs/screenshots/02-store.jpg) | ![A customer at the window](docs/screenshots/03-customer.jpg) |
-| *Open for business* | *Bili nga po* |
+| ![The store at dusk](docs/screenshots/02-dusk.jpg) | ![Hounds coming from a nest](docs/screenshots/03-fight.jpg) |
+| *Get ready before dark* | *They are after you* |
+| ![Building in front of the store](docs/screenshots/04-builds.jpg) | ![The workbench](docs/screenshots/05-workbench.jpg) |
+| *Block the way in* | *Make one thing better* |
 
-![The street at night](docs/screenshots/06-street.jpg)
+### Earlier editions
 
-## Game modes
+The horror shifts that came before are still here, complete, under **Earlier editions**. In these you serve customers through a window at night, and some of them are not quite people.
+
+| | |
+| :---: | :---: |
+| ![A customer at the window](docs/screenshots/earlier-window.jpg) | ![The street at night](docs/screenshots/earlier-street.jpg) |
 
 | Mode | |
 | --- | --- |
-| **Ang Baryo** | The main campaign: six nights in and around the store |
-| **Limang Gabi** | Five tense nights at the window alone |
-| **Dalawang Tindero** | Two storekeepers, one set of candles |
-| **Tindero at Aswang** | One player keeps the store. The other is what is outside |
-| **Hamon ng Araw / Hamon ng Baryo** | Daily and weekly nights, the same for everyone |
-| **Walang Umaga** | A shift with no morning |
-| **Sariling Bangungot** | Build your own nightmare |
-
-## Install
-
-There is no packaged download yet. To play from source:
-
-1. Install [Godot 4.8](https://godotengine.org/download) (standard edition).
-2. Download this repository with **Code → Download ZIP** and unpack it, or clone it:
-   ```
-   git clone https://github.com/edge405/BROWNOUT.git
-   ```
-3. In Godot, choose **Import**, select `project.godot`, and wait for the first import to finish.
-4. Press **F5**.
-
-The game needs a graphics card that supports Vulkan or Direct3D 12. If it runs slowly, lower the graphics quality in Settings. Headphones are recommended.
+| **Six nights in the village** | A campaign of deliveries, repairs, secrets and many endings |
+| **Five nights at the window** | The original story |
+| **Challenges** | Daily, weekly, endless and custom nights |
+| **Two players on a local network** | Keep the store together, or let one of you be the thing outside |
 
 ## Controls
 
 | | |
 | --- | --- |
-| **WASD** · **Shift** · **C** | Move · run · crouch |
-| **E** or left click | Interact |
-| **F** or right click | Flashlight |
-| **Q** (hold) | Shut the window on a customer |
-| **R** · **G** | Use · put down what you hold |
-| **1-5** or mouse wheel | Choose from your bag |
-| **X** | Say *tabi-tabi po* |
-| **Tab** (hold) | Map and Lola's rules |
-| **Esc** | Pause and settings |
+| **W A S D**, mouse | Move, look |
+| **Shift** · **Space** | Run · dodge |
+| **Left click** | Attack; hold for a heavy blow |
+| **Right click** | Guard; press just in time to parry |
+| **E** | Search, use, talk |
+| **F** | Flashlight |
+| **Q** · **G** | Throw salt · fire bottle |
+| **R** | Drink to heal |
+| **B** | Build |
+| **1–5**, mouse wheel | Change weapon |
+| **Esc** | Pause, settings |
 
-Subtitles, camera shake, head bob, sensitivity and volume can all be changed in Settings. For setting up two players, saves and scoring, see [How to play](docs/PLAYING.md).
+These keys can be changed under **Settings → Controls**. The earlier editions use a few of their own; see [How to play](docs/PLAYING.md).
 
-## Project
+## Languages
 
-[Changelog](CHANGELOG.md) · [Development](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Art and audio](docs/ART.md) · [Credits and licences](ASSETS.md)
+English, **Filipino (Tagalog)** and **Hiligaynon**. Choose one on the title screen or in Settings; it changes at once. The earlier editions have English and Filipino only.
 
-BROWNOUT is in active development. Bug reports are welcome under [Issues](https://github.com/edge405/BROWNOUT/issues); please keep spoilers out of the titles.
+Neither translation has been checked by a native speaker yet. [Corrections are very welcome.](lang/REVIEW.md)
+
+## What you need
+
+| | |
+| --- | --- |
+| **System** | 64-bit Windows. Tested on Windows 11 |
+| **Graphics** | A card or chip with Vulkan or Direct3D 12 |
+| **Memory** | The game itself uses about 2.2 GB |
+| **Disk** | 200 MB |
+
+Tested on a laptop with Intel Iris Xe graphics (Core i5-1135G7, 16 GB) at 1280×720. The busiest fight ran at about 97 frames per second on Low, and 49 on Medium. Other machines have not been measured. There is no gamepad support, and no Mac or Linux build.
+
+## Two players
+
+The two-player modes are in **Earlier editions** and work between two computers on the same network. One hosts, and the other picks the game from the list. Nothing is sent over the internet. [Setting it up](docs/PLAYING.md#two-players)
+
+## If something is wrong
+
+| | |
+| --- | --- |
+| **It does not start** | Unpack the whole ZIP first and keep `BROWNOUT.exe` and `BROWNOUT.pck` together. Update your graphics driver. |
+| **It is slow** | Settings → Display → Graphics → Low. |
+| **It is too dark** | Settings → Display → Brightness. |
+| **The mouse looks the wrong way up** | Settings → Game → Invert mouse up and down. |
+| **Friends cannot find your game** | Allow it on private networks when Windows asks. [More](docs/PLAYING.md#two-players) |
+
+Anything else: [open an issue](https://github.com/edge405/BROWNOUT/issues). Please keep spoilers out of the title.
+
+## More
+
+**Players:** [How to play](docs/PLAYING.md) · [What changed](CHANGELOG.md) · [All releases](https://github.com/edge405/BROWNOUT/releases)<br>
+**Developers:** [Run from source](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Art and audio](docs/ART.md) · [Credits and licences](ASSETS.md)
+
+This is a beta. One night of the new game is finished; more nights, endless play and shared nights are planned.
 
 <div align="center"><br><em>Tabi-tabi po.</em></div>

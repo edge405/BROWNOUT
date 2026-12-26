@@ -1,5 +1,5 @@
 BROWNOUT {version}
-First-person survival horror from the Philippines. Windows 10 or 11, 64-bit.
+First-person survival horror from the Philippines. For 64-bit Windows. Tested on Windows 11.
 
 
 TO PLAY
@@ -13,14 +13,14 @@ The language can be changed on the title screen: English, Filipino or Hiligaynon
 "WINDOWS PROTECTED YOUR PC"
 
 The game is not signed with a paid certificate, so Windows may ask before the first start.
-Choose "More info", then "Run anyway". SHA-256 checksums are listed beside each download.
+Choose "More info", then "Run anyway". SHA-256 checksums are published beside each download.
 
 
 IF IT DOES NOT START, OR RUNS SLOWLY
 
   - Keep BROWNOUT.exe and BROWNOUT.pck in the same folder.
   - Update the graphics driver. The card must support Vulkan 1.2 or Direct3D 12.
-  - Settings > Display > Quality > Low.
+  - Settings > Display > Graphics > Low.
 
 
 SAVES are kept in %APPDATA%\Godot\app_userdata\BROWNOUT - The Third Hand

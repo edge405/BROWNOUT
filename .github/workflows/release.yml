@@ -1,0 +1,63 @@
+# Pushing a tag such as v4.0.0-beta.1 checks the game, builds the Windows download and publishes it.
+# A version with a dash in it is published as a prerelease. Run by hand, it builds and tests without publishing.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  ENGINE: 4.8-stable
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the version of the game
+        if: github.ref_type == 'tag'
+        run: grep -qF "config/version=\"${GITHUB_REF_NAME#v}\"" project.godot
+      - name: Get the official engine and check it
+        run: |
+          mkdir -p build/.tools/templates build/.tools/godot && cd build/.tools
+          from=https://github.com/godotengine/godot/releases/download/$ENGINE
+          curl -fsSLO "$from/SHA512-SUMS.txt"
+          curl -fsSLO "$from/Godot_v${ENGINE}_win64.exe.zip"
+          curl -fsSLO "$from/Godot_v${ENGINE}_export_templates.tpz"
+          grep -E "  Godot_v${ENGINE}_(win64\.exe\.zip|export_templates\.tpz)$" SHA512-SUMS.txt | tee wanted.txt
+          test "$(wc -l < wanted.txt)" = 2 && sha512sum -c wanted.txt
+          7z x -y "Godot_v${ENGINE}_win64.exe.zip" -ogodot > /dev/null
+          7z e -y "Godot_v${ENGINE}_export_templates.tpz" templates/windows_release_x86_64.exe -otemplates > /dev/null
+          ls -la godot templates
+          echo "GODOT=$(cygpath -w "$PWD/godot/Godot_v${ENGINE}_win64_console.exe")" >> "$GITHUB_ENV"
+      - name: Import
+        run: '"$GODOT" --headless --path . --import'
+      - name: Check
+        run: |
+          python tests/docs.py
+          python lang/table.py check
+          python lang/earlier.py check
+          python tests/run.py flow_compile unit_core unit_town unit_watch flow_watch flow_language@en flow_language@fil flow_language@hil flow_ui
+      - name: Build
+        run: python release/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BROWNOUT
+          path: |
+            build/BROWNOUT-*.zip
+            build/SHA256SUMS.txt
+          compression-level: 0
+          retention-days: 7
+      - name: Publish
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          python release/notes.py "$version" > build/notes.md
+          kind=$([[ "$version" == *-* ]] && echo --prerelease || echo --latest)
+          gh release create "$GITHUB_REF_NAME" build/BROWNOUT-*.zip build/SHA256SUMS.txt --verify-tag --title "BROWNOUT $version" --notes-file build/notes.md $kind

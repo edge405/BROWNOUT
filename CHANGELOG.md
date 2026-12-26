@@ -1,5 +1,37 @@
 # Changelog
 
+Versions are numbered major.minor.patch. A version ending in `-beta` is for trying out and may still change.
+
+## 4.0.0-beta.1
+
+The first beta of a new game: BROWNOUT is now a first-person survival action night. Everything from before is still here, under **Earlier editions**.
+
+### New
+
+- **The night watch.** Prepare before dark, break three nests around the village, and keep the lamp in your store burning until morning.
+- Fighting in first person with light and heavy blows, guard, parry, dodge and stamina. A white flash can be blocked, a red one must be dodged.
+- Five weapons, thrown salt, fire bottles, and a flashlight that some things cannot stand.
+- Creatures with different weaknesses that flank, retreat and get used to your habits, and one large fight at the end.
+- Searching houses, trading at the window, a workbench, four things to build, and a charm to choose for every nest you break.
+- Three levels, a score that explains itself, and advice after a defeat. You can try the last fight again without replaying the night.
+- Lessons that appear when you need them.
+- **Three languages:** English, Filipino and Hiligaynon, switched at any time from the title screen or Settings. The earlier editions have English and Filipino.
+- **A Windows download.** Unpack and play, with nothing to install.
+- Keys and mouse buttons can be changed. Text size and brightness too.
+
+### Changed
+
+- Every page and message now uses only the language you chose, in the earlier editions too.
+- Menus and settings are rewritten to be shorter and plainer.
+- A loading card shows while a night is prepared.
+
+### Known limits
+
+- One night so far. The night watch is for one player; two players on a local network are in the earlier editions.
+- The Filipino and Hiligaynon texts still need checking by native speakers.
+- Tested on one computer, with Windows 11 and Intel Iris Xe graphics. No gamepad support.
+- The program is not signed, so Windows asks before the first start.
+
 ## 3.0.1
 
 - Fixed: the mouse could not turn the view during a night.

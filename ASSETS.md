@@ -11,11 +11,13 @@ Created for BROWNOUT by code in this repository. No samples, scans or photograph
 | `assets/models/tiktik_bird.glb` | `art/bird.py`, `art/glb.py` (signed distance fields) |
 | `assets/textures/icons/*.png` | `art/icons.gd`, rendered from the models above |
 | `assets/textures/*.png`, `assets/labels/*.png`, `assets/icon.png` | `art/textures.py`, `art/goods.py`, `art/barangay.py` |
-| `assets/audio/*.wav`, including the radio waltz | `art/sounds.py`, `art/sounds_town.py`, `art/sounds_night.py`, `art/synth.py` (synthesis) |
+| `assets/audio/*.wav`, including the radio waltz | `art/sounds.py`, `art/sounds_town.py`, `art/sounds_night.py`, `art/sounds_fight.py`, `art/synth.py` (synthesis) |
 | Store, street, yard, goods | `world/*.gd` at runtime |
 | Barangay, creature bodies, tools, window charms | `town/view/*.gd`, `world/store.gd` at runtime |
+| Weapons, nests, buildings, fight effects | `watch/view/*.gd` at runtime |
+| `assets/splash.png` | The title set in Anton, listed under Fonts |
 | `shaders/*` | Written for this project |
-| `docs/screenshots/*.jpg` | Captured from the game with `tests/visual/` |
+| `docs/screenshots/*` | Captured from the game with `tests/visual/` |
 
 Brands on the packaging, signs, places and people are invented. The creatures are from Filipino folklore; their designs and the story are original.
 
@@ -39,4 +41,4 @@ All under the SIL Open Font License 1.1. Licence texts are in `assets/fonts/` an
 
 ## Engine
 
-Godot Engine 4.8, MIT licence, https://godotengine.org. Packaged builds include `GODOT_LICENSES.txt` with the engine licence and its third-party notices.
+Godot Engine 4.8, MIT licence, https://godotengine.org. Packaged builds include `licences/GODOT.txt` with the engine licence and its third-party notices.
