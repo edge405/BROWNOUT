@@ -13,6 +13,10 @@ func _ready() -> void:
 	add_child(screens)
 	screens.chosen.connect(_on_chosen)
 	to_title()
+	# `-- --play=story|daily|endless` skips the menu, for smoke tests of packaged builds.
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--play=") and a.trim_prefix("--play=") in ["story", "daily", "endless"]:
+			begin(a.trim_prefix("--play="), [])
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not event.is_echo() and night and not night.ending:

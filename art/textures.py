@@ -1,4 +1,4 @@
-"""Generates tileable surface textures and printed matter. Run: python art/textures.py [surfaces|labels] (both by default)"""
+"""Generates tileable surface textures and printed matter. Run: python art/textures.py [surfaces|labels|icon] (all by default)"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -128,5 +128,13 @@ def labels():
         d.rectangle((0,0,512,90),fill='#1f6b3a'); d.rectangle((0,422,512,512),fill='#1f6b3a'); fit(d,'BIGAS',(30,110,482,300),AN,'#a3241b',200); fit(d,'SINANDOMENG · 50 KG',(40,320,472,400),BC,'#1f6b3a',70)
     sheet('bigas',(512,512),'#ded6bf',bigas,.18)
     sheet('garapon',(512,200),'#f6efd9',lambda d,i:fit(d,'KENDI  P1',(30,20,482,180),AN,'#c02a62',150))
+def icon():
+    im=Image.new('RGB',(1024,1024),'#0b111d'); g=Image.new('L',im.size); ImageDraw.Draw(g).ellipse((120,20,904,800),fill=150)
+    im.paste('#c9822f',(0,0),g.filter(ImageFilter.GaussianBlur(120))); d=ImageDraw.Draw(im); d.rectangle((0,640,1024,1024),fill='#3a2115'); d.rectangle((0,606,1024,650),fill='#a8693f')
+    for x,c,s in ((225,'#c98a5e',1.),(799,'#c98a5e',1.),(512,'#cfd3cb',1.22)):
+        y=560; d.rounded_rectangle((x-78*s,y-60,x+78*s,y+110*s),50,fill=c)
+        for i,l in enumerate((150,185,175,135)): fx=x+(-58+i*39)*s; d.rounded_rectangle((fx-17*s,y+60,fx+17*s,y+(80+l)*s),16,fill=c)
+        d.line((x-60*s,y-5,x-122*s,y+90*s),fill=c,width=int(34*s)); d.ellipse((x-139*s,y+72*s,x-105*s,y+108*s),fill=c)
+    im.resize((256,256),Image.LANCZOS).save(R+'/icon.png')
 if __name__=='__main__':
-    for part in sys.argv[1:] or ['surfaces','labels']: dict(surfaces=surfaces,labels=labels)[part]()
+    for part in sys.argv[1:] or ['surfaces','labels','icon']: dict(surfaces=surfaces,labels=labels,icon=icon)[part]()

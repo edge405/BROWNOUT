@@ -28,6 +28,7 @@ var _end_in := -1.0
 var _score_before := 0.0
 var _inbox: Array = []
 var _radio_on := true
+var _coached := {}
 
 func _init(state: RunState = null) -> void:
 	run = state if state else RunState.begin("story", 1)
@@ -135,6 +136,7 @@ func _process(delta: float) -> void:
 	Sfx.loop("rain_street", -9.0 if inside else -1.0)
 	Sfx.loop("radio", -10.0 if power.model.bulb_lit() and _radio_on else -60.0, store.radio_at, "Music")
 	_mail()
+	_coach()
 	if power.model.grid and window.index >= 1 and window.idle() and window.timer < config.gap - 1.2:
 		power.brownout()
 		hint("F para sa flashlight.", "The power is out. Press F for your flashlight.")
@@ -145,8 +147,20 @@ func _process(delta: float) -> void:
 		elif window.timer < config.gap - 0.5:
 			_close_up()
 
+func _coach() -> void:
+	if run.mode != "story" or run.night > 0:
+		return
+	var id := ""
+	if window.phase == WindowService.Phase.WAITING:
+		id = "fetch" if window.index == 1 else ("hands" if window.index == 2 else ("rules" if window.index == 3 else ""))
+	elif window.phase == WindowService.Phase.SHUT and window.timer <= 0.0:
+		id = "raise"
+	if id != "" and not _coached.has(id):
+		_coached[id] = true
+		hint(Messages.COACH[id][0], Messages.COACH[id][1])
+
 func _mail() -> void:
-	if not _inbox.is_empty() and window.index >= _inbox[0][0] and (window.index > 0 or clock > 1.0):
+	if not _inbox.is_empty() and window.index >= _inbox[0][0] and window.idle() and (window.index > 0 or clock > 1.0):
 		var m: Array = _inbox.pop_front()
 		Sfx.play("sms", -8.0)
 		hud.text_message(m[1], m[2], m[3])

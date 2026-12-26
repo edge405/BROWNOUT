@@ -56,7 +56,7 @@ func _ready() -> void:
 	_right(_till, 98)
 	_middle(_prompt, 0.68, -14)
 	_middle(_prompt_en, 0.68, 14)
-	_middle(_hint, 1.0, -196)
+	_middle(_hint, 0.27, 0)
 	_middle(_name, 1.0, -152)
 	_middle(_line, 1.0, -128)
 	_middle(_line_en, 1.0, -88)
@@ -207,11 +207,12 @@ func speak(who: String, line: String, en: String) -> void:
 
 func hint(line: String, en: String) -> void:
 	_hint.text = line + ("   " + en if Settings.values.english else "")
-	_t.hint = 6.0
+	_t.hint = 7.0
 
 func lesson(line: String, en: String) -> void:
 	_lesson_a.text = line
 	_lesson_b.text = en
+	_lesson.reset_size()
 	_t.lesson = 6.5
 
 func alert(line: String, en: String, seconds: float) -> void:
@@ -223,6 +224,7 @@ func text_message(who: String, line: String, en: String) -> void:
 	_toast_from.text = who
 	_toast_a.text = line
 	_toast_b.text = en
+	_toast.reset_size()
 	_t.toast = 9.0
 
 func points(amount: int, why: String) -> void:

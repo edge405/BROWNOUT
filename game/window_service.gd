@@ -149,7 +149,7 @@ func _show_hands() -> void:
 func _say_order() -> void:
 	var p := People.get_person(visit.person)
 	visitor.say(1.8)
-	night.say(visit.person, _sentence(String(p.order_line) % Items.names(remaining)), "%s, please." % Items.names(remaining, true).capitalize())
+	night.say(visit.person, _sentence(String(p.order_line) % Items.names(remaining)), _sentence(Items.names(remaining, true)) + ", please.")
 
 ## Capitalises the word after each full stop, since product names are stored in lower case.
 static func _sentence(text: String) -> String:
@@ -199,7 +199,7 @@ func _hand_over(id: String) -> void:
 		waited += 2.0
 		night.run.add("wrong_item")
 		visitor.say(1.0)
-		night.say(visit.person, "Hindi 'yan. %s po." % Items.names(remaining).capitalize(), "Not that. %s." % Items.names(remaining, true).capitalize())
+		night.say(visit.person, "Hindi 'yan. %s po." % _sentence(Items.names(remaining)), "Not that. %s." % _sentence(Items.names(remaining, true)))
 		Sfx.at("putdown", FACE, -4.0)
 		return
 	if visit.latent and not visitor.third:

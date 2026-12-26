@@ -32,6 +32,7 @@ var _pitch := 0.0
 var _eye := STAND_EYE
 var _stride := 0.0
 var _hand := Node3D.new()
+var _hand_light := OmniLight3D.new()
 var _ray := RayCast3D.new()
 var _shape := CollisionShape3D.new()
 var _capsule := CapsuleShape3D.new()
@@ -68,6 +69,13 @@ func _ready() -> void:
 	beam.visible = false
 	add_child(beam)
 	camera.add_child(_hand)
+	# Goods in hand live on their own light layer so the flashlight cannot bleach them.
+	beam.light_cull_mask = 1
+	_hand_light.light_cull_mask = 2
+	_hand_light.light_color = Color("ffd9b0")
+	_hand_light.light_energy = 0.5
+	_hand_light.omni_range = 1.4
+	camera.add_child(_hand_light)
 	Settings.changed.connect(_apply)
 	_apply()
 
@@ -213,8 +221,9 @@ func _redraw() -> void:
 	for i in held.size():
 		var item := ItemMesh.create(held[i])
 		_hand.add_child(item)
-		item.position = Vector3(0.21 if i == 0 else -0.21, -0.27, -0.48)
+		item.position = Vector3(0.40 if i == 0 else -0.40, -0.36, -0.58)
 		item.rotation = Vector3(0.12, -0.22 if i == 0 else 0.22, -0.06 if i == 0 else 0.06)
 		for m: MeshInstance3D in item.get_children():
+			m.layers = 2
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hand.position.y = -0.12

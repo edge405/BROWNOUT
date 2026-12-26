@@ -20,5 +20,13 @@ const STORY := [
 		[6, "Lola Lina", "Kung ako ang kumatok, bilangin mo rin ang kamay ko.", "If it is me who knocks, count my hands too."]],
 ]
 
+## First-night coaching. Shown once each, when the moment comes up.
+const COACH := {
+	"fetch": ["Hanapin sa istante ang order.", "Find the order on the shelves. E takes it, then bring it to the window."],
+	"hands": ["Bilangin ang kamay.", "Count the hands. If something is wrong, face the window and hold Q."],
+	"raise": ["Buksan ulit ang bintana.", "It is gone. Press E at the shutter to open up again."],
+	"rules": ["Tab para sa mga bilin.", "Hold Tab to read Lola's rules at any time."],
+}
+
 static func for_run(run: RunState) -> Array:
 	return STORY[clampi(run.night, 0, STORY.size() - 1)] if run.mode == "story" else []

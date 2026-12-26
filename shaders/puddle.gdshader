@@ -13,6 +13,6 @@ void fragment() {
 	float bead = d.b * smoothstep(0.1, 0.6, amount) * smoothstep(0.52, 0.30, length(UV - 0.5));
 	ALBEDO = vec3(0.03, 0.025, 0.02);
 	ALPHA = max(m * 0.42, bead * 0.35);
-	ROUGHNESS = 0.03; SPECULAR = 0.8;
+	ROUGHNESS = 0.14; SPECULAR = 0.6;
 	NORMAL_MAP = vec3(mix(vec2(0.5) + (n - 0.5) * 0.05, d.rg, bead * (1.0 - m)), 1.0);
 }
