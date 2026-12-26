@@ -41,6 +41,22 @@ static func surface(id: String) -> StandardMaterial3D:
 	_cache[id] = m
 	return m
 
+## A sculpt, kept in memory while the game runs: loading one mid-night costs a visible hitch.
+static func model(id: String) -> PackedScene:
+	var key := "model:" + id
+	if not _cache.has(key):
+		_cache[key] = load("res://assets/models/%s.glb" % id)
+	return _cache[key]
+
+## Loads everyone who may come to the window tonight, behind the opening card.
+static func ready_people() -> void:
+	for id: String in People.ALL:
+		model(id + "_body")
+		model(id + "_head")
+	for kind: String in ["plain", "fine", "bare", "wrong"]:
+		for side: String in ["l", "r"]:
+			model("arm_%s_%s" % [kind, side])
+
 static func label(id: String, unshaded := false) -> StandardMaterial3D:
 	var key := "label:" + id
 	if not _cache.has(key):

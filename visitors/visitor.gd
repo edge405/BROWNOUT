@@ -66,10 +66,10 @@ func setup(id: String, wet: bool) -> void:
 	var looks := {skin = _skin, hair = hair, hood = _coat, cloth = _coat, legs = trousers}
 	scale = Vector3.ONE * person.height
 	add_child(_body)
-	_attach(_body, "res://assets/models/%s_body.glb" % id, looks)
+	_attach(_body, id + "_body", looks)
 	_body.add_child(_head)
 	_head.position = Vector3(0, 1.415, 0.0)
-	_attach(_head, "res://assets/models/%s_head.glb" % id, looks)
+	_attach(_head, id + "_head", looks)
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 2.0
@@ -100,7 +100,7 @@ func setup(id: String, wet: bool) -> void:
 		_make_wet()
 
 func _attach(to: Node3D, path: String, looks: Dictionary) -> void:
-	var model: Node3D = load(path).instantiate()
+	var model: Node3D = Materials.model(path).instantiate()
 	to.add_child(model)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = looks[String(mesh.name).rstrip("0123456789")]

@@ -39,7 +39,7 @@ static func hair(tint: Color, wet := 1.0) -> ShaderMaterial:
 
 ## Pulls one named mesh out of a model file and hangs it on `to`.
 static func part(file: String, mesh: String, to: Node3D, material: Material, at := Vector3.ZERO, flip := false) -> MeshInstance3D:
-	var scene: Node = load("res://assets/models/%s.glb" % file).instantiate()
+	var scene: Node = Materials.model(file).instantiate()
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		if String(m.name).rstrip("0123456789") == mesh or String(m.name) == mesh:
 			var node := MeshInstance3D.new()

@@ -14,6 +14,7 @@ var _tik := 0.0
 
 ## Builds the night's creatures behind the title card, so nothing stutters when one appears.
 func warm(kinds: Array) -> void:
+	Materials.ready_people()
 	for kind: String in kinds:
 		var key := {"white": "white0"}.get(kind, kind + "0") as String
 		var b := _make(kind)

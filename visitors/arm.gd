@@ -18,7 +18,7 @@ var _bones := {}
 var _phase := randf() * TAU
 
 func setup(kind: String, left: bool, skin: Material, cloth: Material) -> void:
-	var model: Node = load("res://assets/models/arm_%s_%s.glb" % [kind, "l" if left else "r"]).instantiate()
+	var model: Node = Materials.model("arm_%s_%s" % [kind, "l" if left else "r"]).instantiate()
 	add_child(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
