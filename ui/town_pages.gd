@@ -305,6 +305,8 @@ func finale(id: String, run: TownRun, practice: bool) -> void:
 	ui.button(v, "Isa pa   ·   Again", "town_again")
 	if run.mode == "town" and not good:
 		ui.button(v, "Ulitin ang gabing ito   ·   Try this night again, as practice", "town_retry")
+		if not "may_gabay" in run.mods:
+			ui.button(v, "May Gabay   ·   Start again, guided: more warnings, more patience, score x0.6", "town_guided")
 	ui.button(v, "Review the night", "town_review")
 	ui.button(v, "Title", "title")
 	ui.focus_first()

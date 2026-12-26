@@ -22,11 +22,12 @@ Version 2.0.0. The original window game (story, daily, endless; eight endings) i
 - One deterministic simulation (30 Hz, seeded, 8-byte commands) serves solo, host, bots, replays and score checks. Views only read snapshots. See `docs/ARCHITECTURE.md`.
 - The campaign was too harsh for average play. The first catch by each danger now only warns, dawn relights a candle, and May Gabay eases it further.
 - CCTV, rejected for the five-metre store, earns its place now that threats approach from outside.
+- Tried and dropped: keeping a fed aswang away twice as long. On the same 20 average runs, finishes went from 1 to 2 and catches from 75 to 78, so it changed nothing worth keeping. Instead, losing the campaign now offers May Gabay, the guided mode.
 - Scores are proven by replaying the recorded commands, not by trusting the saved number.
 
 ## Evidence (i5-1135G7, Iris Xe, Windows 11, Godot 4.8)
 
-- `python tests/run.py`: 25 jobs, all pass. Barangay rules 261 checks, tapes 33, menus 42, keyboard-only play 60.
+- `python tests/run.py`: 25 jobs, all pass. Barangay rules 277 checks, tapes 33, menus 46, keyboard-only play 60.
 - `flow_keys` drives the barangay with real key events: shelves, wrong item, sale, refusal, bag, doors, planks, hiding, generator timing, fuse, CCTV, running, pause mid-stride, repeated restarts. It also checks that fixed things can be aimed at from where a player can stand (shelves, doors, hiding places, homes, papers, rites, cameras).
 - Bug it found: each barangay night without CCTV left one unused monitor mesh in memory. Fixed; 12 restarts now add no nodes.
 - Omens (`town/sim/omen.gd`): a procession of the dead and a santelmo, at most one a night from the second night. 16 rule checks, rendered from the counter and the road, and seen by a guest over the network. With the procession on screen at 1280x720: Low 150, Medium 81, High 59 FPS, worst frame 21 ms.
@@ -47,4 +48,4 @@ Version 2.0.0. The original window game (story, daily, endless; eight endings) i
 
 ## Next
 
-Campaign pacing: average play still falls before the end without May Gabay, and the evening purse is almost always empty.
+A hand playtest of the campaign's first three nights. Bot numbers cannot settle pacing any further.

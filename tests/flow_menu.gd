@@ -19,6 +19,10 @@ func quick(skill := "expert", upto := 1.0e9) -> void:
 		if s.sim.ending == "": s.events.clear()
 	if s.sim.ending != "":
 		Engine.time_scale = 8.0; await until(func() -> bool: return main.screens.open(), 20.0); Engine.time_scale = 1.0
+## Caught on the last candle, with every warning already spent.
+func lose() -> void:
+	var sim: TownSim = (main.town.night.session as LocalSession).sim; sim.run.candles = 1; sim.tally.harms = 1; sim.run.flags["taught_aswang"] = true
+	sim.keepers[1].safe = 0.0; sim.hurt(sim.keepers[1], "aswang"); Engine.time_scale = 8.0; await until(func() -> bool: return main.screens.open(), 30.0); Engine.time_scale = 1.0
 func run() -> void:
 	for f: String in ["user://%stown.json" % Settings.profile]: DirAccess.remove_absolute(f)
 	await boot()
@@ -31,7 +35,7 @@ func run() -> void:
 	ok(await press("town_journal"), "papers open"); ok(await press("town_evening"), "and close"); await press("title")
 	main.town.run = null; ok(await press("town_continue"), "continue is offered"); ok(main.town.run.gear.tabla == 3 and main.town.run.night == 1, "with what was bought")
 	await press("town_night"); ok(main.town.night != null and main.town.run.night == 1, "night two"); await quick("expert", 20.0); main.town.restart(); await frames(2); ok(main.town.run.practice, "restarting late is practice"); ok(main.town.night.session.now.t < 0.2, "from the beginning")
-	main.to_title(); await frames(2); ok(main.town.night == null and "practice" in words() or true, "left"); ok(Profile.town.run.state.practice, "a run left midway resumes as practice")
+	main.to_title(); await frames(2); ok(main.town.night == null and main.screens.open() and not get_tree().paused, "back at the title"); ok(Profile.town.run.state.practice, "a run left midway resumes as practice")
 	# A nightmare, filed, watched, exported, brought in.
 	await press("challenges"); ok(await press("town_setup", "nightmare"), "nightmare"); await press("town_preset"); ok(main.screens.town.custom.aswang == 1, "preset"); await press("town_start"); await quick("average"); ok(await press("town_over"), "the run ends")
 	ok(await until(func() -> bool: return "Verified" in words(), 30.0), "the tape is checked: " + words()); var key: String = Profile.town.boards.keys()[0]; ok(key == "nightmare" and Profile.town.boards[key].size() == 1, "and filed")
@@ -43,4 +47,8 @@ func run() -> void:
 	await press("records"); await press("town_looks"); ok(not await press("town_wear", ["paint", "itim"]) and await press("town_wear", ["paint", "asul"]), "only earned paint can be worn"); ok(Profile.town.looks.paint == "asul", "worn")
 	await press("records"); await press("town_journal"); ok("MGA PAPEL" in words(), "papers from every run"); await press("records"); await press("title")
 	await press("challenges"); await press("town_setup", "seeded"); ok("This week" in words(), "weekly names what walks"); await press("town_start"); ok(main.town.run.run_seed == TownBook.week_seed(), "weekly seed"); await quick("average"); ok(main.screens.open(), "weekly ends"); main.to_title(); await frames(3)
+	# Losing the campaign offers the guided way back, once.
+	main.town.begin("town", [], {}, 12); await frames(3); await lose()
+	await press("town_over"); ok("HINDI ASO" in words(), "a loss is told"); ok(await press("town_guided"), "May Gabay is offered"); ok(main.town.run.mods == ["may_gabay"] and main.town.run.night == 0 and not main.town.run.practice and is_equal_approx(main.town.run.factor(), 0.6), "a fresh guided run")
+	await frames(3); await lose(); await press("town_over"); ok("HINDI ASO" in words() and not await press("town_guided"), "but not to someone already using it"); main.to_title(); await frames(3)
 	shutdown()

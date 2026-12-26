@@ -51,6 +51,8 @@ func chosen(action: String, data: Variant) -> void:
 			resume()
 		"town_again":
 			begin(run.mode, run.mods, run.custom)
+		"town_guided":
+			begin(run.mode, run.mods + (["may_gabay"] if not "may_gabay" in run.mods else []))
 		"town_retry":
 			run = TownRun.from_dict(_opening)
 			run.practice = true
