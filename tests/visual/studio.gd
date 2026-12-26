@@ -21,7 +21,7 @@ func run() -> void:
 		cam.position = Vector3(0.0, 1.55, 1.1); cam.look_at(Vector3(0, 1.32, -0.5))
 		await create_timer(2.6).timeout
 		root.get_texture().get_image().save_png("res://build/st_%s.png" % id)
-		cam.position = Vector3(0.12, 1.55, 0.18); cam.look_at(v.to_global(Vector3(0, 1.52, 0)))
+		cam.position = Vector3(0.18, 1.58, 0.35); cam.look_at(v.to_global(Vector3(0, 1.52, 0)))
 		await create_timer(0.6).timeout
 		root.get_texture().get_image().save_png("res://build/st_%s_face.png" % id)
 		v.queue_free(); n += 1

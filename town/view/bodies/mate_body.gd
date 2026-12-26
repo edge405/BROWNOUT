@@ -12,7 +12,6 @@ var _down := 0.0
 func dress(look: int, title: String) -> void:
 	add_child(_v)
 	_v.setup("boyet" if look % 2 else "joy", true)
-	_v.give_legs()
 	_v.position = Vector3.ZERO
 	_v.recolor(Color(COATS[look % COATS.size()]))
 	_beam.light_color = Color("fff0d4")
@@ -42,5 +41,6 @@ func show_player(p: Array, at: Vector3, yaw: float, delta: float) -> void:
 	_beam.rotation = Vector3(-p[6], PI, 0)
 	_down = move_toward(_down, 1.0 if p[9] > 0.0 else 0.0, delta * 2.0)
 	_v.rotation.x = -_down * 1.45
-	_v.position.y = -(0.28 if p[7] else 0.0) * (1.0 - _down) + _down * 0.16
+	_v.crouch = (0.30 if p[7] else 0.0) * (1.0 - _down)
+	_v.position.y = _down * 0.16
 	_v.hands = Visitor.Hands.BEG if p[11] != "" and _down < 0.1 else Visitor.Hands.WALK

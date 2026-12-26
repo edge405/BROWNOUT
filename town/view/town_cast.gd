@@ -26,7 +26,6 @@ func warm(kinds: Array) -> void:
 	var v := Visitor.new()
 	add_child(v)
 	v.setup("berto", true)
-	v.give_legs()
 	v.position = Vector3(1, 0, -3)
 	_pool["warm"] = v
 
@@ -98,7 +97,6 @@ func _folk(f: Array, a: Array, alpha: float, delta: float, alive: Dictionary) ->
 		var made := Visitor.new()
 		add_child(made)
 		made.setup(f[2], f[8])
-		made.give_legs()
 		made.position = at
 		_pool[key] = made
 	var v: Visitor = _pool[key]

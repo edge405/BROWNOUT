@@ -16,6 +16,10 @@ keys ──► TownEye ──► Cmd (8 bytes) ──► Session ──► TownS
 - **`town/view/`** draws a session. `TownNight` owns the parts: `TownScape` (place and weather), `TownCast` (bodies), `TownProps`, `TownSounds`, `TownEye` (first person) and `TownHud`.
 - **`town/data/`** holds nights, weather, tools, upgrades, the story and every line of text.
 
+## Bodies
+
+`figures/` holds one skeleton for everyone. `Figure` loads a model and its surfaces, `Gait` and `Prowl` move the legs, `Reach` moves a hand towards a place. `Visitor` is a neighbour. `FigureBody` is the base for creatures in `town/view/bodies/`. Bodies only act out the state they are given and know no rules. [ART.md](ART.md) explains how the models are made.
+
 ## Beings
 
 `town/sim/omen.gd` holds the rare nightly events, chosen by their own seeded dice so they never change anything else about a night. `OmenView` draws them.

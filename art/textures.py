@@ -65,6 +65,17 @@ def surfaces():
         iy,ix=np.ix_((y+o)%n,(x+o)%n); D[iy,ix]=mix(D[iy,ix],col,f); D[iy,ix]=mix(D[iy,ix],(.95,.78,.35),ss(.26,.2,q))
     wv=np.sin(xx*np.pi*2*128)*np.sin(yy*np.pi*2*128); save('floral',D*(.88+.05*wv[...,None]),wv*.5,.6,.9+0*wv)
 
+def hair():
+    """Four locks side by side. Red: strand shade. Green: greying. Alpha: strands thin out towards the tip."""
+    W,H=512,1024; r=np.random.default_rng(4); out=np.zeros((H,W,4)); y=np.arange(H)/H; X=np.arange(W)
+    for lock in range(4):
+        x0=lock*128
+        for k in range(95):
+            u=r.beta(1.6,1.6); c=x0+8+u*112; drift=(r.normal()*6+(u-.5)*-26*r.uniform(.2,1))*y**1.6+3*np.sin(y*r.uniform(3,9)+r.uniform(0,6)); end=r.uniform(.55,1.0); w=r.uniform(.9,2.0); sh=r.uniform(.25,1); gr=r.random()
+            px=np.clip(c+drift,x0+3,x0+124); d=np.abs(X[None,:]-px[:,None]); a=np.clip(1.25-d/(w*(1.05-.75*y[:,None]/end)),0,1)*(y[:,None]<end); m=a>out[...,3]*.9
+            out[...,0]=np.where(m,sh*(.75+.25*np.cos(d/w)),out[...,0]); out[...,1]=np.where(m,gr,out[...,1]); out[...,3]=np.maximum(out[...,3],a)
+        out[:90,x0+10:x0+118,3]=np.maximum(out[:90,x0+10:x0+118,3],(1-np.arange(90)/90)[:,None]*.9)
+    fill=out[...,3]<.02; out[fill,0]=.45; img(out).save(T+'hair.png')
 def labels():
     # --- printed matter
     F=lambda f,s: ImageFont.truetype(f'{R}/fonts/{f}.ttf',s)
@@ -191,4 +202,4 @@ def icon():
         d.line((x-60*s,y-5,x-122*s,y+90*s),fill=c,width=int(34*s)); d.ellipse((x-139*s,y+72*s,x-105*s,y+108*s),fill=c)
     im.resize((256,256),Image.LANCZOS).save(R+'/icon.png')
 if __name__=='__main__':
-    for part in sys.argv[1:] or ['surfaces','labels','town','signs','icon']: dict(surfaces=surfaces,labels=labels,town=town,signs=signs,icon=icon)[part]()
+    for part in sys.argv[1:] or ['surfaces','hair','labels','town','signs','icon']: dict(hair=hair,surfaces=surfaces,labels=labels,town=town,signs=signs,icon=icon)[part]()

@@ -6,7 +6,7 @@ func stalk(gap := 2) -> void:
 func run() -> void:
 	await start(2); var b := night.roof.brain
 	stalk(); await wait(0.1); b.progress = 0.2; night.roof._tick_in = 0.0; await frames(3); var loud := night.roof.pulse; b.progress = 0.9; night.roof.pulse = 0.0; night.roof._tick_in = 0.0; await frames(3); ok(Sfx.played.get("tik", 0) >= 2 and night.roof.pulse < loud, "ticks are heard, shown, and fade as it nears")
-	ok(await until(func() -> bool: return b.state == B.CORNER, 5.0), "reaches the gap"); await wait(0.8); ok(night.store.gaps[2]._eyes.visible, "eyes at the gap")
+	ok(await until(func() -> bool: return b.state == B.CORNER, 5.0), "reaches the gap"); await wait(0.8); ok(night.store.gaps[2]._figure.visible, "eyes at the gap")
 	await walk(Vector3(0.6, 0, 2.0)); await face(Store.GAPS[2]); await wait(0.8); ok(b.burned == 0.0, "looking alone does nothing"); await tap("light"); ok(await until(func() -> bool: return b.state == B.AWAY, 3.0) and night.tally.warded == 1, "light burns it off"); await tap("light")
 	await fetch("asin"); await walk(Vector3(2.0, 0, 2.3), 0.3); await tap("spend"); ok(b.salt[2] == 1 and night.player.held.is_empty() and night.store.gaps[2]._salt.visible, "salt laid under the gap"); stalk(); ok(await until(func() -> bool: return b.state == B.AWAY, 5.0) and b.salt[2] == 0 and not night.store.gaps[2]._salt.visible, "salt stops it once")
 	stalk(1); b.corner = 0.3; night.power.model.running = true; ok(await until(func() -> bool: return b.state == B.INSIDE, 6.0) and night.roof.body != null and not night.power.model.running, "drops in and kills the power")

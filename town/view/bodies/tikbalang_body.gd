@@ -1,46 +1,41 @@
 class_name TikbalangBody
-extends TownBody
+extends FigureBody
+## Too tall for the lane, and it walks like it is wading.
 
-var _torso := Node3D.new()
-var _head: Node3D
-var _legs: Array[Limb] = []
-var _arms: Array[VisitorArm] = []
+const SIZE := 1.32
+
+var _gait: Gait
+var _rear := 0.0
 
 func _ready() -> void:
-	var hide_m := skin(Color(0.20, 0.145, 0.115), 0.7)
-	add_child(_torso)
-	part("tikbalang", "body", _torso, hide_m)
-	_head = pivot(_torso, Vector3(0, 2.18, 0.10))
-	part("tikbalang", "head", _head, hide_m)
-	part("tikbalang", "hair", _head, hair(Color(0.05, 0.042, 0.04)))
-	eyes(_head, [Vector3(-0.078, 0.085, 0.100), Vector3(0.078, 0.085, 0.100)], 0.018, Color("e8622a"), 2.6)
-	for x: float in [-0.115, 0.115]:
-		_legs.append(Limb.create(_torso, Vector3(x, 1.02, 0.0), "tikbalang", "upper", "lower", Vector3(0, -0.46, 0.13), hide_m))
-	for i in 2:
-		var arm := VisitorArm.new()
-		_torso.add_child(arm)
-		arm.position = Vector3(-0.27 if i == 0 else 0.27, 1.86, -0.02)
-		arm.scale = Vector3.ONE * 1.95
-		arm.setup("bare", i == 1, hide_m, hide_m)
-		arm.pole = Vector3(-0.8 if i == 0 else 0.8, -0.2, -1.0)
-		_arms.append(arm)
+	wear("tikbalang", Color("4d3628"), {cloth = "3a2a1c", hair = "120d0b"})
+	figure.scale = Vector3.ONE * SIZE
+	figure.tell("wet", 0.7)
+	figure.tell("age", 0.9)
+	figure.looks.hair.set_shader_parameter("sway", 0.02)
+	eyes_like(Color("d8501c"), 1.5, 0.0, 0.10)
+	_gait = Gait.new(figure)
+	_gait.heel = 1.02
+	_gait.length = 1.45
 
 func pose(delta: float) -> void:
-	var run := clampf(pace / 3.0, 0.0, 1.5)
-	phase = fposmod(phase + delta * pace * 0.2, TAU)
-	var stomp := 1.0 if state == "stomp" else 0.0
-	_torso.position.y = -0.04 + absf(sin(phase)) * 0.09 * run
-	_torso.rotation = Vector3(0.10 + 0.28 * maxf(0.0, run - 0.8) + stomp * 0.12, 0, 0.03 * sin(time * 0.8))
+	var run := clampf(pace / 4.0, 0.0, 1.4)
+	var stomp := state == "stomp"
+	_rear = lerpf(_rear, 1.0 if stomp else 0.0, 1.0 - exp(-6.0 * delta))
+	_gait.crouch = 0.05 + 0.10 * run - 0.05 * _rear
+	_gait.pose(delta, pace / SIZE, Vector3(0.02 * sin(time * 0.5), 0, 0), Vector3(0.24 + 0.32 * run - 0.25 * _rear, 0.05 * sin(time * 0.4), 0.03 * sin(time * 0.6)))
+	if _rear > 0.02:
+		# A hoof lifted and driven down, over and over.
+		var up := absf(sin(time * 4.6))
+		var l := figure.legs[0]
+		var foot := l.rest(l.end)
+		l.solve(Transform3D(Basis(Vector3.RIGHT, 1.15), foot + Vector3(0, 0.16 + 0.42 * up * _rear, 0.16)), Vector3(0.1, 0.1, 1.0), 0.0)
 	for i in 2:
-		var p := phase + i * PI
-		if stomp > 0.0 and i == 0:
-			p = time * 9.0
-		var amount := maxf(run, stomp * 0.7) if i == 0 or stomp == 0.0 else 0.0
-		_legs[i].pose(-sin(p) * 0.55 * amount - 0.06, maxf(0.0, cos(p)) * 0.8 * amount + 0.06)
-		var side := -1.0 if i == 0 else 1.0
-		_arms[i].target = Transform3D(Basis(Vector3.RIGHT, 1.35) * Basis(Vector3.UP, side * 0.2), Vector3(side * (0.38 + 0.05 * sin(time)), 0.96 + 0.05 * sin(time * 1.3 + i), 0.10 + sin(p + PI) * 0.22 * run))
-		_arms[i].curl = 0.35
-		_arms[i].speed = 9.0
-		_arms[i].pose(delta, time)
-	aim_head(_head, 1.1, delta, 3.0)
-	_head.rotation.z = 0.18 * sin(time * 0.6)
+		var x := 1.0 if i == 0 else -1.0
+		var swing := (-_gait.swing if i == 0 else _gait.swing) * 0.26
+		var hang := Vector3(x * (0.30 + 0.02 * sin(time)), 0.98 + _gait.rise() + 0.02 * sin(time * 1.3 + i) + 0.35 * _rear, 0.14 + swing + 0.18 * run)
+		grip(i, Basis(Vector3.BACK, x * 1.1) * Basis(Vector3.RIGHT, 1.25 - swing - _rear * 0.7), hang, 0.38 + 0.12 * sin(time * 0.8 + i), delta, 8.0)
+		arms[i].pole = Vector3(x * 0.7, 0.0, -1.0)
+	aim(delta, 1.1, 2.6, -0.5, 0.9, Vector2(0, 0.25), 0.22 * sin(time * 0.6))
+	figure.express("jaw", 0.9 * _rear + 0.10 + 0.08 * sin(time * 1.7) + (0.5 if state == "race" else 0.0))
+	figure.express("wide", 0.6)

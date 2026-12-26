@@ -48,14 +48,28 @@ static func model(id: String) -> PackedScene:
 		_cache[key] = load("res://assets/models/%s.glb" % id)
 	return _cache[key]
 
+static func figure(id: String) -> PackedScene:
+	var key := "figure:" + id
+	if not _cache.has(key):
+		_cache[key] = load("res://assets/figures/%s.glb" % id)
+	return _cache[key]
+
+static func skin(id: String) -> Texture2D:
+	var key := "skin:" + id
+	if not _cache.has(key):
+		_cache[key] = load("res://assets/textures/skin/%s.png" % id)
+	return _cache[key]
+
 ## Loads everyone who may come to the window tonight, behind the opening card.
 static func ready_people() -> void:
 	for id: String in People.ALL:
-		model(id + "_body")
-		model(id + "_head")
-	for kind: String in ["plain", "fine", "bare", "wrong"]:
-		for side: String in ["l", "r"]:
-			model("arm_%s_%s" % [kind, side])
+		figure(id)
+		skin(id)
+	figure("arm_wrong")
+	figure("arm_twin")
+	for id: String in ["arm_wrong", "mananang"]:
+		skin(id)
+	figure("mananang")
 
 static func label(id: String, unshaded := false) -> StandardMaterial3D:
 	var key := "label:" + id

@@ -1,109 +1,77 @@
 class_name Visitor
 extends Node3D
-## A customer's body: posing, gaze, wetness and the extra hand. Knows nothing about scoring.
+## A neighbour, or something wearing one: posture, gaze, mood, wetness and the extra hand. Knows nothing about scoring.
 
 signal arrived
 signal departed
 
 const COUNTER_Y := 1.012
 const STAND := Vector3(0, 0, -0.60)
-const EYES := [Vector3(-0.031, 0.1395, 0.0725), Vector3(0.031, 0.1395, 0.0725)]
+const SOLE := 0.013
 
 enum Hands { WALK, HIDDEN, COUNTER, OFFER, REACH, BEG }
 
 var person: Dictionary
 var is_wet := true
-var third: VisitorArm
+var third: LooseArm
 var gaze_target: Node3D
 var hands := Hands.WALK
 var creep := 0.0            ## 0..1, how far an impatient impostor has come through the window.
 var smile := 0.0
 var walking := false
+var stride := 0.0          ## Ground speed when something else moves the body.
+var crouch := 0.0
 
+var figure := Figure.new()
+var _gait: Gait
+var _arms: Array[Reach] = []
 var _time := randf() * 10.0
-var _body := Node3D.new()
-var _head := Node3D.new()
-var _arms: Array[VisitorArm] = []
-var _eyes: Array[MeshInstance3D] = []
-var _skin := ShaderMaterial.new()
-var _coat := ShaderMaterial.new()
-var _third_skin: ShaderMaterial
 var _blink_in := 2.0
 var _blink := 0.0
 var _talk := 0.0
 var _lean := 0.0
+var _mood := 0.0
+var _look := Vector2.ZERO
+var _head := Vector2.ZERO
+var _tilt := 0.0
+var _glance := Vector2.ZERO
+var _glance_in := 1.0
 var _drips: Array[CPUParticles3D] = []
 var _puddle: MeshInstance3D
 var _third_hidden := true
 var _third_x := 0.05
 var _move: Tween
-var _legs: Array[Limb] = []
-var stride := 0.0          ## Ground speed when something else moves the body.
-var _step := 0.0
+var _was := Vector3.INF
+var _pace := 0.0
 
 func setup(id: String, wet: bool) -> void:
 	person = People.get_person(id)
 	is_wet = wet
-	var w := 1.0 if wet else 0.0
-	_skin.shader = preload("res://shaders/skin.gdshader")
-	_coat.shader = preload("res://shaders/coat.gdshader")
-	for m: ShaderMaterial in [_skin, _coat]:
-		m.set_shader_parameter("noise_tex", preload("res://assets/textures/noise.png"))
-		m.set_shader_parameter("drops_tex", preload("res://assets/textures/drops.png"))
-		m.set_shader_parameter("wet", w)
-	_skin.set_shader_parameter("tone", Color(person.tone))
-	_coat.set_shader_parameter("tint", Color(person.coat))
-	if person.has("print"):
-		_coat.set_shader_parameter("print_tex", preload("res://assets/textures/floral_a.png"))
-		_coat.set_shader_parameter("print_scale", person.print)
-	var hair := ShaderMaterial.new()
-	hair.shader = preload("res://shaders/hair.gdshader")
-	hair.set_shader_parameter("tint", Color(person.hair))
-	hair.set_shader_parameter("wet", w)
-	var trousers := StandardMaterial3D.new()
-	trousers.albedo_color = Color("23262e")
-	trousers.roughness = 0.8
-	var looks := {skin = _skin, hair = hair, hood = _coat, cloth = _coat, legs = trousers}
 	scale = Vector3.ONE * person.height
-	add_child(_body)
-	_attach(_body, id + "_body", looks)
-	_body.add_child(_head)
-	_head.position = Vector3(0, 1.415, 0.0)
-	_attach(_head, id + "_head", looks)
-	var ball := SphereMesh.new()
-	ball.radius = 1.0
-	ball.height = 2.0
-	ball.radial_segments = 24
-	ball.rings = 12
-	for at: Vector3 in EYES:
-		var eye := MeshInstance3D.new()
-		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://shaders/eye.gdshader")
-		eye.mesh = ball
-		eye.material_override = mat
-		eye.scale = Vector3.ONE * 0.0128
-		eye.position = at
-		_head.add_child(eye)
-		_eyes.append(eye)
-	for left in [true, false]:
-		var arm := VisitorArm.new()
-		_body.add_child(arm)
-		# The model's right hand (thumb at -X) sits on the visitor's left from our side of the counter.
-		arm.position = Vector3(0.168 if left else -0.168, 1.245, 0.0)
-		arm.setup(person.arm, not left, _skin, _coat)
-		arm.pole = Vector3(0.7 if left else -0.7, -1.0, -0.25)
-		_arms.append(arm)
-	_pose_targets()
-	for arm in _arms:
-		arm.snap()
+	add_child(figure)
+	figure.position.y = SOLE
+	figure.setup(id, id, Color(person.tone), person.get("female", false))
+	figure.tell("wet", 1.0 if wet else 0.0)
+	figure.tell("age", person.get("age", 0.0))
+	for row: Array in [["cloth", "coat"], ["legs", "under"], ["shirt", "shirt"], ["towel", "extra"], ["cap", "cap"], ["slippers", "feet"], ["hair", "hair"]]:
+		if figure.looks.has(row[0]) and person.has(row[1]):
+			figure.looks[row[0]].set_shader_parameter("tint", Color(person[row[1]]))
+	figure.looks.cloth.set_shader_parameter("rubber", person.get("rubber", 0.0))
+	figure.looks.slippers.set_shader_parameter("rubber", 1.0)
+	figure.looks.hair.set_shader_parameter("grey", person.get("grey", 0.0))
+	if person.has("print"):
+		figure.looks.cloth.set_shader_parameter("print_tex", preload("res://assets/textures/floral_a.png"))
+		figure.looks.cloth.set_shader_parameter("print_scale", person.print)
+	_gait = Gait.new(figure)
+	for i in 2:
+		var r := Reach.new(figure.arms[i])
+		r.pole = Vector3(0.7 if i == 0 else -0.7, -1.0, -0.35)
+		_arms.append(r)
+	_pose_hands()
+	for r in _arms:
+		r.snap()
 	if wet:
 		_make_wet()
-
-func _attach(to: Node3D, path: String, looks: Dictionary) -> void:
-	var model: Node3D = Materials.model(path).instantiate()
-	to.add_child(model)
-	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = looks[String(mesh.name).rstrip("0123456789")]
 
 func _make_wet() -> void:
 	var streak := CapsuleMesh.new()
@@ -118,7 +86,7 @@ func _make_wet() -> void:
 	mat.emission = Color(0.35, 0.45, 0.55)
 	mat.emission_energy_multiplier = 0.35
 	streak.material = mat
-	for at: Array in [[Vector3(0, 1.60, 0.12), Vector3(0.09, 0.02, 0.01), 9], [Vector3(0.22, 1.10, 0.20), Vector3(0.05, 0.01, 0.08), 6], [Vector3(-0.22, 1.10, 0.20), Vector3(0.05, 0.01, 0.08), 6]]:
+	for at: Array in [[Vector3(0, 1.62, 0.12), Vector3(0.08, 0.02, 0.01), 9], [Vector3(0.22, 1.10, 0.20), Vector3(0.05, 0.01, 0.08), 6], [Vector3(-0.22, 1.10, 0.20), Vector3(0.05, 0.01, 0.08), 6]]:
 		var p := CPUParticles3D.new()
 		p.mesh = streak
 		p.amount = at[2]
@@ -131,7 +99,7 @@ func _make_wet() -> void:
 		p.initial_velocity_max = 0.4
 		p.gravity = Vector3(0, -7.5, 0)
 		p.randomness = 1.0
-		_body.add_child(p)
+		add_child(p)
 		p.position = at[0]
 		_drips.append(p)
 	_puddle = MeshInstance3D.new()
@@ -148,16 +116,6 @@ func _make_wet() -> void:
 	_puddle.top_level = true
 	add_child(_puddle)
 	_puddle.global_position = Vector3(0, COUNTER_Y + 0.002, -0.10)
-
-## Swaps the standing legs for a walking pair. The window only ever shows people from the waist up.
-func give_legs() -> void:
-	for old: MeshInstance3D in _body.find_children("legs*", "MeshInstance3D", true, false):
-		old.visible = false
-	var trousers := TownBody.cloth(Color("2a2e38"), 1.0 if is_wet else 0.0)
-	var feet := TownBody.skin(Color(person.tone), 1.0 if is_wet else 0.0)
-	for x: float in [-0.085, 0.085]:
-		var leg := Limb.create(_body, Vector3(x, 0.70, 0.0), "walk_legs", "thigh", "shin", Vector3(0, -0.30, 0.0), trousers, feet)
-		_legs.append(leg)
 
 # --- entrances and exits
 
@@ -212,7 +170,7 @@ func at_counter(on: bool) -> void:
 		_puddle.visible = on
 
 func recolor(coat: Color) -> void:
-	_coat.set_shader_parameter("tint", coat)
+	figure.looks.cloth.set_shader_parameter("tint", coat)
 
 func place_hands() -> void:
 	hands = Hands.COUNTER
@@ -221,23 +179,23 @@ func grow_third(style: String) -> void:
 	## "wrong": a long grey hand between the others. "twin": an ordinary-looking spare beside the left one.
 	if third:
 		return
-	third = VisitorArm.new()
-	_body.add_child(third)
-	_third_skin = _skin.duplicate()
-	if style == "wrong":
-		_third_skin.set_shader_parameter("pallor", 0.85)
-		third.position = Vector3(0.01, 1.19, -0.05)
-		_third_x = 0.03
-	else:
-		_third_skin.set_shader_parameter("pallor", 0.38)
-		third.position = Vector3(0.07, 1.20, -0.05)
-		_third_x = 0.105
-	third.setup("wrong" if style == "wrong" else String(person.arm), false, _third_skin, _coat)
-	third.pole = Vector3(0.8, -0.4, 0.0)
-	third.speed = 2.6
-	third.target = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(_third_x * 0.5, 0.86, 0.10))
+	third = LooseArm.new()
+	add_child(third)
+	var wrong := style == "wrong"
+	third.setup("wrong" if wrong else "twin", "arm_wrong" if wrong else String(person_id()), Color(person.tone), person.get("female", false))
+	third.skin.set_shader_parameter("pallor", 0.70 if wrong else 0.30)
+	third.skin.set_shader_parameter("wet", 1.0 if is_wet else 0.0)
+	third.skin.set_shader_parameter("age", 1.0 if wrong else float(person.get("age", 0.0)))
+	third.position = Vector3(0.01, 1.17, -0.04) if wrong else Vector3(0.07, 1.18, -0.04)
+	_third_x = 0.03 if wrong else 0.105
+	third.reach.pole = Vector3(0.25, -1.0, -0.5)
+	third.reach.speed = 2.6
+	third.reach.target = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(_third_x * 0.5, 0.86, 0.10))
 	third.snap()
 	_third_hidden = false
+
+func person_id() -> String:
+	return String(People.ALL.find_key(person))
 
 func hide_third() -> void:
 	_third_hidden = true
@@ -248,78 +206,90 @@ func visible_hands() -> int:
 	return 2 + (1 if third and not _third_hidden else 0)
 
 func hand_point() -> Vector3:
-	return _arms[1].palm_position()
+	return figure.global_transform * (_arms[1].wrist * Vector3(0, 0, 0.07))
 
-func _pose_targets() -> void:
-	var s := scale.x
-	var top := COUNTER_Y / s + 0.017
+func _pose_hands() -> void:
+	var top := (COUNTER_Y - SOLE) / scale.x + 0.016
 	for i in 2:
 		var x := 1.0 if i == 0 else -1.0
 		var arm := _arms[i]
 		match hands:
 			Hands.WALK:
-				var swing := sin(_time * 6.4 + i * PI) * (0.16 if walking else 0.0)
-				arm.target = Transform3D(Basis(Vector3.RIGHT, 1.45), Vector3(x * 0.235, 0.80, 0.05 + swing))
-				arm.curl = 0.5
+				# Arms hang and answer the legs.
+				var swing := (-_gait.swing if i == 0 else _gait.swing) * 0.20 if _gait else 0.0
+				arm.target = Transform3D(Basis(Vector3.UP, -x * 0.25) * Basis(Vector3.BACK, x * 1.35) * Basis(Vector3.RIGHT, 1.35 - swing * 1.2), Vector3(x * 0.235, 0.845 + absf(swing) * 0.10, 0.045 + swing))
+				arm.curl = 0.42
 			Hands.BEG:
-				arm.target = Transform3D(Basis(Vector3.RIGHT, -0.35) * Basis(Vector3.UP, -x * 0.2), Vector3(x * 0.17, 1.12 + 0.02 * sin(_time * 2.0 + i), 0.36))
+				arm.target = Transform3D(Basis(Vector3.RIGHT, -0.35) * Basis(Vector3.UP, -x * 0.2) * Basis(Vector3.BACK, PI), Vector3(x * 0.17, 1.12 + 0.02 * sin(_time * 2.0 + i), 0.36))
 				arm.curl = 0.22
 			Hands.HIDDEN:
-				arm.target = Transform3D(Basis(Vector3.RIGHT, 1.0), Vector3(x * 0.16, 0.86, 0.15))
+				arm.target = Transform3D(Basis(Vector3.RIGHT, 1.0), Vector3(x * 0.16, 0.88, 0.14))
 				arm.curl = 0.4
 			_:
-				arm.target = Transform3D(Basis(Vector3.UP, -x * 0.10), Vector3(x * 0.215, top, 0.375))
-				arm.curl = 0.10
+				var tap := maxf(0.0, sin(_time * 5.0)) * 0.10 * smoothstep(0.7, 1.0, sin(_time * 0.37 + i * 2.0)) if creep <= 0.0 else 0.0
+				arm.target = Transform3D(Basis(Vector3.UP, -x * 0.16), Vector3(x * 0.215, top, 0.365))
+				arm.curl = 0.03 + tap
 				if hands != Hands.COUNTER and i == 1:
 					# Palm up, over the counter.
 					arm.target = Transform3D(Basis(Vector3.UP, 0.12) * Basis(Vector3.BACK, PI * 0.96) * Basis(Vector3.RIGHT, -0.12), Vector3(-0.13, top + 0.055, 0.43))
 					arm.curl = 0.28 if hands == Hands.OFFER else 0.75
 	if third:
+		var r := third.reach
 		if _third_hidden:
-			third.target = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(_third_x * 0.5, 0.80, 0.08))
+			r.target = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(_third_x * 0.5, 0.80, 0.08))
+		elif hands == Hands.BEG:
+			r.target = Transform3D(Basis(Vector3.RIGHT, -0.2), Vector3(0.02, 0.98, 0.44))
 		else:
-			if hands == Hands.BEG:
-				third.target = Transform3D(Basis(Vector3.RIGHT, -0.2), Vector3(0.02, 0.98, 0.44))
-				return
-			third.target = Transform3D(Basis(Vector3.UP, 0.06), Vector3(_third_x, top, 0.385 + creep * 0.20))
-			third.curl = 0.06 + 0.25 * absf(sin(_time * 1.7)) * creep
+			r.target = Transform3D(Basis(Vector3.UP, 0.06), Vector3(_third_x, top + SOLE, 0.385 + creep * 0.20))
+			r.curl = 0.04 + 0.30 * absf(sin(_time * 1.7)) * creep
 
 func _process(delta: float) -> void:
 	_time += delta
-	_pose_targets()
+	if _was != Vector3.INF and walking and delta > 0.0:
+		_pace = lerpf(_pace, minf(_was.distance_to(position) / delta, 4.0) / scale.x, 1.0 - exp(-10.0 * delta))
+	else:
+		_pace = stride / scale.x
+	_was = position
+	_lean = lerpf(_lean, creep, 1.0 - exp(-1.5 * delta))
+	# Weight shifts from foot to foot; the soaked shiver, and what only pretends to be cold does not.
+	var breath := sin(_time * 1.5)
+	var cold := (0.35 + 0.65 * smoothstep(0.2, 0.9, sin(_time * 0.43))) * 0.0035 if is_wet and not third else 0.0
+	var tremor := sin(_time * 47.0) * cold
+	var sway := Vector3(sin(_time * 0.55) * 0.014 + tremor, breath * 0.002, _lean * 0.06)
+	var bend := Vector3(0.05 + _lean * 0.26 + breath * 0.008 + (0.05 if is_wet else 0.0), 0.03 * sin(_time * 0.4) + tremor * 2.0, 0.02 * sin(_time * 0.55))
+	_gait.crouch = crouch
+	_gait.pose(delta, _pace, sway, bend)
+	_turn_head(delta)
+	_pose_hands()
 	for arm in _arms:
 		arm.pose(delta, _time)
 	if third:
 		third.pose(delta, _time)
-	if not _legs.is_empty():
-		walking = stride > 0.15
-		_step = fposmod(_step + delta * (stride * 3.3 + 0.4), TAU)
-		for i in 2:
-			_legs[i].stride(_step + i * PI, clampf(stride / 1.8, 0.0, 1.35))
-	# Weight, breath, footsteps.
-	_lean = lerpf(_lean, creep, 1.0 - exp(-1.5 * delta))
-	var breath := sin(_time * 1.5)
-	var bob := absf(sin(_time * 6.4)) * 0.030 if walking else 0.0
-	_body.position = Vector3(sin(_time * 0.55) * 0.006, bob + breath * 0.0022, _lean * 0.07)
-	_body.rotation = Vector3(0.045 + _lean * 0.17 + breath * 0.004, 0.02 * sin(_time * 0.4), 0.010 * sin(_time * 0.55) + (0.035 * sin(_time * 6.4) if walking else 0.0))
-	_look(delta)
 	_face(delta)
 	if _puddle and _puddle.visible:
 		var pm: ShaderMaterial = _puddle.material_override
 		pm.set_shader_parameter("amount", minf(1.0, float(pm.get_shader_parameter("amount") if pm.get_shader_parameter("amount") != null else 0.0) + delta * 0.16))
 
-func _look(delta: float) -> void:
+func _turn_head(delta: float) -> void:
 	var want := Vector2(0.03 * sin(_time * 0.7), 0.02)
 	if gaze_target:
-		var local := _body.to_local(gaze_target.global_position) - _head.position - Vector3(0, 0.14, 0)
-		want = Vector2(atan2(local.x, maxf(local.z, 0.05)), -atan2(local.y, Vector2(local.x, local.z).length()))
-	var turn := Vector2(clampf(want.x, -0.75, 0.75), clampf(want.y, -0.4, 0.35))
-	var k := 1.0 - exp(-3.2 * delta)
-	_head.rotation.y = lerp_angle(_head.rotation.y, turn.x * 0.72, k)
-	_head.rotation.x = lerp_angle(_head.rotation.x, turn.y * 0.6 - _body.rotation.x * 0.7, k)
-	_head.rotation.z = lerpf(_head.rotation.z, 0.24 * creep + 0.02 * sin(_time * 0.31), k)
-	for i in 2:
-		_eyes[i].rotation = Vector3(clampf(want.y - _head.rotation.x, -0.3, 0.3), clampf(want.x - _head.rotation.y, -0.42, 0.42), 0)
+		var eyes := figure.at("head") * Vector3(0, 0.08, 0.11)
+		var l := figure.to_local(gaze_target.global_position) - eyes
+		want = Vector2(atan2(l.x, maxf(l.z, 0.05)), -atan2(l.y, Vector2(l.x, l.z).length()))
+	_glance_in -= delta
+	if _glance_in <= 0.0:
+		# People look away now and then: the shelves, the street, their own hands. The others never do.
+		var away := _glance == Vector2.ZERO and not third and creep <= 0.0 and randf() < 0.55
+		_glance = Vector2(randf_range(-0.5, 0.5), randf_range(-0.12, 0.30)) if away else Vector2.ZERO
+		_glance_in = randf_range(0.5, 1.1) if away else randf_range(2.0, 5.0)
+	want += _glance
+	_look = _look.lerp(want, 1.0 - exp(-16.0 * delta))
+	var k := 1.0 - exp(-3.4 * delta)
+	_head = _head.lerp(Vector2(clampf(want.x, -0.95, 0.95) * 0.72, clampf(want.y, -0.5, 0.45) * 0.65 - 0.05 - _lean * 0.2), k)
+	_tilt = lerpf(_tilt, 0.30 * creep + 0.03 * sin(_time * 0.31), k)
+	figure.turn("neck", Quaternion.from_euler(Vector3(_head.y * 0.35, _head.x * 0.35, _tilt * 0.4)))
+	figure.turn("head", Quaternion.from_euler(Vector3(_head.y * 0.65, _head.x * 0.65, _tilt * 0.6)))
+	figure.gaze(_look.x - _head.x, _look.y - _head.y)
 
 func _face(delta: float) -> void:
 	_blink_in -= delta
@@ -328,9 +298,14 @@ func _face(delta: float) -> void:
 		_blink_in = randf_range(2.0, 5.0) if not third and is_wet else randf_range(9.0, 14.0)
 		_blink = 1.0
 	_blink = maxf(0.0, _blink - delta * 6.5)
-	_skin.set_shader_parameter("blink", sin(minf(_blink, 1.0) * PI))
 	_talk = maxf(0.0, _talk - delta)
-	_skin.set_shader_parameter("jaw", (0.25 + 0.55 * absf(sin(_time * 9.3) * sin(_time * 5.1 + 1.0))) * minf(_talk * 5.0, 1.0))
-	_skin.set_shader_parameter("smile", smile)
-	for eye in _eyes:
-		eye.material_override.set_shader_parameter("glow", creep * 0.6)
+	var speech := minf(_talk * 5.0, 1.0)
+	figure.express("blink", sin(minf(_blink, 1.0) * PI))
+	figure.express("jaw", (0.18 + 0.55 * absf(sin(_time * 9.3) * sin(_time * 5.1 + 1.0))) * speech + maxf(0.0, creep - 0.6) * 0.5)
+	figure.express("oo", 0.5 * maxf(0.0, sin(_time * 6.1)) * speech)
+	_mood = lerpf(_mood, 1.0 - minf(1.0, smile + creep), 1.0 - exp(-2.0 * delta))
+	var mood: String = person.get("mood", "sad")
+	figure.express(mood, (0.38 + 0.12 * sin(_time * 0.6)) * _mood)
+	figure.express("smile", maxf(smile * 1.25, 0.45 * _mood if mood == "smile" else 0.0))
+	figure.express("wide", minf(1.0, creep * 1.1))
+	figure.looks.eyes.set_shader_parameter("glow", creep * 0.12)

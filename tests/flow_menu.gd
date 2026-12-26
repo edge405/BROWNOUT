@@ -31,7 +31,7 @@ func run() -> void:
 	main.town.run.log.clear(); await quick()
 	ok("UMAGA NA" in words() and "Bills" in words(), "morning accounts"); ok(main.town.run.night == 1 and main.town.run.last_bill == 70, "the bill came")
 	ok(not main.town.run.practice and Profile.town.run != null and Profile.town.run.shop, "saved between nights"); ok("baryo_1" in Profile.data.achievements, "achievement")
-	ok(await press("town_evening"), "on to the evening"); var cash: int = main.town.run.pesos; main.town.run.pesos = 500; ok(await press("town_buy", "tabla"), "buys a plank"); ok(main.town.run.pesos == 485 and main.town.run.gear.tabla == 3, "paid for"); main.town.run.pesos = cash
+	ok(await press("town_evening"), "on to the evening"); var cash: int = main.town.run.pesos; main.town.run.pesos = 500; var planks: int = main.town.run.price("tabla"); ok(await press("town_buy", "tabla"), "buys a plank"); ok(main.town.run.pesos == 500 - planks and main.town.run.gear.tabla == 3, "paid for"); main.town.run.pesos = cash
 	ok(await press("town_journal"), "papers open"); ok(await press("town_evening"), "and close"); await press("title")
 	main.town.run = null; ok(await press("town_continue"), "continue is offered"); ok(main.town.run.gear.tabla == 3 and main.town.run.night == 1, "with what was bought")
 	await press("town_night"); ok(main.town.night != null and main.town.run.night == 1, "night two"); await quick("expert", 20.0); main.town.restart(); await frames(2); ok(main.town.run.practice, "restarting late is practice"); ok(main.town.night.session.now.t < 0.2, "from the beginning")

@@ -1,6 +1,6 @@
 class_name TownBody
 extends Node3D
-## Base for creature bodies: parts from sculpted models, posed in code. Knows nothing about rules.
+## Base for creature bodies, posed in code. Knows nothing about rules.
 ## `show_state` receives the row the simulation published; `pose` runs every frame.
 
 var state := ""
@@ -19,22 +19,6 @@ static func skin(tone: Color, wet := 0.5, pallor := 0.0) -> ShaderMaterial:
 	m.set_shader_parameter("tone", tone)
 	m.set_shader_parameter("wet", wet)
 	m.set_shader_parameter("pallor", pallor)
-	return m
-
-static func cloth(tint: Color, wet := 1.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/coat.gdshader")
-	m.set_shader_parameter("noise_tex", preload("res://assets/textures/noise.png"))
-	m.set_shader_parameter("drops_tex", preload("res://assets/textures/drops.png"))
-	m.set_shader_parameter("tint", tint)
-	m.set_shader_parameter("wet", wet)
-	return m
-
-static func hair(tint: Color, wet := 1.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/hair.gdshader")
-	m.set_shader_parameter("tint", tint)
-	m.set_shader_parameter("wet", wet)
 	return m
 
 ## Pulls one named mesh out of a model file and hangs it on `to`.

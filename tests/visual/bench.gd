@@ -23,6 +23,7 @@ func go() -> void:
 			await get_tree().process_frame
 			var now := Time.get_ticks_usec(); var ms := (now - last) / 1000.0; last = now; t += ms / 1000.0
 			(spawn if t < 0.35 else times).append(ms)
+			if ms > 40.0: print("INFO stall %s t=%.2f %.0f ms, phase %s third %s money %s" % [person, t, ms, night.window.phase, night.window.visitor.third != null if night.window.visitor else "-", night.window.visitor.hands if night.window.visitor else "-"])
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()); cpu += RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()); n += 1
 	var sum := 0.0
 	for x in times: sum += x

@@ -248,7 +248,7 @@ func _attack(reason: String) -> void:
 	visitor.smile = 1.0
 	if not visitor.third:
 		visitor.grow_third("wrong")
-	visitor.third.speed = 12.0
+	visitor.third.reach.speed = 12.0
 	Sfx.play("sting", -1.0)
 	Sfx.at("screech", FACE, -6.0, 0.7)
 	night.run.note_fail(visit.tell)

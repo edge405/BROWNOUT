@@ -391,7 +391,7 @@ func _trunk(b: MeshBatch, at: Vector2, r: float, tall: float, salt: int, crown: 
 				var h := last.lerp(tip, 0.3 + k * 0.2)
 				b.rod("bark", h, Vector3(h.x + rng.randf_range(-0.2, 0.2), rng.randf_range(0.8, 2.4), h.z + rng.randf_range(-0.2, 0.2)), 0.016, Color("6a5f4e"), 4)
 	# The low branch the smoker favours.
-	var limb: Array[Vector3] = [Vector3(at.x, 2.75, at.y), Vector3(at.x + 0.1, 3.05, at.y + (r + 0.5) * side), Vector3(at.x - 0.15, 3.35, at.y + (r + 1.5) * side), Vector3(at.x + 0.5, 4.1, at.y + (r + 2.4) * side)]
+	var limb: Array[Vector3] = [Vector3(at.x, 2.75, at.y), Vector3(at.x + 0.1, 3.05, at.y + (r + 0.5) * side), Vector3(at.x + 1.0, 3.10, at.y + (r + 0.9) * side), Vector3(at.x + 2.2, 3.65, at.y + (r + 1.1) * side)]
 	for i in 3:
 		b.rod("bark", limb[i], limb[i + 1], [0.27, 0.19, 0.10][i], Color("5f5547"), 9)
 	for i in int(46 * crown):

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: every neighbour and creature is new, with real anatomy, expressions, cloth, hair and movement.
+- Fixed: a freeze when the first customer arrived.
 - Changed: shared nights, seeded nights and the last night of a campaign now need sales. Waiting for morning no longer wins.
 - Fixed: a run limited to one candle could gain more.
 - Fixed: weekly boards were lost too early.

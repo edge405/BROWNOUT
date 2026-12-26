@@ -64,6 +64,22 @@ func _ready() -> void:
 	Interactable.create(self, "radio", store.radio_at, Vector3(0.42, 0.26, 0.2), func() -> String: return ("Patayin ang radyo|Turn the radio off" if _radio_on else "Buksan ang radyo|Turn the radio on") if power.model.bulb_lit() else "", func() -> void: _radio_on = not _radio_on; Sfx.play("click"))
 	_inbox = Messages.for_run(run).duplicate()
 	_ambience()
+	_warm()
+
+## Draws a neighbour, the spare arm and the thing from the roof once behind the opening card. Compiling their
+## surfaces when they first appear would freeze the game at the worst moment.
+func _warm() -> void:
+	var v := Visitor.new()
+	add_child(v)
+	v.setup("ising", true)
+	v.position = Vector3(0.5, 0, -1.6)
+	v.grow_third("wrong")
+	var t := TiktikBody.new()
+	add_child(t)
+	t.position = Vector3(-0.5, 0.8, -1.6)
+	var timer := get_tree().create_timer(0.25)
+	timer.timeout.connect(v.queue_free)
+	timer.timeout.connect(t.queue_free)
 
 func _shelves() -> void:
 	for id: String in Items.ALL:

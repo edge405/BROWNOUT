@@ -1,21 +1,31 @@
 class_name MournerBody
 extends LadyBody
-## One of the procession: veiled, upright, a candle held in both hands. The head turns only when you are rude.
+## One of the procession: hooded, upright, a candle held in both hands. The head turns only when you are rude.
 
 var last := false
 var stare := 0.0
-var flame: MeshInstance3D
+var flame := MeshInstance3D.new()
+var _stick: Node3D
+var _gait: Gait
+var _was := Vector3.INF
 
-func _mat(tint: Color, glow: float, flow: float) -> ShaderMaterial:
-	return super(tint if last else tint.darkened(0.72), glow * 0.9, flow)
-
-func _ready() -> void:
-	super()
+func _dress() -> void:
+	if last:
+		super()
+	else:
+		wear("mourner", Color("8f8a82"), {cloth = "121116"}, true, true)
+		figure.tell("pallor", 0.8)
+		figure.tell("wet", 0.5)
+		figure.tell("age", 1.2)
+		figure.tell("cold", 0.10)
+		figure.looks.cloth.set_shader_parameter("dirt", 0.4)
+		eyes_like(Color("0a0b0c"), 0.0, 1.0, 0.03)
+	_gait = Gait.new(figure)
+	_gait.length = 0.6
 	var b := MeshBatch.new()
 	b.lathe("plastic", Vector3.ZERO, [[0.0, 0.0], [0.014, 0.0], [0.013, 0.17], [0.0, 0.17]], Color("e8dfc6"), 8)
-	var stick := TownBody.pivot(self, Vector3(0, 1.045, 0.352))
-	b.commit(stick, false)
-	flame = MeshInstance3D.new()
+	_stick = TownBody.pivot(self)
+	b.commit(_stick, false)
 	var q := QuadMesh.new()
 	q.size = Vector2(0.045, 0.10)
 	flame.mesh = q
@@ -23,24 +33,30 @@ func _ready() -> void:
 	m.shader = preload("res://shaders/flame.gdshader")
 	flame.material_override = m
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stick.add_child(flame)
+	_stick.add_child(flame)
 	flame.position.y = 0.215
 
 func pose(delta: float) -> void:
-	for m in _ghost:
-		m.set_shader_parameter("seen", _seen)
+	figure.tell("seen", _seen)
 	visible = _seen > 0.01
 	flame.visible = _seen > 0.4
+	var speed := 0.0
+	if _was != Vector3.INF and delta > 0.0:
+		speed = minf(_was.distance_to(global_position) / delta, 1.6)
+	_was = global_position
+	_gait.pose(delta, speed, Vector3.ZERO, Vector3(0.10, 0, 0))
 	if stare > 0.25:
-		aim_head(_head, 1.5, delta, 1.6)
+		aim(delta, 1.55, 1.6)
 	else:
-		_head.rotation.y = lerp_angle(_head.rotation.y, 0.0, 1.0 - exp(-1.5 * delta))
-		_head.rotation.x = lerp_angle(_head.rotation.x, 0.22, 1.0 - exp(-1.5 * delta))
+		var keep := watch
+		watch = null
+		aim(delta, 0.5, 1.5, -0.5, 0.5, Vector2(0, 0.42))
+		watch = keep
+	figure.express("jaw", 0.10 + 0.10 * absf(sin(time * 3.1)) + smoothstep(0.25, 1.0, stare) * 0.9)
 	for i in 2:
-		var x := -1.0 if i == 0 else 1.0
-		_arms[i].target = Transform3D(Basis(Vector3.BACK, -x * PI * 0.5) * Basis(Vector3.RIGHT, 0.0), Vector3(x * 0.042, 1.085 + 0.004 * sin(time * 1.3), 0.272))
-		_arms[i].curl = 0.85
-		_arms[i].pose(delta, time)
+		var x := 1.0 if i == 0 else -1.0
+		grip(i, Basis(Vector3.UP, -x * 0.55) * Basis(Vector3.BACK, -x * PI * 0.5), Vector3(x * 0.040, 1.060 + i * 0.045 + 0.004 * sin(time * 1.3), 0.235), 0.95, delta)
+	_stick.position = Vector3(0, 1.03 + figure.position.y, 0.315)
 
 func appear(amount: float) -> void:
 	_seen = amount
