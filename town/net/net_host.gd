@@ -10,7 +10,7 @@ var wire := Wire.new()
 var guest: ENetPacketPeer
 var guest_name := ""
 var guest_look := 1
-var session: HostSession
+var session: RefCounted      ## A HostSession, or a WatchLink when the watch is shared.
 var note := ""
 var _token := ""
 var _strikes := 0
@@ -18,6 +18,7 @@ var _beacon: PacketPeerUDP
 var _beacon_in := 0.0
 var _card := {}
 var _brief := {}
+var _quick := false          ## The guest is playing, so silence means they are gone.
 
 func open(card: Dictionary, address := "*", port := Wire.PORT) -> String:
 	if wire.listen(address, port, 4) != OK:
@@ -40,14 +41,21 @@ func set_card(card: Dictionary) -> void:
 	if guest:
 		wire.send(guest, Wire.LOBBY, _card)
 
-func start(with: HostSession, brief: Dictionary) -> void:
+func start(with: RefCounted, brief: Dictionary) -> void:
 	session = with
-	session.net = self
+	if session is WatchLink:
+		session.send = func(kind: int, data: Variant) -> void: wire.send(guest, kind, data)
+	else:
+		session.net = self
 	_brief = brief
+	_quick = false
 	wire.send(guest, Wire.START, brief)
+	wire.conn.flush()          # before this machine is busy loading
 
 func over(result: Dictionary) -> void:
 	wire.send(guest, Wire.OVER, result)
+	_quick = false
+	Wire.patient(guest, true)
 	session = null
 
 func poll(delta: float) -> void:
@@ -93,16 +101,28 @@ func _greet(p: ENetPacketPeer, d: Variant) -> void:
 		p.peer_disconnect_later()
 		return
 	guest = p
+	_quick = false
 	_strikes = 0
 	guest_name = TownBook.clean_name(d.name)
 	guest_look = clampi(d.look, 0, MateBody.COATS.size() - 1)
 	wire.send(guest, Wire.WELCOME, {token = _token, card = _card, night = session != null})
 	if session:
-		session.guest_back()
+		var fresh: Variant = session.guest_back()
+		if fresh is Dictionary:
+			_brief.merge(fresh, true)
 		wire.send(guest, Wire.START, _brief)
 	changed.emit()
 
 func _from_guest(kind: int, d: Variant) -> void:
+	if not session and kind in [Wire.CMDS, Wire.SNAP, Wire.EVENTS]:
+		return          # the last words of a night that is over
+	if session and not _quick and kind == (Wire.EVENTS if session is WatchRace else Wire.CMDS):
+		_quick = true
+		Wire.patient(guest, false)
+	if session is WatchLink and kind in [Wire.CMDS, Wire.SNAP, Wire.EVENTS]:
+		if not session.hear(kind, d):
+			_strike(guest)
+		return
 	match kind:
 		Wire.CMDS:
 			# [first sequence number, all commands end to end]

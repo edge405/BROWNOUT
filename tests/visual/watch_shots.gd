@@ -58,6 +58,11 @@ func _page(id: String) -> void:
 		"won": _ui.watch.account(WON, {best = true, before = 6100}, false, true)
 		"lost": _ui.watch.account(LOST, {best = false, before = 0}, true, false)
 		"legacy": _ui.legacy()
+		"lan": _ui.watch_lan.menu({"192.168.1.20": {name = "Ana", mode = "race", proto = Wire.PROTO, port = 1}, "192.168.1.31": {name = "Jun", mode = "watch", proto = 1, port = 1}}, "The connection was lost.")
+		"lobby": _ui.watch_lan.lobby("watch", true, "Apo", "", "tanod", ["192.168.1.20", "10.0.0.2"])
+		"joined": _ui.watch_lan.lobby("race", false, "Ana", "Apo", "bangungot", [])
+		"race": _ui.watch.account(_with(WON, {shared = true, host = true, race = {won = true, who = "Ana", nests = 2, lamp = 41}}), {best = false, before = 0}, false, false)
+		"raced": _ui.watch.account(_with(LOST, {shared = true, host = false, race = {won = false, who = "Apo", nests = 3, lamp = 88}}), {best = false, before = 0}, false, false)
 		"boards":
 			for i in 12: book.file_endless({level = "tanod" if i % 3 else "bangungot", score = 14250 - i * 811, nests = 16 - i, t = 1262.0 - i * 60})
 			book.best["una/tanod"] = {score = 7891, rank = "A", t = 522.0, lamp = 65}
@@ -66,6 +71,63 @@ func _page(id: String) -> void:
 		_: _ui.settings("title", id.to_upper())
 	battle.close()
 	await _go(12)
+
+static func _with(a: Dictionary, more: Dictionary) -> Dictionary:
+	var out := a.duplicate()
+	out.merge(more, true)
+	return out
+
+## A second watchman who does as told.
+class Puppet extends WatchLink:
+	var battle: Battle
+	var asks := Intent.new()
+	func step(ask: Callable) -> bool:
+		battle.step({1: ask.call(battle, battle.fighters[1]), 2: asks})
+		return true
+	func close() -> void: battle = null
+
+var other: Fighter
+var puppet: Puppet
+func _pair(weapon: String, at := Vector2(1.4, -5.4), race := false) -> void:
+	night.free()
+	b = Battle.new(0, "tanod", 100, [1, 2])
+	f = b.fighters[1]
+	other = b.fighters[2]
+	puppet = Puppet.new()
+	puppet.battle = b
+	var racing := WatchRace.new(b)
+	racing.rival = {nests = 2, lamp = 63.0, hp = 80.0, boss = 0.42, over = "", t = 9.0}
+	racing._ready = true
+	night = WatchNight.new(b, 1, racing if race else puppet)
+	night.partner = "Ana"
+	night.eye.auto = func(_b: Battle) -> Intent:
+		_intent.yaw = night.eye._yaw
+		_intent.pitch = night.eye._pitch
+		return _intent
+	add_child(night)
+	await _go(6)
+	_dark()
+	other.owned.assign(["itak", "sibat", "buntot", "sumpak", "tirador"])
+	other.weapon = weapon
+	other.pos = at
+	puppet.asks.yaw = 0.6
+	_at(-0.4, -3.4, Vector3(at.x, 1.1, at.y), true)
+
+func s_mate() -> void: await _pair("itak"); await _run(0.8); _still()
+func s_mate_spear() -> void: await _pair("sibat"); puppet.asks.yaw = 1.3; await _run(0.8); _still()
+func s_mate_gun() -> void: await _pair("sumpak"); puppet.asks.yaw = 2.2; await _run(0.8); _still()
+func s_mate_sling() -> void: await _pair("tirador"); puppet.asks.yaw = 2.4; await _run(0.8); _still()
+func s_mate_whip() -> void: await _pair("buntot"); puppet.asks.yaw = 2.2; await _run(0.8); _still()
+func s_mate_guard() -> void: await _pair("itak"); puppet.asks.yaw = 2.4; puppet.asks.bits = Intent.GUARD; await _run(0.8); _still()
+func s_mate_wind() -> void: await _hits(0.10)
+func s_mate_blow() -> void: await _hits(0.24)
+func s_mate_through() -> void: await _hits(0.34)
+func _hits(after: float) -> void:
+	await _pair("itak"); puppet.asks.yaw = 2.0; await _run(0.8); puppet.asks.bits = Intent.HIT; await _run(0.05); puppet.asks.bits = 0; await _run(after); _still()
+func s_mate_fight() -> void:
+	await _pair("sibat", Vector2(1.8, -6.4)); var o := _beast("tikbalang", -0.6, -9.0); o.prey = other; puppet.asks.yaw = 0.7; puppet.asks.bits = Intent.TORCH; await _run(1.1); _still()
+func s_mate_down() -> void: await _pair("itak"); await _run(0.3); other.hp = 0.0; other.begin("down"); other.down = 4.0; await _run(1.0); _still()
+func s_rival() -> void: await _pair("itak", Vector2(0, 0), true); b.fighters.erase(2); _at(0.0, -2.2, Vector3(-8, 1.4, -6.0), true); night.hud.headline(Lang.say("RIVAL_PACK", {who = "Ana"}), Lang.say("RIVAL_PACK_SUB"), 9.0, Look.RED); await _run(1.0); _still()
 
 func _begin(level := "tanod") -> void:
 	b = Battle.new(0, level, 100)

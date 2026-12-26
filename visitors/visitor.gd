@@ -21,6 +21,7 @@ var smile := 0.0
 var walking := false
 var stride := 0.0          ## Ground speed when something else moves the body.
 var crouch := 0.0
+var grips: Array = []       ## Left and right, each [wrist in the figure's space, how closed], when what is held decides where the hands are.
 
 var figure := Figure.new()
 var _gait: Gait
@@ -209,6 +210,12 @@ func hand_point() -> Vector3:
 	return figure.global_transform * (_arms[1].wrist * Vector3(0, 0, 0.07))
 
 func _pose_hands() -> void:
+	if not grips.is_empty():
+		for i in 2:
+			_arms[i].target = grips[i][0]
+			_arms[i].curl = grips[i][1]
+			_arms[i].speed = 60.0
+		return
 	var top := (COUNTER_Y - SOLE) / scale.x + 0.016
 	for i in 2:
 		var x := 1.0 if i == 0 else -1.0

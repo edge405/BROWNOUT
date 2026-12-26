@@ -17,6 +17,7 @@ var _dying: Array = []
 var _glint := {}
 var _step := {}
 var _next := {}
+var partner := ""                    ## What the other player is called.
 var _mates := {}
 var _guest: Visitor
 var _pool := {}
@@ -221,17 +222,22 @@ func head_of(id: int) -> Vector3:
 # --- people
 
 func _mates_update(_alpha: float, delta: float) -> void:
+	for id: int in _mates.keys():
+		if not battle.fighters.has(id):
+			_mates[id].queue_free()
+			_mates.erase(id)
 	for f: Fighter in battle.fighters.values():
 		if f.id == battle.get_meta("me", 1):
 			continue
 		if not _mates.has(f.id):
-			var m := MateBody.new()
+			var m := WatchMate.new()
 			add_child(m)
-			m.dress(f.id, f.who)
+			m.dress(f.id - 1, partner if partner != "" else f.who)
 			m.position = Vector3(f.pos.x, 0, f.pos.y)
 			_mates[f.id] = m
 		var at: Vector3 = (_mates[f.id] as Node3D).position.lerp(Vector3(f.pos.x, f.y, f.pos.y), 1.0 - exp(-18.0 * delta))
 		_mates[f.id].show_player([f.id, 0, 0, f.pos.x, f.pos.y, f.yaw, f.pitch, false, f.torch, f.down, -1, "", f.vel.length()], at, f.yaw, delta)
+		_mates[f.id].arm(f, delta)
 
 func _guest_update(delta: float) -> void:
 	var c := battle.customer

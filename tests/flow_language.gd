@@ -27,6 +27,9 @@ func look(where: String, text: String) -> void:
 			strangers.append(m.get_string())
 	ok(strangers.is_empty(), "%s in %s shows %s: %s" % [where, code, strangers, text.replace("\n", " / ").left(150)])
 
+static func _and(a: Dictionary, more: Dictionary) -> Dictionary:
+	var out := a.duplicate(); out.merge(more, true); return out
+
 func scan(where: String, root: Node, all := false) -> void:
 	for c: Control in root.find_children("*", "Control", true, false):
 		if (c is Label or c is Button) and (all or c.is_visible_in_tree()) and not c.has_meta("language"):
@@ -79,7 +82,9 @@ func _ready() -> void:
 	var ever := night.duplicate(); ever.endless = true
 	var fight := Battle.new(0, "tanod", 3)
 	pages.merge({watch_play = u.watch.play.bind(book), watch_boards = u.watch.boards.bind(book), watch_lost = u.watch.account.bind(night, {best = false, before = 0}, true, false), watch_won = u.watch.account.bind(dawn, {best = true, before = 0}, false, true), watch_ever = u.watch.account.bind(ever, {best = true, before = 0, place = 1}, false, true),
-		watch_bench = u.watch.bench.bind(fight.fighters[1], fight), watch_pause = u.watch.pause.bind(true), watch_charms1 = u.watch.charms.bind(["ganti", "bitag", "ningas"]), watch_charms2 = u.watch.charms.bind(["tibay", "gaan", "santelmo"])})
+		watch_bench = u.watch.bench.bind(fight.fighters[1], fight), watch_pause = u.watch.pause.bind(true), watch_charms1 = u.watch.charms.bind(["ganti", "bitag", "ningas"]), watch_lan = u.watch_lan.menu.bind({"10.0.0.2": {name = "Ana", mode = "race", proto = -1, port = 1}}, "No answer from 10.0.0.2."), watch_dial = u.watch_lan.dialing.bind("10.0.0.2"), watch_host = u.watch_lan.lobby.bind("watch", true, "Apo", "", "bangungot", ["192.168.100.200", "192.168.100.201", "10.0.0.2"]), watch_guest = u.watch_lan.lobby.bind("race", false, "Ana", "Apo", "tanod", []),
+		watch_race = u.watch.account.bind(_and(dawn, {shared = true, host = true, race = {won = true, who = "Ana", nests = 2, lamp = 41}}), {best = false, before = 0}, false, false), watch_raced = u.watch.account.bind(_and(night, {shared = true, host = false, race = {won = false, who = "Ana", nests = 3, lamp = 88}}), {best = false, before = 0}, false, false), watch_pair = u.watch.account.bind(_and(night, {shared = true, host = false}), {best = false, before = 0}, false, false),
+		watch_charms2 = u.watch.charms.bind(["tibay", "gaan", "santelmo"])})
 	for tab: String in Screens.TABS: pages["settings " + tab] = u.settings.bind("title", tab)
 	for e: String in Screens.ENDINGS: pages["ending " + e] = u.game_over.bind(e, lost if e == "taken" else r, story, filed)
 	for e: String in TownStory.ENDINGS: pages["finale " + e] = t.finale.bind(e, run, e == "putol")

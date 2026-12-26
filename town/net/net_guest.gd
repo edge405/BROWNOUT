@@ -14,7 +14,7 @@ var host: ENetPacketPeer
 var state := State.IDLE
 var why := ""
 var card := {}
-var session: ClientSession
+var session: RefCounted     ## A ClientSession, or a WatchLink when the watch is shared.
 var found := {}              ## address -> {card, at}
 var rough := {}
 var _ear: PacketPeerUDP
@@ -26,6 +26,7 @@ var _me := {}
 var _token := ""
 var _since := 0.0
 var _retry := 0.0
+var _quick := false          ## The night has begun, so silence means the host is gone.
 
 func listen(address := "*") -> void:
 	_ear = PacketPeerUDP.new()
@@ -76,6 +77,8 @@ func poll(delta: float) -> void:
 					state = State.LOST
 					_since = 0.0
 					_retry = 0.5
+					if session is WatchLink:
+						session.lost()
 					changed.emit()
 				elif state in [State.DIALING, State.LOBBY]:
 					_fail(why if why != "" else "The host closed the game.")
@@ -85,6 +88,12 @@ func poll(delta: float) -> void:
 			return
 
 func _from_host(kind: int, d: Variant) -> void:
+	if session and not _quick and kind in [Wire.CMDS, Wire.SNAP, Wire.EVENTS]:
+		_quick = true
+		Wire.patient(host, false)
+	if session is WatchLink and kind in [Wire.CMDS, Wire.SNAP, Wire.EVENTS]:
+		session.hear(kind, d)
+		return
 	match kind:
 		Wire.WELCOME:
 			if d is Dictionary and d.get("token") is String and d.get("card") is Dictionary:
@@ -103,8 +112,12 @@ func _from_host(kind: int, d: Variant) -> void:
 			if d is Dictionary:
 				var again := state == State.LOST and session != null
 				state = State.NIGHT
+				_quick = false
 				if again:
-					session.reset_line()
+					if session is WatchLink:
+						session.back(d)
+					else:
+						session.reset_line()
 					changed.emit()
 				else:
 					started.emit(d)
@@ -117,7 +130,9 @@ func _from_host(kind: int, d: Variant) -> void:
 		Wire.OVER:
 			if d is Dictionary:
 				state = State.LOBBY
-				if session:
+				_quick = false
+				Wire.patient(host, true)
+				if session and not session is WatchLink:
 					session.ended(d)
 				over.emit(d)
 		Wire.REFUSE:

@@ -7,10 +7,13 @@ const NAMES := {"en": "English", "fil": "Filipino (Tagalog)", "hil": "Hiligaynon
 
 var _tables := {}
 var _pairs := {}       ## English to Filipino, for the earlier editions, whose words live beside their code.
+var _thirds := {}      ## The few of those that have a Hiligaynon line too.
 
 func _enter_tree() -> void:
 	for row: Array in JSON.parse_string(FileAccess.get_file_as_string("res://lang/earlier.json")):
 		_pairs[row[0]] = row[1]
+		if row.size() > 2:
+			_thirds[row[0]] = row[2]
 	for code: String in ORDER:
 		var table := read(code)
 		_tables[code] = table
@@ -20,7 +23,7 @@ func _enter_tree() -> void:
 			t.add_message(key, table.get(key, _tables.en.get(key, key)))
 		# Either half of a pair finds the half that suits the language, so a label may be given whichever is at hand.
 		for en: String in _pairs:
-			var line: String = en if code == "en" else _pairs[en]
+			var line: String = en if code == "en" else (_thirds.get(en, _pairs[en]) if code == "hil" else _pairs[en])
 			t.add_message(en, line)
 			t.add_message(_pairs[en], line)
 		TranslationServer.add_translation(t)

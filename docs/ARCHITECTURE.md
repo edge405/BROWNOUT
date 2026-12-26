@@ -54,7 +54,20 @@ This proves a score is reachable by those inputs under these rules. It cannot te
 
 ## Local network play
 
-ENet, no servers. The host is the only authority.
+ENet, no servers. `Wire` carries small typed messages; `NetHost` and `NetGuest` hold the seats; `LanFlow` runs the menus. A night plugs in as a session.
+
+### The watch
+
+`WatchNight` asks a `WatchLink` for each tick instead of stepping the battle itself.
+
+- **`WatchPeer`** (together) runs the same battle on both computers. Only each player's `Intent` crosses the network, three ticks ahead, repeated until it arrives; a tick is played when both are there. Once a second the two compare a hash. If they differ, or a guest returns, the host sends the whole battle (`BattleState`) and the guest catches up.
+- **`WatchRace`** runs two separate battles with the same seed. Only news crosses the network: nests, lamp, boss, the end. Packs are counted from the news, so a lost message costs nothing.
+
+Rules must stay deterministic: use `battle.rng`, never global randomness, and keep every value that matters in a script variable so `BattleState` copies it. `unit_shared` and `net_watch` check this.
+
+### The earlier editions
+
+The host is the only authority.
 
 | Direction | What | How |
 | --- | --- | --- |

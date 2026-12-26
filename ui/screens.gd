@@ -29,6 +29,7 @@ var curtain := Curtain.new()
 var town := TownPages.new(self)
 var lan := LanPages.new(self)
 var watch := WatchPages.new(self)
+var watch_lan := WatchLanPages.new(self)
 
 func _ready() -> void:
 	layer = 10

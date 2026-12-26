@@ -12,15 +12,22 @@ var here := true
 var gone_for := 0.0
 var _in := 0.0
 var _told := ""
+var _ready := false          ## Both have loaded; the race starts for both at once.
+var _asked := 0.0
 
 func _init(b: Battle) -> void:
 	battle = b
 
 func step(ask: Callable) -> bool:
+	if not _ready:
+		var now := Time.get_ticks_msec() / 1000.0
+		if now > _asked:
+			_asked = now + 0.25
+			send.call(Wire.EVENTS, ["ready", 0, 0])
+		gone_for = 0.0 if here else gone_for + Battle.TICK
+		_ready = gone_for > PATIENCE
+		return false
 	battle.step({1: ask.call(battle, battle.fighters[1])})
-	for e: Dictionary in battle.events:
-		if e.k == "nest_dead":
-			send.call(Wire.EVENTS, ["pack", battle.tally.nests, 0])
 	_in -= Battle.TICK
 	if _in <= 0.0 or battle.over != _told:
 		_in = NEWS
@@ -34,8 +41,10 @@ func step(ask: Callable) -> bool:
 func hear(kind: int, d: Variant) -> bool:
 	if not kind in [Wire.SNAP, Wire.EVENTS] or not d is Array or d.size() != 3 or not d[0] is String or not d[1] is int:
 		return false
-	if d[0] == "pack":
-		battle.director.sent = mini(battle.director.sent + 1, 3)
+	if d[0] == "ready":
+		if not _ready:
+			_ready = true
+			send.call(Wire.EVENTS, ["ready", 0, 0])
 		return true
 	if d[0] != "news" or not d[2] is Dictionary:
 		return false
@@ -45,6 +54,8 @@ func hear(kind: int, d: Variant) -> bool:
 	if not d[2].get("over") is String:
 		return false
 	if rival.over == "":
+		# Counted from the news itself, so a pack is owed even if they broke the nest while out of reach.
+		battle.director.sent = mini(battle.director.sent + maxi(0, clampi(d[1], 0, 9) - int(rival.nests)), 3)
 		rival = {nests = clampi(d[1], 0, 9), lamp = clampf(d[2].lamp, 0.0, 100.0), hp = d[2].hp, boss = d[2].boss, over = d[2].over, t = d[2].t}
 	return true
 
@@ -62,8 +73,17 @@ func guest_back() -> Dictionary:
 	here = true
 	return {}
 
+func lost() -> void:
+	here = false
+
+func back(_brief: Dictionary) -> void:
+	here = true
+
 func trouble() -> String:
-	return "" if here else "LAN_WAITING"
+	return "" if _ready else "LAN_WAITING"
+
+func away() -> bool:
+	return not here
 
 func close() -> void:
 	battle = null

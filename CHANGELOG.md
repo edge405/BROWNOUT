@@ -2,6 +2,25 @@
 
 Versions are numbered major.minor.patch. A version ending in `-beta` is for trying out and may still change.
 
+## 4.0.0-beta.2
+
+### New
+
+- **Keep watch together.** Two players on a local network share one lamp and fight side by side. Packs are bigger, and every fall dims the light you share.
+- **Race to morning.** Two players, a village each, the same night. Every nest you break sends a pack to the other. The first to win the last fight wins; whoever loses the lamp loses.
+- A player whose connection drops can come back to the same night.
+
+### Fixed
+
+- A slow computer could be thrown out of a shared night while it was still loading. This also affected the two-player modes of the earlier editions.
+- The other player now wears a whole raincoat; before, there was a gap at the waist.
+- Connection messages in Hiligaynon.
+
+### Known limits
+
+- Shared nights have been tested with two copies of the game on one computer, not yet with two computers.
+- Both players need the same version. This one cannot join 4.0.0-beta.1.
+
 ## 4.0.0-beta.1
 
 The first beta of a new game: BROWNOUT is now a first-person survival action night. Everything from before is still here, under **Earlier editions**.

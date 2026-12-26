@@ -34,6 +34,7 @@ var _stuff := {}
 var _keys := {}
 var _veil := ColorRect.new()
 var _lamp_text := Label.new()
+var _other := Label.new()
 var _hurt := 0.0
 var _heal := 0.0
 var _dark := 0.0
@@ -63,6 +64,9 @@ func _ready() -> void:
 	_pin(_boss, 0.5, 0.0, -330, 116, 660, 30)
 	_lamp_text = _text(21, Look.AMBER, "strong")
 	_pin(_lamp_text, 0.0, 0.0, 74, 24, 260, 26)
+	_other = _text(20, Look.PAPER)
+	_pin(_other, 0.0, 0.0, 40, 72, 310, 52)
+	_other.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_big = _text(46, Look.PAPER, "title", HORIZONTAL_ALIGNMENT_CENTER)
 	_big_sub = _text(23, Look.PAPER, "body", HORIZONTAL_ALIGNMENT_CENTER)
 	_pin(_big, 0.5, 0.0, -520, 118, 1040, 56)
@@ -247,6 +251,7 @@ func update(f: Fighter, b: Battle, delta: float) -> void:
 	_goal_sub.text = night.goal[1]
 	_lamp_text.text = "%s  %d" % [Lang.say("HUD_LAMP"), ceili(b.lamp)]
 	Look.tone(_lamp_text, Look.RED if b.lamp < 30.0 else Look.AMBER)
+	_other.text = _say_other(b)
 	_boss.visible = b.boss != null and b.over == ""
 	var low := 40.0 if _boss.visible else 0.0
 	_big.offset_top = 118 + low
@@ -285,6 +290,17 @@ func update(f: Fighter, b: Battle, delta: float) -> void:
 		t.modulate.a = clampf(left * 2.0, 0.0, 1.0)
 		if left <= 0.0:
 			t.queue_free()
+
+## How the other player is doing: their health beside you, or their whole village in a race.
+func _say_other(b: Battle) -> String:
+	if night.link is WatchRace:
+		var r: Dictionary = (night.link as WatchRace).rival
+		return Lang.say("RIVAL_BOSS" if r.boss >= 0.0 else "RIVAL_LINE", {who = night.partner, n = r.nests, lamp = ceili(r.lamp), boss = ceili(maxf(r.boss, 0.0) * 100.0)})
+	for f: Fighter in b.fighters.values():
+		if f != night.me:
+			Look.tone(_other, Look.GREEN if f.hp > 35.0 else Look.RED)
+			return "%s   %d" % [night.partner, ceili(f.hp)]
+	return ""
 
 func _say_prompt(f: Fighter, b: Battle) -> void:
 	var o := b.offer(f) if night.eye.active and night.eye.building == "" and f.act != "search" else {}

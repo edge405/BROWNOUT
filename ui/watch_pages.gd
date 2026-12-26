@@ -31,6 +31,7 @@ func play(book: WatchBook) -> void:
 	ui.gap(v, 8)
 	var start := ui.button(v, Lang.say("WATCH_START"), "watch_start", 0)
 	ui.button(v, Lang.say("WATCH_ENDLESS"), "watch_endless")
+	ui.button(v, Lang.say("WATCH_LAN"), "lan", "watch")
 	ui.button(v, Lang.say("HOW_TITLE"), "watch_how", "watch")
 	ui.button(v, Lang.say("BACK"), "title")
 	start.grab_focus.call_deferred()
@@ -116,6 +117,8 @@ func pause(live: bool) -> void:
 
 func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: bool) -> void:
 	var endless: bool = r.get("endless", false)
+	var race: Dictionary = r.get("race", {})
+	var good: bool = race.won if not race.is_empty() else r.won
 	var v := ui.page(0.74, 820)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 34)
@@ -123,8 +126,10 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 	var a := VBoxContainer.new()
 	a.custom_minimum_size.x = 330
 	h.add_child(a)
-	a.add_child(Look.label(Lang.say("WON" if r.won else "LOST"), 50, Look.PAPER if r.won else Look.RED, "title"))
+	a.add_child(Look.label(Lang.say(("WON" if good else "LOST") if race.is_empty() else ("RACE_WON" if good else "RACE_LOST")), 50, Look.PAPER if good else Look.RED, "title"))
 	a.add_child(Look.label("%s   ·   %s" % [Lang.say("MODE_ENDLESS") if endless else Lang.say("NIGHT_%d" % (r.night + 1)), Lang.say("LEVEL_" + String(r.level).to_upper())], 21, Look.DIM))
+	if not race.is_empty():
+		a.add_child(ui.para(Look.label(Lang.say("RIVAL_LINE", {who = race.who, n = race.nests, lamp = race.lamp}), 23), 330))
 	if r.won:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 22)
@@ -134,8 +139,9 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 		s.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.add_child(s)
 		s.add_child(Look.label(str(r.score), 46, Look.PAPER, "title"))
-		s.add_child(Look.label(Lang.say("BEST_NEW") if filed.best else Lang.say("BEST_WAS", {score = filed.before}), 21, Look.GREEN if filed.best else Look.DIM, "strong"))
-	else:
+		if not r.get("shared", false):
+			s.add_child(Look.label(Lang.say("BEST_NEW") if filed.best else Lang.say("BEST_WAS", {score = filed.before}), 21, Look.GREEN if filed.best else Look.DIM, "strong"))
+	elif not good:
 		a.add_child(Look.label(Lang.say("LOST_HOW", {time = clock(r.t), n = r.nests}), 21, Look.DIM))
 		if endless:
 			a.add_child(Look.label(Lang.say("BEST_NEW") if filed.best else Lang.say("BEST_WAS", {score = filed.before}), 25, Look.GREEN if filed.best else Look.DIM, "strong"))
@@ -145,7 +151,7 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 		a.add_child(Look.label(Lang.say("LESSON_TITLE"), 23, Look.AMBER, "strong"))
 		a.add_child(ui.para(Look.label(Lang.say(r.lesson), 23), 330))
 	if not ranked:
-		a.add_child(ui.para(Look.label(Lang.say("UNRANKED"), 19, Look.DIM), 330))
+		a.add_child(ui.para(Look.label(Lang.say("LAN_NO_RECORD" if r.get("shared", false) else "UNRANKED"), 19, Look.DIM), 330))
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 26)
@@ -162,6 +168,13 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 	g.add_child(Look.label(Lang.say("LINE_TOTAL"), 26, Look.AMBER, "strong"))
 	_right(g, str(r.score), Look.AMBER, 26)
 	ui.gap(v, 6)
+	if r.get("shared", false):
+		if r.host:
+			ui.button(v, Lang.say("AGAIN"), "lan_again")
+		else:
+			v.add_child(Look.label(Lang.say("LAN_HOST_NEXT"), 22, Look.DIM))
+		ui.button(v, Lang.say("LAN_LEAVE"), "title")
+		return ui.focus_first()
 	var again := ui.button(v, Lang.say("AGAIN"), "watch_again")
 	if endless:
 		ui.button(v, Lang.say("BOARDS_TITLE"), "watch_boards")

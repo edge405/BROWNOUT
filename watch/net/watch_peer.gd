@@ -20,6 +20,7 @@ var _theirs := {}
 var _next := 0               ## The first tick not yet asked for.
 var _had := 0                ## The first tick of ours the other side does not have yet.
 var _marks := {}
+var _said := {}              ## Marks of a guest who is a moment ahead of us.
 var _gone: Fighter
 var _last := 0
 
@@ -38,6 +39,7 @@ func _open(at: int) -> void:
 	_next = at + LEAD
 	_had = at
 	_marks.clear()
+	_said.clear()
 
 static func pack(c: Intent) -> Array:
 	return [c.bits, c.yaw, c.pitch, c.move.x, c.move.y, c.weapon, c.orders]
@@ -77,7 +79,8 @@ func step(ask: Callable) -> bool:
 		_marks[tick] = BattleState.mark(battle)
 		if mine != 1:
 			send.call(Wire.EVENTS, ["mark", tick, _marks[tick]])
-	for old: Dictionary in [_made, _theirs, _marks]:
+		_compare(tick)
+	for old: Dictionary in [_made, _theirs, _marks, _said]:
 		old.erase(tick - KEEP)
 	return true
 
@@ -122,15 +125,22 @@ func hear(kind: int, d: Variant) -> bool:
 	if kind != Wire.EVENTS or not d is Array or d.size() != 3 or not d[0] is String or not d[1] is int:
 		return false
 	if d[0] == "mark" and mine == 1 and d[2] is int:
-		if _marks.has(d[1]) and _marks[d[1]] != d[2]:
-			_marks.clear()
-			resyncs += 1
-			send.call(Wire.EVENTS, ["state", tick, BattleState.capture(battle)])
+		if absi(d[1] - tick) < KEEP:
+			_said[d[1]] = d[2]
+			_compare(d[1])
 		return true
 	if d[0] == "state" and mine != 1 and d[2] is PackedByteArray:
 		_agree(d[1], d[2])
 		return true
 	return false
+
+func _compare(at: int) -> void:
+	if not _said.has(at) or not _marks.has(at) or _said[at] == _marks[at]:
+		return
+	_marks.clear()
+	_said.clear()
+	resyncs += 1
+	send.call(Wire.EVENTS, ["state", tick, BattleState.capture(battle)])
 
 ## The host's battle as it stood at that tick, then everything asked for since.
 func _agree(at: int, bytes: PackedByteArray) -> void:
@@ -148,6 +158,9 @@ func trouble() -> String:
 	return "LAN_WAITING" if stalled > 0.7 else ""
 
 # --- somebody leaves, somebody returns
+
+func away() -> bool:
+	return alone
 
 func guest_gone() -> void:
 	if alone or battle.over != "":

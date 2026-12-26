@@ -11,7 +11,10 @@ var _down := 0.0
 
 func dress(look: int, title: String) -> void:
 	add_child(_v)
-	_v.setup("boyet" if look % 2 else "joy", true)
+	# Berto's raincoat, on somebody half his age.
+	_v.setup("berto", true)
+	_v.figure.tell("age", 0.12)
+	_v.figure.looks.hair.set_shader_parameter("grey", 0.0)
 	_v.position = Vector3.ZERO
 	_v.recolor(Color(COATS[look % COATS.size()]))
 	_beam.light_color = Color("fff0d4")

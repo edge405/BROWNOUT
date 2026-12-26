@@ -8,9 +8,9 @@
 
 ![Holding off the hounds at a nest](docs/screenshots/fight.webp)
 
-## [⬇ Download for Windows](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.1/BROWNOUT-4.0.0-beta.1-windows.zip)
+## [⬇ Download for Windows](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.2/BROWNOUT-4.0.0-beta.2-windows.zip)
 
-4.0.0-beta.1 · 126 MB · nothing to install · [other files and release notes](https://github.com/edge405/BROWNOUT/releases)
+4.0.0-beta.2 · 126 MB · nothing to install · [other files and release notes](https://github.com/edge405/BROWNOUT/releases)
 
 </div>
 
@@ -20,7 +20,7 @@ Search the houses before dark. Board the door, sharpen the bolo, and learn what 
 
 ## Play
 
-1. **[Download the ZIP](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.1/BROWNOUT-4.0.0-beta.1-windows.zip)** and unpack the whole folder.
+1. **[Download the ZIP](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.2/BROWNOUT-4.0.0-beta.2-windows.zip)** and unpack the whole folder.
 2. Start **`BROWNOUT.exe`**.
 3. If Windows shows "Windows protected your PC", choose **More info → Run anyway**. The game is not signed with a paid certificate.
 
@@ -58,7 +58,7 @@ The horror shifts that came before are still here, complete, under **Earlier edi
 | **Six nights in the village** | A campaign of deliveries, repairs, secrets and many endings |
 | **Five nights at the window** | The original story |
 | **Challenges** | Daily, weekly, endless and custom nights |
-| **Two players on a local network** | Keep the store together, or let one of you be the thing outside |
+| **Two shopkeepers, or one and an aswang** | For two players on a local network |
 
 ## Controls
 
@@ -97,7 +97,16 @@ Tested on a laptop with Intel Iris Xe graphics (Core i5-1135G7, 16 GB) at 1280×
 
 ## Two players
 
-The two-player modes are in **Earlier editions** and work between two computers on the same network. One hosts, and the other picks the game from the list. Nothing is sent over the internet. [Setting it up](docs/PLAYING.md#two-players)
+For two computers on the same network. Choose **Play → Two players on a local network**; one hosts, the other picks the game from the list.
+
+| | |
+| --- | --- |
+| **Keep watch together** | One lamp, two watchmen, bigger packs |
+| **Race to morning** | A village each. Every nest you break sends a pack to the other |
+
+Nothing is sent over the internet. [Setting it up](docs/PLAYING.md#two-players)
+
+These modes are new. They have been tested with two copies of the game on one computer, not yet with two computers.
 
 ## If something is wrong
 
@@ -116,6 +125,6 @@ Anything else: [open an issue](https://github.com/edge405/BROWNOUT/issues). Plea
 **Players:** [How to play](docs/PLAYING.md) · [What changed](CHANGELOG.md) · [All releases](https://github.com/edge405/BROWNOUT/releases)<br>
 **Developers:** [Run from source](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Art and audio](docs/ART.md) · [Credits and licences](ASSETS.md)
 
-This is a beta. The first night and the endless night are finished; more nights and shared nights are planned.
+This is a beta. One night, the endless night and shared nights are in; more nights are planned.
 
 <div align="center"><br><em>Tabi-tabi po.</em></div>

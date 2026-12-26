@@ -10,6 +10,7 @@ var battle: Battle
 var me: Fighter
 var my_id := 1
 var link: WatchLink                  ## Where the truth comes from when it is shared. Null when alone.
+var partner := ""                    ## What the other player is called.
 var ending := false
 var goal := ["", ""]
 var calm_start := false
@@ -58,6 +59,7 @@ func _ready() -> void:
 	add_child(hud)
 	coach.night = self
 	props.setup(battle)
+	cast.partner = partner
 	cast.setup(battle, eye.camera, fx)
 	var kinds: Array = battle.config.pool.duplicate()
 	kinds.append_array([battle.config.boss, "kalahati", "kapre"])
@@ -80,22 +82,26 @@ func _process(delta: float) -> void:
 	if _stop > 0.0 and not link:
 		_stop -= delta
 	else:
-		_late += delta
+		_late += delta * (link.pace() if link else 1.0)
 	while _late >= Battle.TICK:
-		_late -= Battle.TICK
 		_was.clear()
 		for f: Fighter in battle.fighters.values():
 			_was[f.id] = Vector3(f.pos.x, f.y, f.pos.y)
 		if link:
-			link.step(eye.sample)
+			if not link.step(eye.sample):
+				_late = Battle.TICK          # the other side is not there yet: the next frame asks again
+				break
 		else:
 			battle.step({my_id: eye.sample(battle, me)})
+		_late -= Battle.TICK
 		cast.tick()
 		for e in battle.take_events():
 			_on_event(e)
 		if _stop > 0.0 and not link:
 			_late = 0.0
 			break
+	if battle.over != "" and not ending:
+		_finish(battle.over)          # the end itself was skipped while the two games agreed again
 	_view(delta)
 	if ending:
 		_end_in -= delta
@@ -172,6 +178,13 @@ func _music(delta: float) -> void:
 func _goal() -> Array:
 	if battle.over != "":
 		return ["", ""]
+	if link and link.trouble() != "":
+		return [Lang.say(link.trouble()), ""]
+	if link and link.away():
+		return [_task()[0], Lang.say("LAN_ALONE", {who = partner})]
+	return _task()
+
+func _task() -> Array:
 	if battle.phase == "dusk":
 		return [Lang.say("GOAL_DUSK"), Lang.say("GOAL_DUSK_SUB", {s = maxi(0, ceili(battle.config.dusk - battle.t))})]
 	if battle.boss:
@@ -284,6 +297,8 @@ func _on_event(e: Dictionary) -> void:
 			if mine:
 				eye.face(0.0)
 				hud.healed()
+			else:
+				hud.toast(Lang.say("TOAST_MATE_UP", {who = partner}), Look.GREEN)
 		"winded":
 			if mine:
 				Sfx.play("pant", -10.0)
@@ -493,6 +508,11 @@ func _on_event(e: Dictionary) -> void:
 			Sfx.at("coins", spot, 2.0)
 			hud.say(People.get_person(d.who).name, Lang.say("GUEST_THANKS"), 2.6)
 		"guest_gone": if d.scared: hud.toast(Lang.say("TOAST_GUEST_RUNS"), Look.DIM)
+		"rival_pack":
+			Sfx.at("howl", spot, 6.0, 0.9)
+			_raids.append([at, 9.0])
+			hud.headline(Lang.say("RIVAL_PACK", {who = partner}), Lang.say("RIVAL_PACK_SUB"), 3.2, Look.RED)
+		"arrive": if d.who != my_id: hud.toast(Lang.say("LAN_RETURNED", {who = partner}), Look.GREEN)
 		"end": _finish(d.how)
 	coach.saw(e, mine)
 
@@ -551,7 +571,19 @@ func _finish(how: String) -> void:
 		return
 	ending = true
 	eye.building = ""
-	if how == "won":
+	if how == "won" and link is WatchRace and not (link as WatchRace).won():
+		how = "behind"
+	if how == "behind":
+		_end_in = 4.6
+		eye.active = false
+		hud.headline(Lang.say("RACE_LOST"), Lang.say("RACE_LOST_SUB"), 5.0, Look.RED)
+		Sfx.play("lose", 0.0)
+	elif how == "ahead":
+		_end_in = 5.0
+		scape.dawn()
+		hud.headline(Lang.say("RACE_WON"), Lang.say("RACE_WON_SUB"), 5.0, Look.AMBER)
+		Sfx.play("win", 0.0)
+	elif how == "won":
 		_end_in = 6.5
 		scape.dawn()
 		hud.headline(Lang.say("WON"), Lang.say("WON_SUB"), 6.0, Look.AMBER)

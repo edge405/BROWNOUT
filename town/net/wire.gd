@@ -3,7 +3,7 @@ extends RefCounted
 ## Two machines talking on a local network: ENet with small typed messages. Nothing received is trusted.
 ## Only plain data is ever decoded, never objects or code.
 
-const PROTO := 2             ## Raised whenever two versions could disagree about a night. 2: version 3.0.
+const PROTO := 3             ## Raised whenever two versions could disagree about a night. 3: version 4.0.
 const PORT := 47985
 const BEACON := 47986
 const MAX_PACKET := 200000
@@ -26,6 +26,14 @@ func dial(address: String, port: int) -> ENetPacketPeer:
 	if (conn.create_host_bound("127.0.0.1", 0, 1, 2) if address == "127.0.0.1" else conn.create_host(1, 2)) != OK:
 		return null
 	return conn.connect_to_host(address, port, 2)
+
+## Loading a night can silence a machine for many seconds, and that is not leaving. During play, silence is.
+static func patient(peer: ENetPacketPeer, yes: bool) -> void:
+	if peer and peer.get_state() == ENetPacketPeer.STATE_CONNECTED:
+		if yes:
+			peer.set_timeout(64, 20000, 40000)
+		else:
+			peer.set_timeout(8, 2500, 6000)
 
 func send(to: ENetPacketPeer, kind: int, data: Variant) -> void:
 	if not to or to.get_state() != ENetPacketPeer.STATE_CONNECTED:
@@ -72,7 +80,7 @@ func poll() -> Array:
 		var e := conn.service(0)
 		match e[0]:
 			ENetConnection.EVENT_CONNECT:
-				(e[1] as ENetPacketPeer).set_timeout(8, 2500, 6000)
+				patient(e[1], true)
 				out.append(["in", e[1], 0, null])
 			ENetConnection.EVENT_DISCONNECT:
 				out.append(["out", e[1], 0, null])

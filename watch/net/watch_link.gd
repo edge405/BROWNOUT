@@ -20,8 +20,16 @@ func hear(_kind: int, _data: Variant) -> bool:
 func trouble() -> String:
 	return ""
 
+## The guest's own side has lost the host and is calling again.
+func lost() -> void:
+	pass
+
 func guest_gone() -> void:
 	pass
+
+## The other player dropped out and may return; the night goes on meanwhile.
+func away() -> bool:
+	return false
 
 func guest_back() -> Dictionary:
 	return {}

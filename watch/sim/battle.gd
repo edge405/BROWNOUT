@@ -308,6 +308,7 @@ func arrive(f: Fighter) -> void:
 	if f.down <= 0.0:
 		f.pos = HOME
 		f.vel = Vector2.ZERO
+	tell("arrive", f.pos, {who = f.id})
 
 ## A race ends for the one still playing: "ahead" or "behind".
 func concede(how: String) -> void:

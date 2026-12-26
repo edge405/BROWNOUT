@@ -51,6 +51,28 @@ The score counts nests, the last fight, the light left, time and clean fighting.
 
 The endless night. When you break a nest, another takes root somewhere else after half a minute, and searched piles fill up again. The lamp burns faster with every minute and every nest, so in the end it always goes out. Your score is what you broke before that, and waiting earns nothing. Your ten best at each level are under **Records**.
 
+## Two players
+
+Both players need the same version of the game and the same local network.
+
+1. Choose **Play → Two players on a local network**.
+2. One player hosts and picks a mode. The other picks the game from the list. If it does not appear, type the address shown on the host's screen.
+3. The host chooses the level and starts.
+
+**Keep watch together.** One village and one lamp. Packs are bigger, each of you chooses your own charms, and every fall dims the light you share. The night does not stop for pages: choose a charm where it is safe.
+
+**Race to morning.** The same night, a village each. Each nest you break sends a pack to the other player. The first to win the last fight wins. Whoever loses the lamp, or leaves, loses. A line under your lamp shows how the other one is doing.
+
+A shared night cannot be paused, and is not a record. If a connection drops, the guest rejoins by itself for about twenty seconds.
+
+Windows may ask whether to allow the game on private networks; it has to be allowed. If the game is still not found, check that UDP ports 47985 and 47986 are not blocked. Nothing is sent outside your network.
+
+# How to play
+
+This guide avoids spoilers. [The night watch](#the-night-watch) is the game that starts when you press Play. [The earlier editions](#the-earlier-editions) come after it.
+
+![The title screen](screenshots/01-title.jpg)
+
 ## Settings
 
 **Esc** pauses and opens Settings. Most keys and mouse buttons can be changed on the Controls tab. You can also set the language, text size, brightness, field of view and graphics level, turn camera shake and head bob off, and show important sounds on the screen.
@@ -76,15 +98,9 @@ Hold **Tab** at any time for the map and the rules you know so far. Nothing in t
 | **X** | Say *tabi-tabi po* |
 | **Tab** (hold) | Map and rules |
 
-### Two players
+### Shared nights of the earlier editions
 
-Both players need the same version of the game and the same local network.
-
-1. Choose **Earlier editions → Two players on a local network**.
-2. One player hosts, and picks two shopkeepers (together) or shopkeeper and aswang (against each other).
-3. The other picks the game from the list. If it does not appear, type the address shown on the host's screen.
-
-Windows may ask whether to allow the game on private networks; it has to be allowed. If it is still not found, check that UDP ports 47985 and 47986 are not blocked. Nothing is sent outside your network. If a connection drops, the guest rejoins automatically for a short while.
+Choose **Earlier editions → Two players on a local network**. The host picks two shopkeepers (together), or shopkeeper and aswang (against each other). Everything else works as described under [Two players](#two-players).
 
 ### Scores and records
 

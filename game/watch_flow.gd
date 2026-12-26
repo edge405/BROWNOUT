@@ -11,6 +11,8 @@ var _night := 0
 var _seed := 0
 var _from_boss := false
 var _told := 0
+var lan: LanFlow               ## Set while the night on screen is shared.
+var _owed := 0.0               ## Seconds a charm has been waiting without its page, which a skipped moment can cause.
 var _saved := {}               ## How things stood when she came, for trying her again.
 
 func _ready() -> void:
@@ -22,6 +24,7 @@ func load_book() -> void:
 
 func drop() -> void:
 	choosing = ""
+	lan = null
 	if night:
 		night.free()
 		night = null
@@ -71,6 +74,11 @@ func _hint() -> String:
 	_told = _told % 5 + 1
 	return Lang.say("HOW_%d" % _told) + "\n" + Lang.say("HOWSUB_%d" % _told)
 
+## A night that belongs to two players. The network flow is told how it ends.
+func share(n: WatchNight, flow: LanFlow) -> void:
+	lan = flow
+	open(n)
+
 func open(n: WatchNight) -> void:
 	get_parent().clear_stage()
 	ui.clear()
@@ -114,7 +122,10 @@ func close() -> void:
 		night.eye.active = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
+	_owed = _owed + d if night and night.link and choosing == "" and not night.me.offer.is_empty() and not ui.open() else 0.0
+	if _owed > 0.8 and not night.eye.auto.is_valid():
+		_page("charms")
 	if night and _night != ENDLESS and night.battle.phase == "boss" and _saved.is_empty() and not night.link and night.battle.over == "":
 		_saved = night.battle.remember()
 
@@ -133,6 +144,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_finished(r: Dictionary) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if lan:
+		var flow := lan
+		if night.link is WatchRace:
+			var race: WatchRace = night.link
+			r.race = {won = race.won(), who = flow.partner(), nests = race.rival.nests, lamp = ceili(race.rival.lamp)}
+		drop()
+		Sfx.hush()
+		get_parent().show_stage()
+		return flow.watch_over(r)
 	var endless: bool = r.get("endless", false)
 	var filed := {best = false, before = int(book.top(r.night, r.level).get("score", 0))}
 	if endless:
