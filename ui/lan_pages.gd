@@ -16,15 +16,15 @@ func menu(found: Dictionary, note := "") -> void:
 	var v := ui.page(0.66, 760, true)
 	v.add_child(Look.label("DALAWANG MANLALARO", 60, Look.PAPER, "title"))
 	v.add_child(ui.para(Look.label("Two computers on the same network. Nothing leaves it. Windows may ask to allow the game on private networks.", 21, Look.DIM), 740))
-	ui.button(v, "Magbukas: Dalawang Tindero\nHost co-op. Keep one store together", "lan_host", ["coop", false])
-	ui.button(v, "Magbukas: Tindero at Aswang\nHost a duel. You keep the store first", "lan_host", ["versus", false])
+	ui.button(v, "Host: two shopkeepers\nKeep one store together", "lan_host", ["coop", false])
+	ui.button(v, "Host: shopkeeper and aswang\nYou keep the store first", "lan_host", ["versus", false])
 	ui.gap(v, 4)
-	v.add_child(Look.label("Sumali   ·   Join", 25, Look.AMBER, "strong"))
+	v.add_child(Look.label("Join", 25, Look.AMBER, "strong"))
 	if found.is_empty():
 		v.add_child(Look.label("Listening for open games on this network...", 20, Look.DIM))
 	for ip: String in found:
 		var f: Dictionary = found[ip]
-		ui.button(v, "%s   ·   %s   ·   %s%s" % [f.name, String(MODES.get(f.mode, ["?"])[0]).capitalize(), ip, "" if f.proto == Wire.PROTO else "   (other version)"], "lan_join", [ip, f.port], f.proto == Wire.PROTO)
+		ui.button(v, "%s   ·   %s   ·   %s%s" % [f.name, Lang.t(MODES.get(f.mode, ["?"])[0]).capitalize(), ip, "" if f.proto == Wire.PROTO else Lang.t("   (other version)")], "lan_join", [ip, f.port], f.proto == Wire.PROTO)
 	var row := HBoxContainer.new()
 	v.add_child(row)
 	var box := LineEdit.new()
@@ -43,7 +43,7 @@ func menu(found: Dictionary, note := "") -> void:
 
 func dialing(where: String) -> void:
 	var v := ui.page(0.70, 520)
-	v.add_child(Look.label("Kumokonekta sa %s..." % where, 28, Look.PAPER, "strong"))
+	v.add_child(Look.label(Lang.t("Connecting to %s...") % where, 28, Look.PAPER, "strong"))
 	ui.button(v, "Cancel", "lan")
 	ui.focus_first()
 
@@ -54,20 +54,20 @@ func lobby(mode: String, seat: bool, me: String, other: String, hunts: bool, add
 	v.add_child(ui.para(Look.label(MODES[mode][1], 22, Look.DIM), 740))
 	ui.gap(v, 6)
 	var roles := ["Tindero", "Tindero"] if mode == "coop" else (["Aswang", "Tindero"] if hunts else ["Tindero", "Aswang"])
-	v.add_child(Look.label("%s   ·   %s   (you)" % [me, roles[0]], 30, Look.AMBER, "strong"))
-	v.add_child(Look.label("%s   ·   %s" % [other, roles[1]] if other != "" else "Hinihintay ang kasama...", 30, Look.PAPER if other != "" else Look.DIM, "strong"))
+	v.add_child(Look.label("%s   ·   %s   %s" % [me, Lang.t(roles[0]), Lang.t("(you)")], 30, Look.AMBER, "strong"))
+	v.add_child(Look.label("%s   ·   %s" % [other, Lang.t(roles[1])] if other != "" else "Waiting for your partner...", 30, Look.PAPER if other != "" else Look.DIM, "strong"))
 	if seat and other == "":
-		v.add_child(ui.para(Look.label("Waiting for someone to join. They will see this game in their list, or can type:   " + "   or   ".join(PackedStringArray(addresses)), 21, Look.DIM), 740))
+		v.add_child(ui.para(Look.label(Lang.t("Waiting for someone to join. They will see this game in their list, or can type:   %s") % ("   %s   " % Lang.t("or")).join(PackedStringArray(addresses)), 21, Look.DIM), 740))
 	if mode == "coop" and night > 0:
-		v.add_child(Look.label("Night %d of %d" % [night + 1, LanFlow.COOP_NIGHTS], 24, Look.DIM))
+		v.add_child(Look.label(Lang.t("Night %d of %d") % [night + 1, LanFlow.COOP_NIGHTS], 24, Look.DIM))
 	ui.gap(v, 6)
 	if seat:
-		ui.button(v, "Simulan   ·   Start the night", "lan_start", null, other != "")
+		ui.button(v, "Start the night", "lan_start", null, other != "")
 		if mode == "versus":
-			ui.button(v, "Palitan ang papel   ·   Swap roles", "lan_swap")
+			ui.button(v, "Swap roles", "lan_swap")
 	else:
 		v.add_child(Look.label("The host starts the night.", 22, Look.DIM))
-	ui.button(v, "Umalis   ·   Leave", "title")
+	ui.button(v, "Leave", "title")
 	ui.focus_first()
 
 static func keeper_won(r: Dictionary) -> bool:
@@ -106,18 +106,18 @@ func result(r: Dictionary, mode: String, hunts: bool, seat: bool, more: bool) ->
 		why = "You both made it to dawn." if won else String(TownStory.ENDINGS[TownStory.ending_id(ending)][1])
 	b.add_child(ui.para(Look.label(why, 24), 530))
 	ui.gap(b, 6)
-	for line: String in ["Score  %d" % int(r.get("score", 0)), "Sales P%d of P%d" % [int(r.get("earned", 0)), int(r.get("quota", 0))], "Candles left  %d" % int(r.get("candles", 0)), "%d:%02d on shift" % [int(r.get("length", 0)) / 60, int(r.get("length", 0)) % 60]]:
+	for line: String in [Lang.t("Score  %d") % int(r.get("score", 0)), Lang.t("Sales P%d of P%d") % [int(r.get("earned", 0)), int(r.get("quota", 0))], Lang.t("Candles left  %d") % int(r.get("candles", 0)), Lang.t("%d:%02d on shift") % [int(r.get("length", 0)) / 60, int(r.get("length", 0)) % 60]]:
 		b.add_child(Look.label(line, 24, Look.PAPER, "strong"))
 	b.add_child(Look.label("The map shows where everyone really was.", 19, Look.DIM))
 	ui.gap(b, 8)
 	if seat:
 		if more:
-			ui.button(b, "Susunod na gabi   ·   Next night", "lan_next")
+			ui.button(b, "Next night", "lan_next")
 		else:
-			ui.button(b, "Isa pa   ·   Again", "lan_again")
+			ui.button(b, "Again", "lan_again")
 			if mode == "versus":
-				ui.button(b, "Palitan ang papel   ·   Swap roles and play", "lan_swap_play")
+				ui.button(b, "Swap roles and play", "lan_swap_play")
 	else:
 		b.add_child(Look.label("The host chooses what comes next.", 21, Look.DIM))
-	ui.button(b, "Umalis   ·   Leave", "title")
+	ui.button(b, "Leave", "title")
 	ui.focus_first()

@@ -133,7 +133,7 @@
 	"FRIEND": "SINDIHAN NIYA ANG TABAKO",
 	"FRIEND_SUB": "Babantayan ng kapre ang daan sa tindahan.",
 	"DOWN": "BUMAGSAK KA",
-	"DOWN_SUB": "Nadali ka ng: {who}. May bumuhat sa iyo pauwi, at lampara ang nagbayad.",
+	"DOWN_SUB": "Nadali ka ng: {who}. May bumuhat sa iyo pauwi. Nabawasan ng {n} ang lampara.",
 	"WON": "UMAGA NA",
 	"WON_SUB": "Nasunog siya sa unang liwanag. Mahimbing pa ang baryo.",
 	"LOST": "NAMATAY ANG LAMPARA",
@@ -317,5 +317,6 @@
 	"ITEM_SUKA": "suka",
 	"ITEM_TOYO": "toyo",
 	"ITEM_PANCIT": "pancit",
-	"ITEM_BATERYA": "baterya"
+	"ITEM_BATERYA": "baterya",
+	"LEARNED_MASH": "Wasiwas ka nang wasiwas. Aatras sila, saka aatake."
 }

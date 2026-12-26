@@ -38,7 +38,7 @@ func _draw() -> void:
 	for t: Array in [[me.polite, Keeper.POLITE_LASTS, "TABI-TABI PO"], [me.shirt, Keeper.SHIRT_LASTS, "BALIGTAD"]]:
 		if t[0] > 0.0:
 			_bar(Vector2(38, y - 66 - row * 24), 116, t[0] / t[1], Look.GREEN, 4.0)
-			draw_string(Look.font("strong"), Vector2(38, y - 70 - row * 24), t[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.DIM)
+			draw_string(Look.font("strong"), Vector2(38, y - 70 - row * 24), Lang.t(t[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.DIM)
 			row += 1
 	if night.quiet:
 		_slots(me, y)
@@ -117,14 +117,14 @@ func _hunter(s: Dictionary, me: Dictionary, c: Vector2, now: float) -> void:
 		draw_arc(c, 26.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - me.wind / AswangPlayer.WIND_UP), 40, Look.RED, 5.0, true)
 	var y := size.y - 44.0
 	_bar(Vector2(36, y), 260, me.lakas / 100.0, Look.RED if me.lakas < 30.0 else Color("b5483c"), 9.0)
-	draw_string(Look.font("strong"), Vector2(36, y - 8), "LAKAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Look.DIM)
+	draw_string(Look.font("strong"), Vector2(36, y - 8), Lang.t("LAKAS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Look.DIM)
 	var x := size.x - 36.0 - 3 * 128.0
 	for i in 3:
 		var f: String = AswangPlayer.FORMS[i]
 		var r := Rect2(x + i * 128.0, y - 22, 122, 38)
 		draw_rect(r, Color(0.05, 0.02, 0.02, 0.75))
 		draw_rect(r, Look.RED if me.form == f else Color(Look.DIM, 0.35), false, 2.0)
-		draw_string(Look.font("strong"), r.position + Vector2(8, 25), "%d  %s  %d" % [i + 1, {"anino": "ANINO", "tao": "TAO", "aso": "ASO"}[f], int(AswangPlayer.COST.get(f, 0))], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Look.PAPER)
+		draw_string(Look.font("strong"), r.position + Vector2(8, 25), "%d  %s  %d" % [i + 1, Lang.t({"anino": "ANINO", "tao": "TAO", "aso": "ASO"}[f]), int(AswangPlayer.COST.get(f, 0))], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Look.PAPER)
 	for p: Array in me.heard:
 		_edge(Vector2(p[0], p[1]), c, Look.RED)
 	if s.phase != TownCounter.Phase.WAITING:
@@ -132,4 +132,4 @@ func _hunter(s: Dictionary, me: Dictionary, c: Vector2, now: float) -> void:
 	for k in 3:
 		var left: float = [me.pounce, me.howl, me.cut][k]
 		if left > 0.0:
-			draw_string(Look.font("strong"), Vector2(312 + k * 96, y + 9), "%s %d" % [["LUSOB", "INGAY", "SIRA"][k], ceili(left)], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(Look.DIM, 0.6 + 0.4 * sin(now * 4.0)))
+			draw_string(Look.font("strong"), Vector2(312 + k * 96, y + 9), "%s %d" % [Lang.t(["LUSOB", "INGAY", "SIRA"][k]), ceili(left)], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(Look.DIM, 0.6 + 0.4 * sin(now * 4.0)))

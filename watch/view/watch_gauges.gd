@@ -131,7 +131,7 @@ func _lamp_gauge(b: Battle) -> void:
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-3, 6), c + Vector2(sway * 0.5, -tall * 0.5), c + Vector2(3, 6)]), Color("fff3cf"))
 	_plank(Rect2(74, 52, 220, 11))
 	draw_rect(Rect2(74, 52, 220 * v, 11), lit)
-	draw_rect(Rect2(74 + 220 * Battle.RECALL_COST / Battle.LAMP, 50, 2, 15), Color(0, 0, 0, 0.55))
+	draw_rect(Rect2(74 + 220 * b.recall_cost(hud.night.me) / Battle.LAMP, 50, 2, 15), Color(0, 0, 0, 0.55))
 
 const SPAN := 1.25                ## Radians of the compass on either side of ahead.
 
@@ -151,7 +151,7 @@ func _compass(f: Fighter, b: Battle) -> void:
 		var dim := 1.0 if absf(a) < SPAN else 0.55
 		_symbol(m.kind, at, Color(m.color, dim), m.get("now", false))
 		if m.get("now", false) or absf(x) < 26.0:
-			draw_string(Look.font("strong"), at + Vector2(-24, 29), "%d m" % int(d.length()), HORIZONTAL_ALIGNMENT_CENTER, 48, 15, Color(Look.PAPER, 0.85 * dim))
+			draw_string(Look.font("strong"), at + Vector2(15 if x < 200.0 else -61, 5), "%d m" % int(d.length()), HORIZONTAL_ALIGNMENT_LEFT if x < 200.0 else HORIZONTAL_ALIGNMENT_RIGHT, 46, 15, Color(Look.PAPER, 0.85 * dim))
 
 func _symbol(kind: String, at: Vector2, color: Color, now: bool) -> void:
 	if now:

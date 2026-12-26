@@ -14,7 +14,7 @@ const ACHIEVEMENTS := {
 	"walang_hinga": ["Walang Hinga", "Hide while it hunts, and live."],
 	"madilim": ["Sanay sa Dilim", "Finish a night from the second onward without the generator."],
 	"walang_iniwan": ["Walang Iniwan", "Finish the story without turning a neighbour away."],
-	"lampas": ["Lampas Hatinggabi", "Survive five waves of Walang Umaga."],
+	"lampas": ["Lampas Hatinggabi", "Survive five waves of No dawn."],
 	"hamon": ["Hamon ng Araw", "Finish a daily challenge."],
 	"baryo_1": ["Unang Gabi sa Baryo", "Live through a night in the barangay."],
 	"baryo_6": ["Anim na Gabi", "Keep the store open for all six barangay nights."],

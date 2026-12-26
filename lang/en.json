@@ -133,7 +133,7 @@
 	"FRIEND": "HE LIGHTS THE TOBACCO",
 	"FRIEND_SUB": "The kapre will guard the road to the store.",
 	"DOWN": "YOU FELL",
-	"DOWN_SUB": "{who} got you. Someone carries you back, and the lamp pays for it.",
+	"DOWN_SUB": "{who} got you. Someone carries you back. The lamp pays {n} for it.",
 	"WON": "MORNING",
 	"WON_SUB": "She burns in the first light. The village sleeps on.",
 	"LOST": "THE LAMP WENT OUT",
@@ -317,5 +317,6 @@
 	"ITEM_SUKA": "vinegar",
 	"ITEM_TOYO": "soy sauce",
 	"ITEM_PANCIT": "pancit",
-	"ITEM_BATERYA": "batteries"
+	"ITEM_BATERYA": "batteries",
+	"LEARNED_MASH": "You swing without looking. They will hop back, then strike."
 }

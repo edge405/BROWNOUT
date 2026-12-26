@@ -26,6 +26,7 @@ func step(dt: float) -> void:
 	if battle.habit("guard") > 0.5 and battle.memory.guard > 9.0: battle.learn("guard")
 	if battle.habit("dodge") > 0.5 and battle.memory.dodge > 11.0: battle.learn("dodge")
 	if battle.habit("ranged") > 0.45 and battle.memory.ranged > 12.0: battle.learn("ranged")
+	if battle.habit("mash") >= 1.0: battle.learn("mash")
 	if _boss_in > 0.0:
 		_boss_in -= dt
 		if _boss_in <= 0.0:

@@ -30,6 +30,7 @@ func _box(r: Rect2, c: Color, fill := true) -> void:
 	draw_rect(q, INK, false, 1.5)
 
 func _word(p: Vector2, text: String, px := 15, c := INK) -> void:
+	text = Lang.t(text)
 	var f := Look.font("hand")
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var at := _spot(p) - Vector2(w * 0.5, -px * 0.3)

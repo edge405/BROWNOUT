@@ -96,7 +96,7 @@ func chosen(action: String, data: Variant) -> void:
 			ui.town.boards(data if data else "")
 		"town_export":
 			var where := Profile.town.export_record(Profile.town.boards[data[0]][data[1]])
-			ui.town.boards(data[0], "Saved to %s" % where if where != "" else "Could not write the file.")
+			ui.town.boards(data[0], Lang.t("Saved to %s") % where if where != "" else "Could not write the file.")
 		"town_folder":
 			DirAccess.make_dir_recursive_absolute(TownBook.EXCHANGE)
 			OS.shell_open(ProjectSettings.globalize_path(TownBook.EXCHANGE))
@@ -226,7 +226,7 @@ func _process(_delta: float) -> void:
 		return
 	var ended := _check.work(9.0)
 	if is_instance_valid(_label) and _check_for != "file":
-		_label.text = "%s   %d%%" % ["Playing it again" if _check_for == "import" else "Winding the tape", int(_check.progress() * 100.0)]
+		_label.text = "%s   %d%%" % [Lang.t("Playing it again" if _check_for == "import" else "Winding the tape"), int(_check.progress() * 100.0)]
 	if not ended:
 		return
 	var c := _check
@@ -237,22 +237,22 @@ func _process(_delta: float) -> void:
 				var old := Profile.town.best(TownBook.key_of(_checking))
 				var place := Profile.town.file(_checking)
 				_verdict_good = place > 0
-				_verdict = "Verified. New best%s!" % ("" if old == 0 else ", by %d" % (int(_checking.score) - old)) if place == 1 else ("Verified. Number %d on your board." % place if place > 0 else "Verified. Best so far: %d" % old)
+				_verdict = Lang.t("Verified. New best%s!") % ("" if old == 0 else Lang.t(", by %d") % (int(_checking.score) - old)) if place == 1 else (Lang.t("Verified. Number %d on your board.") % place if place > 0 else Lang.t("Verified. Best so far: %d") % old)
 			else:
 				_verdict_good = false
-				_verdict = "Not filed: %s." % c.reason
+				_verdict = Lang.t("Not filed: %s.") % Lang.t(c.reason)
 				push_warning("A finished run did not verify: " + c.reason)
 			_report()
 		"import":
 			if c.reason == "":
 				var place := Profile.town.file(_checking)
-				_brought.append("%s, %d: %s" % [_checking.who, int(_checking.score), "number %d" % place if place > 0 else "already here, or below the top ten"])
+				_brought.append((Lang.t("%s, %d: number %d") % [_checking.who, int(_checking.score), place]) if place > 0 else (Lang.t("%s, %d: already here, or below the top ten") % [_checking.who, int(_checking.score)]))
 			else:
-				_brought.append("%s refused: %s" % [_checking.who, c.reason])
+				_brought.append(Lang.t("%s refused: %s") % [_checking.who, Lang.t(c.reason)])
 			_next_import()
 		"watch":
 			if c.reason != "" or not c.run:
-				ui.town.boards("", "That tape could not be read: %s." % c.reason)
+				ui.town.boards("", Lang.t("That tape could not be read: %s.") % Lang.t(c.reason))
 			else:
 				_opening = c.run.to_dict().duplicate(true)
 				_last = {tape = TownTape.unsqueeze(_checking.nights.back().tape)}
@@ -271,7 +271,7 @@ func _next_import() -> void:
 	while not _queue.is_empty():
 		var next: Array = _queue.pop_front()
 		if next[1] is String:
-			_brought.append("%s refused: %s" % [next[0], next[1]])
+			_brought.append(Lang.t("%s refused: %s") % [next[0], Lang.t(next[1])])
 			continue
 		_checking = next[1]
 		_check_for = "import"

@@ -149,15 +149,7 @@ func _show_hands() -> void:
 func _say_order() -> void:
 	var p := People.get_person(visit.person)
 	visitor.say(1.8)
-	night.say(visit.person, sentence(String(p.order_line) % Items.names(remaining)), sentence(Items.names(remaining, true)) + ", please.")
-
-## Capitalises the word after each full stop, since product names are stored in lower case.
-static func sentence(text: String) -> String:
-	var parts := text.split(". ")
-	for i in parts.size():
-		if parts[i] != "":
-			parts[i] = parts[i][0].to_upper() + parts[i].substr(1)
-	return ". ".join(parts)
+	night.say.callv([visit.person] + People.says(visit.person, "order_line", remaining))
 
 func _wait(delta: float) -> void:
 	var near := night.player.global_position.z < Store.ROOM_Z
@@ -199,7 +191,7 @@ func _hand_over(id: String) -> void:
 		waited += 2.0
 		night.run.add("wrong_item")
 		visitor.say(1.0)
-		night.say(visit.person, "Hindi 'yan. %s po." % sentence(Items.names(remaining)), "Not that. %s." % sentence(Items.names(remaining, true)))
+		night.say(visit.person, "Hindi 'yan. %s po." % Items.sentence(Items.names(remaining)), "Not that. %s." % Items.sentence(Items.names(remaining, true)))
 		Sfx.at("putdown", FACE, -4.0)
 		return
 	if visit.latent and not visitor.third:
@@ -228,7 +220,7 @@ func _sold() -> void:
 	night.points(night.run.add("served", {i = visit.index, who = visit.person, q = snappedf(quality(), 0.001), n = visit.order.size()}), "SALAMAT")
 	night.tally.served += 1
 	visitor.say(1.2)
-	night.say(visit.person, People.get_person(visit.person).thanks, "Thank you.")
+	night.say.callv([visit.person] + People.says(visit.person, "thanks"))
 	night.refresh_ledger()
 	if visit.finale:
 		night.lola_answer = "home"
@@ -276,7 +268,7 @@ func refuse() -> void:
 		night.tally.mistakes += 1
 		night.tally.turned_away += 1
 		night.points(night.run.add("turned_away", info), "TAO SIYA")
-		night.say(visit.person, People.get_person(visit.person).refused, "Hey! It's me!")
+		night.say.callv([visit.person] + People.says(visit.person, "refused"))
 		night.lesson("Tao siya. Hindi na siya babalik.", "That was a real neighbour. They are gone for good, but their face may return.")
 		if visit.finale:
 			night.lola_answer = "refused"

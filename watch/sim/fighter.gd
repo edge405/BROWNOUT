@@ -175,6 +175,7 @@ func _act(cmd: Intent, dt: float) -> void:
 			combo = 0
 			tally.dodges += 1
 			battle.memory.dodge += 1.0
+			battle.memory.mash = maxf(0.0, battle.memory.mash - 5.0)
 			battle.tell("dodge", pos, {who = id})
 		return
 	match act:
@@ -316,6 +317,7 @@ func _strike() -> void:
 	begin("strike", move.live)
 	tally.swings += 1
 	battle.memory.melee += 1.0
+	battle.memory.mash = minf(20.0, battle.memory.mash + (1.0 if battle.foe_near(pos, 5.0) else 0.0))
 	combo = 0 if move_id == "heavy" else combo + 1
 	battle.tell("swing", pos, {who = id, move = move_id, weapon = weapon})
 
@@ -377,7 +379,7 @@ func _move(cmd: Intent, dt: float) -> void:
 		if b.solid():
 			var d := pos - b.pos
 			var l := d.length()
-			var gap: float = b.radius + 0.24
+			var gap: float = b.radius * 1.25 + 0.36
 			if l < gap and l > 0.001 and act != "dodge":
 				pos = battle.field.slide(pos, d / l * (gap - l) * 0.5, RADIUS)
 	var rise := 0.0
@@ -421,6 +423,7 @@ func receive(from: Beast, blow: Dictionary, dir: Vector2) -> String:
 		if guard_t <= PARRY:
 			tally.parries += 1
 			battle.memory.guard += 1.5
+			battle.memory.mash = maxf(0.0, battle.memory.mash - 7.0)
 			stamina = minf(STAMINA, stamina + 22.0)
 			if has("ganti"):
 				hp = minf(HP, hp + 7.0)
@@ -429,6 +432,7 @@ func receive(from: Beast, blow: Dictionary, dir: Vector2) -> String:
 			return "parry"
 		tally.blocks += 1
 		battle.memory.guard += 1.0
+		battle.memory.mash = maxf(0.0, battle.memory.mash - 5.0)
 		var cost: float = dmg * 1.25 / float(arms().get("guard", 0.7)) * (0.6 if has("tibay") else 1.0)
 		stamina -= cost
 		wait = REGEN_WAIT + 0.15
@@ -461,5 +465,5 @@ func _wound(from: Beast, dmg: float) -> void:
 		begin("down")
 		down = battle.recall_time
 		torch = false
-		battle.tell("fall", pos, {who = id, by = from.kind})
+		battle.tell("fall", pos, {who = id, by = from.kind, cost = int(battle.recall_cost(self, tally.falls - 1))})
 		battle.fallen(self)

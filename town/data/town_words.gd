@@ -47,18 +47,17 @@ const EMPTY_HOME := ["Walang sumasagot.", "Nobody answers."]
 
 ## Speech at the window.
 static func speech(d: Dictionary) -> Array:
-	var p := People.get_person(d.who)
 	var items: Array = d.items
 	match d.key:
-		"order": return [WindowService.sentence(String(p.order_line) % Items.names(items)), WindowService.sentence(Items.names(items, true)) + ", please."]
+		"order": return People.says(d.who, "order_line", items)
 		"hurry": return ["Matagal pa ba?", "Is it going to be long?"]
 		"left": return ["'Wag na nga.", "Never mind, then."]
 		"show": return ["Heto po.", "Here."]
-		"wrong": return ["Hindi 'yan. %s po." % WindowService.sentence(Items.names(items)), "Not that. %s." % WindowService.sentence(Items.names(items, true))]
+		"wrong": return ["Hindi 'yan. %s po." % Items.sentence(Items.names(items)), "Not that. %s." % Items.sentence(Items.names(items, true))]
 		"give": return ["Akin na.", "Give it."]
 		"more": return ["At saka %s." % Items.names(items), "And the %s." % Items.names(items, true)]
-		"thanks": return [p.thanks, "Thank you."]
-		"refused": return [p.refused, "Hey! It's me!"]
+		"thanks": return People.says(d.who, "thanks")
+		"refused": return People.says(d.who, "refused")
 	return ["", ""]
 
 static func where(at: Vector2) -> Array:

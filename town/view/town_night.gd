@@ -238,7 +238,8 @@ func _on_event(e: Dictionary) -> void:
 			var w := TownWords.where(at)
 			hud.text_message(People.get_person(d.who).name, "Pa-deliver naman ng %s. Dito kami, %s." % [Gear.describe(d.item), w[0]], "Please bring %s to my door: %s." % [Gear.describe(d.item, true), w[1]])
 		"delivered":
-			hud.speak(People.get_person(d.who).name, People.get_person(d.who).thanks, "Thank you.", 3.0)
+			var w := People.says(d.who, "thanks")
+			hud.speak(People.get_person(d.who).name, w[0], w[1], 3.0)
 		"gift":
 			hud.hint("May bigay si %s: %s." % [People.get_person(d.who).name, Gear.describe(d.item)], "They gave you something: %s." % Gear.describe(d.item, true))
 		"chat":
@@ -253,14 +254,14 @@ func _on_event(e: Dictionary) -> void:
 			if at.distance_to(session.own) < 20.0:
 				hud.speak(People.get_person(d.who).name, "Tulong... halika rito...", "Help me... come here...", 4.0)
 		"folk_taken":
-			hud.lesson("Nawala si %s." % People.get_person(d.who).name, "%s was taken in the dark. Their face may come back." % People.get_person(d.who).name)
+			hud.lesson("", Lang.t("%s was taken in the dark. Their face may come back.") % People.get_person(d.who).name)
 		"roof_scratch":
 			var w := TownWords.where(at)
-			hud.hint("May kumakalmot sa bubong, %s." % w[0], "She is on a roof: %s. Your light can drive her off before she gets in." % w[1])
+			hud.hint("", Lang.t("She is on a roof: %s. Your light can drive her off before she gets in.") % Lang.pair(w[0], w[1]))
 		"kapre_gift":
 			var to: Vector2 = d.to if d.to is Vector2 else Vector2.INF
 			var w := TownWords.where(to) if to != Vector2.INF else ["", ""]
-			hud.lesson("“Salamat sa tabako.”", "He points with the ember. There is something for you: %s." % w[1] if to != Vector2.INF else "He will watch over you near his trees tonight.")
+			hud.lesson("", Lang.t("He points with the ember. There is something for you: %s.") % Lang.pair(w[0], w[1]) if to != Vector2.INF else "He will watch over you near his trees tonight.")
 		"cam_breaks":
 			if session.now.cctv:
 				_hint(e.k)

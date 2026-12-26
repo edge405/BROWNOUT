@@ -28,3 +28,11 @@ static func price(ids: Array) -> int:
 	for id: String in ids:
 		sum += ALL[id].price
 	return sum
+
+## Capitalises the word after each full stop, since product names are stored in lower case.
+static func sentence(text: String) -> String:
+	var parts := text.split(". ")
+	for i in parts.size():
+		if parts[i] != "":
+			parts[i] = parts[i][0].to_upper() + parts[i].substr(1)
+	return ". ".join(parts)

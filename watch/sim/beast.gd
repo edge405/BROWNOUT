@@ -48,6 +48,7 @@ var _want := Vector2.ZERO           ## Where it is walking this moment.
 var _pace := 0.0
 var _hold := 0.0
 var _bite := 0.0
+var _hop_wait := 0.0
 
 static func make(kind_: String) -> Beast:
 	var b: Beast
@@ -96,6 +97,7 @@ func step(dt: float) -> void:
 	lit = maxf(0.0, lit - dt)
 	cowed = maxf(0.0, cowed - dt)
 	_poise_wait = maxf(0.0, _poise_wait - dt)
+	_hop_wait = maxf(0.0, _hop_wait - dt)
 	if _poise_wait == 0.0:
 		poise = minf(spec.poise, poise + spec.poise * 0.5 * dt)
 	if burn > 0.0:
@@ -213,6 +215,7 @@ func act(dt: float) -> void:
 		"flee": _flee(dt)
 		"break": _break(dt)
 		"feed": _feed(dt)
+		"hop": _hop(dt)
 
 func _travel(_dt: float) -> void:
 	goal = Field.LAMP if not ally else battle.ally_post(self)
@@ -255,6 +258,27 @@ func turn_to(at: Vector2, rate: float) -> void:
 	if d.length_squared() > 0.0004:
 		face = lerp_angle(face, atan2(-d.x, -d.y), 1.0 - exp(-rate * Battle.TICK))
 
+## Someone who only swings is let swing: out of reach, and then in, while the blade is still going the other way.
+func _baited(d: float) -> bool:
+	if _hop_wait > 0.0 or most > 200.0 or d > 3.3 or not prey.act in ["wind", "strike"] or battle.habit("mash") < 0.6:
+		return false
+	_hop_wait = 1.6
+	go("hop", 0.26)
+	return true
+
+func _hop(dt: float) -> void:
+	if prey:
+		turn_to(prey.pos, 12.0)
+		pos = battle.field.slide(pos, (pos - prey.pos).normalized() * 7.5 * dt, radius)
+	if t >= span:
+		rest_left = 0.0
+		if prey and battle.ask(self):
+			var name := pick(pos.distance_to(prey.pos))
+			if name != "":
+				start(name)
+				return
+		go("close" if prey else "travel")
+
 ## Waiting for a turn: hold a distance, and drift towards wherever the prey is not looking.
 func _circle(dt: float) -> void:
 	if not prey:
@@ -263,6 +287,8 @@ func _circle(dt: float) -> void:
 	if not battle.field.sight(pos, prey.pos):
 		goal = prey.pos
 		follow(spec.speed * 0.9)
+		return
+	if _baited(d):
 		return
 	if rest_left <= 0.0 and battle.ask(self):
 		go("close")
@@ -288,6 +314,8 @@ func _close(_dt: float) -> void:
 		go("travel")
 		return
 	var d := pos.distance_to(prey.pos)
+	if _baited(d):
+		return
 	var name := pick(d) if battle.field.sight(pos, prey.pos) else ""
 	if name != "":
 		start(name)

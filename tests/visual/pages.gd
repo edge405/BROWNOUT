@@ -9,6 +9,7 @@ func go() -> void:
 	var want: Array = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tag="): tag = a.trim_prefix("--tag=")
+		if a.begins_with("--lang="): Settings.put("language", a.trim_prefix("--lang="))
 		if a.begins_with("--shots="): want = Array(a.trim_prefix("--shots=").split(","))
 	for f: String in ["town", "profile"]: DirAccess.remove_absolute("user://%s%s.json" % [Settings.profile, f])
 	Profile.load_file(); Profile.data.achievements = ["baryo_1", "tagahatid", "kaharap", "imbestigador", "hindi_tumakbo", "unang_umaga", "malinis"]; Profile.town.looks = {paint = "asul", charm = "kampanilya"}

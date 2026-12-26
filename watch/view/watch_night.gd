@@ -208,7 +208,7 @@ func _on_event(e: Dictionary) -> void:
 	var d: Dictionary = e.d
 	var at := Vector2(e.x, e.z)
 	var spot := Vector3(e.x, 1.1, e.z)
-	var mine: bool = d.get("who", -1) == my_id and e.k in ["wind", "swing", "dodge", "swap", "parry", "block", "broken", "slip", "hurt", "hit", "winded", "drink", "healed", "lack", "throw", "draw", "loose", "reload", "blast", "salt", "got", "search", "fall", "recall", "cannot", "built", "forged", "charm", "charms", "bench", "brace", "picked", "wrong_item", "tabako"]
+	var mine: bool = e.k in ["wind", "swing", "dodge", "swap", "parry", "block", "broken", "slip", "hurt", "hit", "winded", "drink", "healed", "lack", "throw", "draw", "loose", "reload", "blast", "salt", "got", "search", "fall", "recall", "cannot", "built", "forged", "charm", "charms", "bench", "brace", "picked", "wrong_item", "tabako"] and d.get("who", -1) == my_id
 	var forward := Vector3(-sin(eye.yaw()), 0, -cos(eye.yaw()))
 	match e.k:
 		"swing":
@@ -272,7 +272,7 @@ func _on_event(e: Dictionary) -> void:
 			Sfx.at("grunt", spot, 2.0, 0.75)
 			if mine:
 				Sfx.play("lose", -8.0)
-				hud.headline(Lang.say("DOWN"), Lang.say("DOWN_SUB", {who = Lang.say("BEAST_" + String(d.by).to_upper())}), 3.4, Look.RED)
+				hud.headline(Lang.say("DOWN"), Lang.say("DOWN_SUB", {n = int(d.get("cost", 0)), who = Lang.say("BEAST_" + String(d.by).to_upper())}), 3.4, Look.RED)
 				eye.building = ""
 			else:
 				hud.toast(Lang.say("TOAST_MATE_DOWN"), Look.RED)

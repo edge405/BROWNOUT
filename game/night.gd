@@ -197,7 +197,7 @@ func _mail() -> void:
 func _close_up() -> void:
 	var met := pesos_tonight >= int(config.quota)
 	if not met:
-		harm("quota", "Kulang ang benta: P%d ng P%d." % [pesos_tonight, config.quota], "You missed tonight's quota. A closed window is not a safe one.")
+		harm("quota", "Kulang ang benta.", "You missed tonight's quota. A closed window is not a safe one.")
 	if ending:
 		return
 	# A night that decides the run must have been a night's work.
@@ -239,7 +239,7 @@ func harm(how: String, rule: String, en: String, extra := {}, tell := "") -> voi
 	player.shake = 1.0
 	if blocked:
 		Sfx.play("bell", 0.0, 0.6)
-		lesson("Naputol ang anting-anting.", "The charm broke instead of you. " + en)
+		lesson("", Lang.t("The charm broke instead of you.") + " " + Lang.pair(rule, en))
 		return
 	Sfx.play("snuff", 2.0)
 	Sfx.play("heart", 0.0)

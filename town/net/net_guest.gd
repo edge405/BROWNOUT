@@ -57,7 +57,7 @@ func poll(delta: float) -> void:
 		return
 	_since += delta / maxf(Engine.time_scale, 0.001)
 	if state == State.DIALING and _since > 6.0:
-		return _fail("No answer from %s." % _address)
+		return _fail(Lang.t("No answer from %s.") % _address)
 	if state == State.LOST:
 		_retry -= delta / maxf(Engine.time_scale, 0.001)
 		if _since > GIVE_UP:

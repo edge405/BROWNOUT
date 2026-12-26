@@ -37,10 +37,10 @@ func _make_gauges() -> Control:
 	return g
 
 func _card_words() -> Array:
-	var under := "11:00 PM   ·   Quota P%d   ·   %s. %s" % [int(night.config.quota), night.scape.sky.name, night.scape.sky.en]
+	var under := "11:00 PM   ·   Quota P%d   ·   %s" % [int(night.config.quota), Lang.t(night.scape.sky.en)]
 	if night.hunter:
-		under = "Ikaw ang aswang. Patayin ang tatlong kandila bago mag-umaga.   ·   Put out three candles before dawn"
-	return [String(night.config.title).to_upper(), under]
+		under = Lang.t("You are the aswang. Put out three candles before dawn.")
+	return [Lang.title(night.config.title).to_upper(), under]
 
 func _fill_notes(to: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
@@ -54,8 +54,8 @@ func _fill_notes(to: VBoxContainer) -> void:
 	row.add_child(v)
 	if night.hunter:
 		v.add_child(Look.label("ANG ASWANG", 34, Look.RED, "title"))
-		for l: Array in [["1 Anino", "Shadow: silent and hard to see. Cannot bite."], ["2 Tao", "Wear the neighbour chosen with X. You always carry one flaw. Buy at the window; if you are served, a candle dies."],
-				["3 Aso", "Dog: fast, breaks planks and shutters, bites. E near a keeper to pounce. They hear you wind up."], ["R  Ingay", "Throw a sound where you look."], ["F  Sira", "Cut the generator, transformer or a camera beside you."],
+		for l: Array in [["1 Shadow", "Silent and hard to see. Cannot bite."], ["2 Human", "Wear the neighbour chosen with X. You always carry one flaw. Buy at the window; if you are served, a candle dies."],
+				["3 Dog", "Fast, breaks planks and shutters, bites. E near a keeper to pounce. They hear you wind up."], ["R  Noise", "Throw a sound where you look."], ["F  Sabotage", "Cut the generator, transformer or a camera beside you."],
 				["", "Their lamp drains you. Salt and the whip burn. Light slows your strength's return."]]:
 			if l[0] != "":
 				v.add_child(Look.label(l[0], 23, Look.PAPER, "strong"))
@@ -63,7 +63,7 @@ func _fill_notes(to: VBoxContainer) -> void:
 		return
 	v.add_child(Look.label("MGA BILIN NI LOLA", 34, Look.AMBER, "title"))
 	for t: String in night.config.tells:
-		v.add_child(_wrapped("%s   %s" % [Nights.TELLS[t].rule, Nights.TELLS[t].en], 19, Look.PAPER))
+		v.add_child(_wrapped(Lang.pair(Nights.TELLS[t].rule, Nights.TELLS[t].en), 20, Look.PAPER))
 	for k: String in night.config.beings:
 		v.add_child(_wrapped({"kapre": "Kapre. By the big trees press X to ask to pass. He likes tobacco.", "white": "White Lady. Put out your light, face her, and hold still. A lit candle sends her off.",
 			"tiktik": "Tiktik. Loud is far, faint is overhead. Burn it with your light or get under a roof.", "aswang": "Aswang. After the howl, close and bar the door, hide somewhere new, or use salt or the whip.",
@@ -81,25 +81,24 @@ func _wrapped(text: String, px: int, color := Look.DIM) -> Label:
 func _process(delta: float) -> void:
 	var s: Dictionary = night.session.now
 	var me: Dictionary = s.me
-	var english: bool = Settings.values.english and not night.quiet
-	_tick_messages(delta, night.quiet, english)
-	_title.text = night.config.title
+	_tick_messages(delta, night.quiet)
+	_title.text = Lang.title(night.config.title)
 	_clock.text = clock_text(s.t, s.len)
 	_score.text = str(s.run[0]) if not night.hunter else ""
-	_mult.text = "x%.1f   sunod %d" % [Scoring.multiplier(s.run[1]), s.run[1]] if s.run[1] > 1 and not night.hunter else ""
-	_till.text = "P%d / %d" % [s.run[4], s.run[5]] if not night.hunter else "Kandila: %d" % s.run[3]
+	_mult.text = Lang.t("x%.1f   streak %d") % [Scoring.multiplier(s.run[1]), s.run[1]] if s.run[1] > 1 and not night.hunter else ""
+	_till.text = "P%d / %d" % [s.run[4], s.run[5]] if not night.hunter else Lang.t("Candles: %d") % s.run[3]
 	_till.add_theme_color_override("font_color", Look.GREEN if s.run[4] >= s.run[5] else Look.DIM)
 	_goal.text = ""
 	if not s.delivery.is_empty() and not night.hunter:
-		_goal.text = "Ihatid: %s kay %s   %ds" % [Gear.describe(s.delivery.item), People.get_person(s.delivery.who).name, int(s.delivery.left)]
-	_show_prompt(night.prompt(), english)
+		_goal.text = Lang.t("Deliver: %s to %s   %ds") % [Lang.goods(s.delivery.item), People.get_person(s.delivery.who).name, int(s.delivery.left)]
+	_show_prompt(night.prompt())
 	var trouble := night.session.trouble()
 	_line_down.visible = trouble != ""
-	_line_down.text = "%s\n%s" % [trouble.get_slice("|", 0), trouble.get_slice("|", 1)]
+	_line_down.text = Lang.pair(trouble.get_slice("|", 0), trouble.get_slice("|", 1))
 	if watching:
 		_ask.visible = true
 		_key.visible = false
-		_prompt.text = "PINAPANOOD   x%d        E  speed        Esc  leave" % int(watch_speed)
+		_prompt.text = Lang.t("REPLAY   x%d        E  speed        Esc  leave") % int(watch_speed)
 	_hold_notes(Input.is_action_pressed("notes") and not night.ending)
 	for c: Control in [_cam, _goal]:
 		c.modulate.a = 0.0 if _notes.visible else 1.0
@@ -119,7 +118,7 @@ func _process(delta: float) -> void:
 	(_lens.material as ShaderMaterial).set_shader_parameter("mode", mode)
 	_cam.visible = me.watch >= 0
 	if me.watch >= 0:
-		_cam.text = String(TownMap.CAMS[me.watch].name) + ("" if mode == 1 else "   WALANG SIGNAL") + ("\nE  susunod na kamera  ·  next camera        WASD  umalis  ·  leave" if english else "")
+		_cam.text = Lang.t(TownMap.CAMS[me.watch].name) + ("" if mode == 1 else Lang.t("   NO SIGNAL")) + "\n" + Lang.t("E  next camera        WASD  leave")
 	_down.visible = me.down > 0.0 and me.down < 90.0 and not s.players.is_empty() and not night.hunter
 	if _down.visible:
-		_down.text = "Tinatawag mo ang kasama mo... %d" % ceili(me.down)
+		_down.text = Lang.t("Calling your partner... %d") % ceili(me.down)

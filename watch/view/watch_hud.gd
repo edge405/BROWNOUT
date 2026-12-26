@@ -27,6 +27,8 @@ var _build := HBoxContainer.new()
 var _build_cards := {}
 var _held := Label.new()
 var _ammo := Label.new()
+var _held_what := ""
+var _held_t := 0.0
 var _stuff := {}
 var _keys := {}
 var _veil := ColorRect.new()
@@ -230,7 +232,7 @@ func update(f: Fighter, b: Battle, delta: float) -> void:
 	if _boss.visible:
 		_boss.text = Lang.say("BEAST_BALO")
 	_say_prompt(f, b)
-	_say_held(f)
+	_say_held(f, delta)
 	_say_build(f, b)
 	for id: String in _stuff:
 		var n := int(f.stuff[id])
@@ -276,7 +278,10 @@ static func things(d: Dictionary) -> String:
 		out.append("%d %s" % [d[k], Lang.say("STUFF_" + k.to_upper())])
 	return ", ".join(PackedStringArray(out))
 
-func _say_held(f: Fighter) -> void:
+func _say_held(f: Fighter, delta: float) -> void:
+	# What a weapon is for is worth saying once, when it comes to hand.
+	_held_t = maxf(0.0, _held_t - delta) if f.weapon == _held_what else 6.0
+	_held_what = f.weapon
 	_held.text = Lang.say("ARM_" + f.weapon.to_upper())
 	var sub := Lang.say("ARMSUB_" + f.weapon.to_upper())
 	if f.weapon == "sumpak":
@@ -284,6 +289,7 @@ func _say_held(f: Fighter) -> void:
 	elif f.focus > 0.0:
 		sub = Lang.say("HUD_FOCUS")
 	_ammo.text = sub
+	_ammo.modulate.a = 1.0 if f.weapon == "sumpak" or f.focus > 0.0 else clampf(_held_t * 2.0, 0.0, 1.0)
 	Look.tone(_ammo, Look.AMBER if f.focus > 0.0 else Look.DIM)
 
 func _say_build(f: Fighter, _b: Battle) -> void:

@@ -6,7 +6,7 @@ signal changed
 const DEFAULTS := {
 	"sensitivity": 0.5, "invert_y": false, "fov": 72.0, "bob": true, "shake": true,
 	"master": 0.8, "music": 0.7, "sfx": 0.9, "quality": 1, "fullscreen": false, "vsync": true,
-	"brightness": 1.0, "english": true, "cues": true,
+	"brightness": 1.0, "cues": true,
 	"language": "en", "numbers": true, "hints": true, "seen_basics": false, "ui_scale": 1.0,
 }
 const CHOICES := {"language": ["en", "fil", "hil"]}

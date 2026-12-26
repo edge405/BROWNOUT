@@ -1,0 +1,222 @@
+extends SceneTree
+## The rules of the watch without a scene: every blow can be answered, no answer beats everything, the lamp decides, and a night replays exactly.
+var checks := 0
+var failed := 0
+var b: Battle
+var f: Fighter
+var said := {}
+
+func ok(yes: bool, what: String) -> void:
+	checks += 1
+	if not yes:
+		failed += 1
+		printerr("FAILED: ", what)
+
+func _initialize() -> void:
+	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, replay]:
+		part.call()
+		if b: b.close(); b = null
+	Field.drop()
+	print("%s unit_watch: %d checks, %d failed" % ["PASS" if failed == 0 else "FAIL", checks, failed])
+	quit(1 if failed else 0)
+
+## An empty street at night, with the store and one fighter.
+func fresh(level := "tanod", seed_ := 7) -> void:
+	if b: b.close()
+	b = Battle.new(0, level, seed_)
+	for x: Beast in b.beasts.duplicate(): b.remove(x)
+	b.fall_dark()
+	b.director.next = 1.0e9
+	b.config = b.config.duplicate(true)
+	b.config.boss_at = 1.0e9
+	for n in b.nests: n.wards = []; n.keeper = ""
+	f = b.fighters[1]
+	f.pos = b.field.near(Vector2(0.0, -4.7))
+	b.take_events()
+
+func play(seconds: float, bits := 0, move := Vector2.ZERO, orders := []) -> void:
+	for i in ceili(seconds / Battle.TICK):
+		var c := Intent.new()
+		c.yaw = f.yaw; c.pitch = f.pitch; c.bits = bits; c.move = move
+		if i == 0: c.orders = orders
+		b.step({1: c})
+		for e in b.take_events(): said[e.k] = int(said.get(e.k, 0)) + 1
+
+## A beast in front of the fighter, about to strike with this blow, at the range it would choose.
+func threaten(kind: String, blow: String) -> Beast:
+	fresh()
+	var a: Dictionary = Bestiary.ALL[kind].attacks[blow]
+	var from: float = minf(a.from, 6.0) * 0.8
+	f.yaw = PI / 2.0                                   # along the lane, where there is room
+	var x := b.spawn(kind, f.pos + f.facing() * from, "hunt", -1)
+	x.prey = f
+	x.turn_to(f.pos, 1.0e4)
+	x.start(blow)
+	return x
+
+func warnings() -> void:
+	# People need about a quarter of a second to see and act; a rushed second blow follows one already seen.
+	for level: String in WatchNights.LEVELS:
+		for kind: String in Bestiary.ALL:
+			for n: String in Bestiary.ALL[kind].attacks:
+				var a: Dictionary = Bestiary.ALL[kind].attacks[n]
+				var warned: float = a.wind * WatchNights.LEVELS[level].wind
+				var chained := false
+				for o: Dictionary in Bestiary.ALL[kind].attacks.values():
+					chained = chained or o.get("chain", "") == n
+				ok(warned >= (0.29 if chained else 0.43), "%s %s warns for %.2f s on %s" % [kind, n, warned, level])
+				ok(not a.red or warned >= 0.70, "%s %s is red and warns longer" % [kind, n])
+				ok(a.rest >= 0.5 or a.has("chain"), "%s %s leaves an opening" % [kind, n])
+	for w: String in Armory.MELEE:
+		ok(Armory.MELEE[w].heavy.dmg > Armory.MELEE[w].light[0].dmg * 1.8, "%s: holding is worth it" % w)
+
+func dodging() -> void:
+	# One dodge pressed as the blow falls gets out of every one of them, on foot, with no charm.
+	for kind: String in ["tiyanak", "aso", "tikbalang", "multo", "kapre", "balo"]:
+		for n: String in Bestiary.ALL[kind].attacks:
+			if Bestiary.ALL[kind].attacks[n].has("throws"): continue
+			var clean := false
+			for early: float in [0.02, 0.08, 0.14]:
+				for way: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+					if clean: break
+					var x := threaten(kind, n)
+					var span := x.span
+					play(maxf(0.0, span - early))
+					play(0.05, Intent.DODGE, way)
+					play(0.45, 0, way)
+					x.attack = x.attack.duplicate(); x.attack.erase("chain")
+					play(0.2, 0, way)
+					clean = f.hp == Fighter.HP
+			ok(clean, "%s %s can be dodged" % [kind, n])
+	# Standing still is not an answer.
+	threaten("aso", "kagat"); play(1.0)
+	ok(f.hp < Fighter.HP, "a bite hurts whoever stands there")
+
+func guarding() -> void:
+	for kind: String in ["tiyanak", "aso", "tikbalang", "multo", "kapre", "balo"]:
+		for n: String in Bestiary.ALL[kind].attacks:
+			var a: Dictionary = Bestiary.ALL[kind].attacks[n]
+			if a.has("throws") or n in ["dila", "sisid", "tili"]: continue
+			var turned := false
+			for early: float in [0.02, -0.05, -0.12, -0.2]:
+				if turned: break
+				var x := threaten(kind, n)
+				play(x.span - early); play(0.35, Intent.GUARD)
+				turned = f.tally.parries > 0
+			ok(turned != bool(a.red), "%s %s %s" % [kind, n, "goes through a guard" if a.red else "can be turned aside"])
+	threaten("kapre", "hampas"); f.weapon = "itak"
+	play(0.3); play(1.2, Intent.GUARD)
+	ok(f.tally.blocks == 1 and f.stamina < 75.0 and f.hp > 80.0, "an early guard blocks, and is paid for in breath (%d)" % f.stamina)
+	# Flapping the guard is not parrying.
+	threaten("aso", "kagat")
+	for i in 12: play(0.05, Intent.GUARD); play(0.034)
+	ok(f.tally.parries == 0, "a guard raised over and over turns nothing aside")
+
+## Someone who only swings teaches them to step back; one parry makes them forget some of it.
+func hopping() -> void:
+	fresh(); b.memory.mash = 20.0
+	var x := b.spawn("aso", f.pos + f.facing() * 2.0, "hunt", -1); x.prey = f; x.go("circle"); x.rest_left = 9.0
+	play(0.05, Intent.HIT); play(0.12); ok(x.state in ["hop", "wind"], "it hops away from a swing it saw coming: " + x.state)
+	var was: float = b.memory.mash; x.attack = Bestiary.ALL.aso.attacks.kagat; f.begin("guard"); f.guard_t = 0.0; f.receive(x, x.attack, -f.facing()); ok(b.memory.mash < was, "a parry settles them")
+
+func weakness() -> void:
+	for kind: String in Bestiary.ALL:
+		var weak: Dictionary = Bestiary.ALL[kind].weak
+		var best := 0.0
+		for w: String in weak: best = maxf(best, weak[w])
+		ok(best >= 1.25, "%s has something to fear" % kind)
+		ok(weak.get("talim", 1.0) <= 1.0, "%s does not fear the starting blade most" % kind)
+	var kinds := {}
+	for kind: String in ["tiyanak", "aso", "tikbalang", "multo", "kapre"]:
+		var top := ""
+		for w: String in Bestiary.ALL[kind].weak:
+			if top == "" or Bestiary.ALL[kind].weak[w] > Bestiary.ALL[kind].weak[top]: top = w
+		kinds[top] = true
+	ok(kinds.size() >= 4, "no one weapon answers them all: %s" % [kinds.keys()])
+
+func breath() -> void:
+	fresh()
+	for i in 60: play(0.05, Intent.HIT); play(0.05)
+	ok(f.stamina < 45.0, "swinging without pause runs you out of breath (%d)" % f.stamina)
+	play(4.0); ok(f.stamina == Fighter.STAMINA, "and it comes back")
+	f.hp = 40.0; var had := f.flasks
+	play(0.05, Intent.HEAL); play(0.3); f.receive(threaten_near(), Bestiary.ALL.aso.attacks.kagat, Vector2(1, 0)); play(1.2)
+	ok(f.flasks == had and f.hp < 40.0, "a drink can be knocked out of your hand")
+
+func threaten_near() -> Beast:
+	var x := b.spawn("aso", f.pos + Vector2(1.2, 0), "hunt", -1); x.attack = Bestiary.ALL.aso.attacks.kagat; return x
+
+func lamp() -> void:
+	fresh(); var was := b.lamp
+	var x := b.spawn("aso", b.field.near(Field.LAMP + Vector2(0.6, 0.4)), "siege", -1); f.pos = b.field.near(Vector2(0, -20)); x.go("travel")
+	play(8.0); ok(b.lamp < was - 5.0, "something at the lamp puts it out bit by bit (%.0f)" % b.lamp)
+	fresh(); was = b.lamp; f.hp = 1.0; f.receive(threaten_near(), Bestiary.ALL.aso.attacks.kagat, Vector2(1, 0)); play(0.1)
+	ok(not f.alive() and b.lamp < was - Battle.RECALL_COST + 1.0, "falling costs light"); play(b.recall_time + 0.5); ok(f.alive() and f.pos.distance_to(Battle.HOME) < 1.0, "and you wake beside the lamp")
+	# Ten at the lamp are no faster than four: there is always time to run home from the far corner.
+	fresh()
+	for i in 10: b.spawn("tikbalang", b.field.near(Field.LAMP + Vector2.from_angle(i) * 0.8), "siege", -1).go("feed")
+	f.pos = b.field.near(Vector2(-29, 20)); var from := b.t
+	while b.over == "" and b.t < from + 90.0: b.step({}); b.events.clear()
+	ok(b.t - from > 28.0, "a crowd takes %.0f s to put the lamp out" % (b.t - from))
+	fresh(); ok(b.recall_cost(f, 0) < b.recall_cost(f, 1) and b.recall_cost(f, 3) == b.recall_cost(f, 9), "each fall costs more, up to a point")
+	fresh(); b.lamp = 0.2; play(6.0); ok(b.over == "dark", "no light, no morning")
+
+## Nobody wins by waiting: not by standing still, not behind walls.
+func passive() -> void:
+	for walls in 2:
+		if b: b.close()
+		b = Battle.new(0, "madali", 3); f = b.fighters[1]
+		if walls:
+			f.stuff = {kahoy = 24, bakal = 24, asin = 24, gas = 24}
+			for at: Vector2 in [Vector2(0, -2.2), Vector2(-3.8, 2), Vector2(3.8, 2), Vector2(0, 7.6)]:
+				f.pos = b.field.near(at + Vector2(0, 0.9)); play(0.6, 0, Vector2.ZERO, [["build", "harang", at.x, at.y, 0.0]])
+			f.pos = Battle.HOME
+		while b.over == "" and b.t < 1300.0: b.step({}); b.events.clear()
+		ok(b.over == "dark", "%s loses, after %d s" % ["hiding behind walls" if walls else "doing nothing", b.t])
+
+func building() -> void:
+	fresh(); f.stuff = {kahoy = 24, bakal = 24, asin = 24, gas = 24}
+	var at := b.field.near(f.pos + Vector2(2.2, 0)); play(1.0, 0, Vector2.ZERO, [["build", "harang", at.x, at.y, 0.0]])
+	ok(b.builds.size() == 1 and int(f.stuff.kahoy) == 24 - int(Armory.BUILDS.harang.cost.kahoy), "a barricade goes up and is paid for")
+	ok(b.can_build(f, "harang", at, 0.0) != "", "not twice on one spot")
+	f.stuff.kahoy = 0; ok(b.can_build(f, "harang", at + Vector2(3, 0), 0.0) != "", "nor for nothing")
+	fresh(); f.stuff = {kahoy = 24, bakal = 24, asin = 24, gas = 24}
+	at = b.field.near(f.pos + Vector2(2.0, 0)); play(1.0, 0, Vector2.ZERO, [["build", "suyak", at.x, at.y, 0.0]])
+	var x := b.spawn("aso", at, "siege", -1); var was := x.hp; play(1.0)
+	ok(x.hp < was or not x in b.beasts, "spikes hurt what walks on them")
+
+func forge() -> void:
+	fresh(); f.pos = b.field.near(Field.BENCH); f.stuff = {kahoy = 24, bakal = 24, asin = 24, gas = 24}
+	ok(b.bench_state(f, "talas2") != "ready" and not "sibat" in f.owned, "the bench has an order to it")
+	play(0.1, 0, Vector2.ZERO, [["bench", "sibat"]]); ok("sibat" in f.owned, "a spear is made")
+	var left: int = f.stuff.kahoy; play(0.1, 0, Vector2.ZERO, [["bench", "sibat"]]); ok(int(f.stuff.kahoy) == left, "and paid for once")
+	for s: String in Armory.SCHOOLS:
+		var n := 0
+		for c: Dictionary in Armory.CHARMS.values(): n += int(c.school == s)
+		ok(n == 3, "%s has three charms" % s)
+
+func score() -> void:
+	fresh(); b.over = "dark"; b.tally.nests = 3; f.tally.kills = 900; f.tally.parries = 900; f.tally.slips = 900
+	var lost := Reckoning.of(b)
+	b.over = "won"; b.tally.nests = 0; f.tally.parries = 0; f.tally.slips = 0; f.tally.taken = 400.0; b.lamp = 5.0; b.t = 900.0; f.tally.falls = 1
+	var won := Reckoning.of(b)
+	ok(lost.score <= 3600, "farming cannot beat the cap (%d)" % lost.score); ok(lost.rank == "-" and won.rank != "-", "only a night that ends in morning is ranked")
+	var plain: int = won.score; f.tally.kills = 5000; ok(Reckoning.of(b).score == plain, "kills are not paid")
+	for level: String in WatchNights.LEVELS: ok(is_equal_approx(WatchNights.LEVELS[level].factor, {"madali": 0.7, "tanod": 1.0, "bangungot": 1.5}[level]), "harder pays more")
+
+func checkpoint() -> void:
+	fresh(); f.stuff.kahoy = 11; f.charms.assign(["ganti"]); f.owned.append("sibat"); b.lamp = 61.0; b.nests[0].dead = true
+	var saved := b.remember(); saved = bytes_to_var(var_to_bytes(saved))
+	var c := Battle.new(0, "tanod", 99); c.resume(saved); var g: Fighter = c.fighters[1]
+	ok(g.stuff.kahoy == 11 and g.charms == ["ganti"] and "sibat" in g.owned and c.nests[0].dead and c.tally.nests == 1 and c.boss != null and c.tally.dusk == b.tally.dusk, "trying the widow again keeps what was earned")
+	c.close()
+
+func replay() -> void:
+	var marks: Array = []
+	for round in 2:
+		if b: b.close()
+		b = Battle.new(0, "tanod", 1234); var bot := WatchBot.new(1, "average", 5, "fair")
+		while b.over == "" and b.t < 150.0: b.step({1: bot.think(b)}); b.events.clear()
+		f = b.fighters[1]
+		marks.append([snappedf(f.pos.x, 0.0001), snappedf(f.pos.y, 0.0001), f.hp, b.lamp, b.beasts.size(), f.tally])
+	ok(str(marks[0]) == str(marks[1]), "the same seed and keys give the same night")

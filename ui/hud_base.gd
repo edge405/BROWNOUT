@@ -17,17 +17,14 @@ var _top := VBoxContainer.new()
 var _hint_box := Sheet.new(Sheet.Kind.TAPE, Vector2(26, 7))
 var _name := Look.label("", 23, Look.AMBER, "hand")
 var _line := Look.label("", 30, Look.PAPER, "strong")
-var _line_en := Look.label("", 21, Look.DIM)
 var _hint := Look.label("", 23, Look.PAPER, "strong")
 var _alert := Look.label("", 84, Look.RED, "title")
 var _alert_en := Look.label("", 28, Look.PAPER, "strong")
 var _lesson := Sheet.new(Sheet.Kind.CARD, Vector2(28, 14))
-var _lesson_a := Look.label("", 27, Look.RED, "strong")
-var _lesson_b := Look.label("", 21, Look.DIM)
+var _lesson_a := Look.label("", 25, Look.RED, "strong")
 var _toast := Sheet.new(Sheet.Kind.PHONE, Vector2(15, 9))
 var _toast_from := Look.label("", 17, Look.AMBER, "strong")
 var _toast_a := Look.label("", 20, Look.PAPER, "strong")
-var _toast_b := Look.label("", 17, Look.DIM)
 var _notes := Sheet.new(Sheet.Kind.LEDGER, Vector2(32, 26)).aged(6.3).ruled(27.0, 17.0)
 var _veil := ColorRect.new()
 var _black := ColorRect.new()
@@ -71,7 +68,6 @@ func _ready() -> void:
 	_ask_line()
 	_middle(_name, 1.0, -146)
 	_middle(_line, 1.0, -114)
-	_middle(_line_en, 1.0, -75)
 	_middle(_alert, 0.24, 0)
 	_middle(_alert_en, 0.24, 108)
 	_middle(_card, 0.36, 0)
@@ -83,16 +79,15 @@ func _ready() -> void:
 	_top.add_theme_constant_override("separation", 12)
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_top)
-	_box(_lesson, [_lesson_a, _lesson_b], _top)
+	_box(_lesson, [_lesson_a], _top)
 	_box(_hint_box, [_hint], _top)
-	_box(_toast, [_toast_from, _toast_a, _toast_b], _root)
+	_box(_toast, [_toast_from, _toast_a], _root)
 	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_toast.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_toast.offset_right = -36
 	_toast.offset_top = -150     # above the line of sight, below the points
-	for l: Label in [_toast_a, _toast_b]:
-		l.custom_minimum_size.x = 268
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_a.custom_minimum_size.x = 268
+	_toast_a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_feed.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_feed.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_feed.offset_right = -36
@@ -127,20 +122,18 @@ func _fill_notes(_to: VBoxContainer) -> void:
 	pass
 
 ## Counts every message down. `quiet` is the Tahimik modifier: no hints.
-func _tick_messages(delta: float, quiet: bool, english: bool) -> void:
+func _tick_messages(delta: float, quiet: bool) -> void:
 	for k: String in _t:
 		_t[k] = maxf(0.0, _t[k] - delta)
 	_fade(_name, _t.speak)
 	_fade(_band, _t.speak)
 	_fade(_line, _t.speak)
-	_fade(_line_en, _t.speak if english else 0.0)
 	_fade(_hint_box, _t.hint if not quiet else 0.0)
 	_fade(_alert, _t.alert)
 	_fade(_alert_en, _t.alert)
 	_alert.position.x = sin(Time.get_ticks_msec() * 0.06) * 2.0
 	_fade(_lesson, _t.lesson)
 	_fade(_toast, _t.toast)
-	_toast_b.visible = english
 	# While the opening card hides the view, everything is drawn once so nothing stalls on first use.
 	if _card_t > 3.0:
 		for c: Control in [_band, _hint_box, _lesson, _toast, _alert, _notes]:
@@ -167,13 +160,11 @@ func _tick_card(delta: float, ending: bool, failed: bool) -> void:
 		_black.color.a = clampf((_card_t - 1.6) * 0.8, 0.0, 1.0)
 		_opened = _card_t <= 1.6
 
-func _show_prompt(text: String, english: bool) -> void:
-	var parts := text.split("|")
-	_prompt.text = parts[0]
+## `text` is "Filipino|English".
+func _show_prompt(text: String) -> void:
+	_prompt.text = Lang.pair(text.get_slice("|", 0), text.get_slice("|", 1) if "|" in text else "")
 	_key.visible = true
-	_ask.visible = parts[0] != ""
-	if parts.size() > 1 and parts[1] != "" and english:
-		_prompt.text += "   ·   " + parts[1]
+	_ask.visible = _prompt.text != ""
 
 func _corner(l: Label, x: float, y: float) -> void:
 	_root.add_child(l)
@@ -270,35 +261,32 @@ func _fade(c: Control, left: float) -> void:
 
 func speak(who: String, line: String, en: String, seconds := 3.5) -> void:
 	_name.text = who
-	_line.text = "“%s”" % line
-	_line_en.text = en
+	_line.text = "“%s”" % Lang.pair(line, en).lstrip("“").rstrip("”")
 	_t.speak = seconds
 
 func hint(line: String, en: String) -> void:
-	_hint.text = line + ("   " + en if Settings.values.english else "")
+	_hint.text = Lang.pair(line, en)
 	_hint_box.reset_size()
 	_t.hint = 7.0
 
 func lesson(line: String, en: String) -> void:
-	_lesson_a.text = line
-	_lesson_b.text = en
+	_lesson_a.text = Lang.pair(line, en)
 	_lesson.reset_size()
 	_t.lesson = 6.5
 
 func alert(line: String, en: String, seconds: float) -> void:
-	_alert.text = line
-	_alert_en.text = en
+	_alert.text = Lang.t(line)
+	_alert_en.text = Lang.t(en)
 	_t.alert = seconds
 
 func text_message(who: String, line: String, en: String) -> void:
 	_toast_from.text = who
-	_toast_a.text = line
-	_toast_b.text = en
+	_toast_a.text = Lang.pair(line, en)
 	_toast.reset_size()
 	_t.toast = 9.0
 
 func points(amount: int, why: String) -> void:
-	var l := Look.label("%s  %+d" % [why, amount], 24, Look.GREEN if amount >= 0 else Look.RED, "hand")
+	var l := Look.label("%s  %+d" % [Lang.t(why), amount], 24, Look.GREEN if amount >= 0 else Look.RED, "hand")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_feed.add_child(l)
 	var tw := l.create_tween()
@@ -317,9 +305,9 @@ func hurt() -> void:
 	_hurt = 1.0
 
 func dawn(title: String) -> void:
-	_card.text = "UMAGA NA"
-	_card_en.text = "5:00 AM   ·   %s" % title
-	for l: Control in [_ask, _band, _name, _line, _line_en, _hint_box]:
+	_card.text = Lang.t("UMAGA NA")
+	_card_en.text = "5:00 AM   ·   %s" % Lang.t(title)
+	for l: Control in [_ask, _band, _name, _line, _hint_box]:
 		l.visible = false
 	_t.speak = 0.0
 

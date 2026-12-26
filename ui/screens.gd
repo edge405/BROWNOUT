@@ -225,17 +225,17 @@ func setup(mode: String) -> void:
 	var refresh := func() -> void:
 		var m := _mods.duplicate()
 		m.sort()
-		best.text = "Personal best: %d" % Profile.best_score(mode, m)
+		best.text = Lang.t("Personal best: %d") % Profile.best_score(mode, m)
 		if mode == "daily":
 			var first := Profile.daily_official(RunState.daily_seed(), m)
-			best.text += "    Today: %s" % (str(first) if first >= 0 else "not played")
-		factor.text = "Score x%.2f" % Modifiers.factor(_mods)
+			best.text += Lang.t("    Today: %s") % (str(first) if first >= 0 else Lang.t("not played"))
+		factor.text = Lang.t("Score x%.2f") % Modifiers.factor(_mods)
 	for id: String in Modifiers.ALL:
 		if Modifiers.ALL[id].get("town", false):
 			_mods.erase(id)
 			continue
 		var c := CheckButton.new()
-		c.text = "%s   x%.2f   %s" % [Modifiers.ALL[id].name, Modifiers.ALL[id].factor, Modifiers.ALL[id].en]
+		c.text = "%s   x%.2f   %s" % [Lang.t(Modifiers.ALL[id].name), Modifiers.ALL[id].factor, Lang.t(Modifiers.ALL[id].en)]
 		c.button_pressed = id in _mods
 		c.add_theme_font_size_override("font_size", 21)
 		c.toggled.connect(func(on: bool) -> void:
@@ -248,7 +248,7 @@ func setup(mode: String) -> void:
 	v.add_child(best)
 	v.add_child(factor)
 	gap(v, 8)
-	var start := button(v, "Buksan ang tindahan   ·   Start", "start", mode)
+	var start := button(v, "Start", "start", mode)
 	button(v, "Back", "title" if mode == "story" else "challenges")
 	start.grab_focus.call_deferred()
 
@@ -432,27 +432,28 @@ func records() -> void:
 		var r: Dictionary = Profile.data.best[k]
 		var bits := k.split("+")
 		var label: String = {"story": "Limang Gabi", "daily": "Hamon ng Araw", "endless": "Walang Umaga"}[bits[0]]
+		label = Lang.t(label)
 		for m in bits.slice(1):
-			label += "  +" + String(Modifiers.ALL[m].name if Modifiers.ALL.has(m) else m)
+			label += "  +" + Lang.t(Modifiers.ALL[m].name if Modifiers.ALL.has(m) else m)
 		a.add_child(Look.label("%d    %s" % [r.score, label], 22, Look.PAPER, "strong"))
-		a.add_child(Look.label("streak %d,  night %d,  %d:%02d survived" % [r.streak, int(r.night) + 1, int(r.seconds) / 60, int(r.seconds) % 60], 18, Look.DIM))
+		a.add_child(Look.label(Lang.t("streak %d,  night %d,  %d:%02d survived") % [r.streak, int(r.night) + 1, int(r.seconds) / 60, int(r.seconds) % 60], 18, Look.DIM))
 	gap(a, 8)
-	a.add_child(Look.label("Endings seen  %d / %d" % [Profile.data.endings.size(), ENDINGS.size()], 22, Look.AMBER, "strong"))
+	a.add_child(Look.label(Lang.t("Endings seen  %d / %d") % [Profile.data.endings.size(), ENDINGS.size()], 22, Look.AMBER, "strong"))
 	var b := VBoxContainer.new()
 	b.add_theme_constant_override("separation", 6)
 	h.add_child(b)
-	b.add_child(Look.label("Achievements  %d / %d" % [Profile.data.achievements.size(), Profile.ACHIEVEMENTS.size()], 25, Look.AMBER, "strong"))
+	b.add_child(Look.label(Lang.t("Achievements  %d / %d") % [Profile.data.achievements.size(), Profile.ACHIEVEMENTS.size()], 25, Look.AMBER, "strong"))
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 0)
 	for id: String in Profile.ACHIEVEMENTS:
 		var got: bool = id in Profile.data.achievements
 		var line: Array = Profile.ACHIEVEMENTS[id]
-		list.add_child(Look.label("%s   %s" % [line[0], line[1]], 20, Look.PAPER if got else Color(Look.DIM, 0.55)))
+		list.add_child(Look.label("%s   %s" % [Lang.t(line[0]), Lang.t(line[1])], 20, Look.PAPER if got else Color(Look.DIM, 0.55)))
 	b.add_child(scroller(list, Vector2(600, 400)))
 	gap(v, 4)
 	var row := HBoxContainer.new()
 	v.add_child(row)
-	button(row, "Ang Baryo: boards and replays", "town_boards")
+	button(row, "Boards and replays", "town_boards")
 	button(row, "Mga Papel", "town_journal", "records")
 	button(row, "Ayos ng tindahan", "town_looks")
 	button(row, "Back", "title")
@@ -461,7 +462,7 @@ func records() -> void:
 func results(r: Dictionary, run: RunState, last: bool) -> void:
 	var v := page(0.62, 560)
 	v.add_child(Look.label("UMAGA NA", 72, Look.PAPER, "title"))
-	v.add_child(Look.label(r.title, 24, Look.DIM))
+	v.add_child(Look.label(Lang.title(r.title), 24, Look.DIM))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 34)
 	v.add_child(row)
@@ -469,12 +470,12 @@ func results(r: Dictionary, run: RunState, last: bool) -> void:
 	var s := VBoxContainer.new()
 	s.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(s)
-	for line: String in ["Night score  %d" % r.points, "Run total  %d" % run.score(), "Served %d,  refused %d impostors" % [r.tally.served, r.tally.caught], "Sales P%d of P%d" % [r.pesos, r.quota], "Candles left  %d" % run.candles]:
+	for line: String in [Lang.t("Night score  %d") % r.points, Lang.t("Run total  %d") % run.score(), Lang.t("Served %d,  refused %d impostors") % [r.tally.served, r.tally.caught], Lang.t("Sales P%d of P%d") % [r.pesos, r.quota], Lang.t("Candles left  %d") % run.candles]:
 		s.add_child(Look.label(line, 24, Look.PAPER, "strong"))
 	if r.tally.mistakes == 0:
-		v.add_child(Look.label("Malinis. A flawless night relights a candle." if run.mode != "endless" else "Malinis. A flawless wave.", 23, Look.AMBER, "strong"))
+		v.add_child(Look.label("A flawless night relights a candle." if run.mode != "endless" else "A flawless wave.", 23, Look.AMBER, "strong"))
 	if r.tally.turned_away > 0:
-		v.add_child(Look.label("Neighbours lost this run: %d of 3" % run.lost.size(), 23, Look.RED, "strong"))
+		v.add_child(Look.label(Lang.t("Neighbours lost this run: %d of 3") % run.lost.size(), 23, Look.RED, "strong"))
 	gap(v, 8)
 	button(v, "Continue", "after_results", last)
 	focus_first()
@@ -482,11 +483,11 @@ func results(r: Dictionary, run: RunState, last: bool) -> void:
 func boons(run: RunState) -> void:
 	var v := page(0.70, 640)
 	v.add_child(Look.label("PAMANA NI LOLA", 60, Look.PAPER, "title"))
-	v.add_child(Look.label("One thing before dark. You have P%d." % run.pesos, 24, Look.DIM))
+	v.add_child(Look.label(Lang.t("One thing before dark. You have P%d.") % run.pesos, 24, Look.DIM))
 	gap(v, 6)
 	for id in Boons.offer(hash([run.run_seed, run.night]), run.boons, run.candles, run.max_candles()):
 		var b: Dictionary = Boons.ALL[id]
-		button(v, "%s   P%d\n%s" % [b.name, b.cost, b.en], "buy", id, run.pesos >= int(b.cost))
+		button(v, "%s   P%d\n%s" % [Lang.t(b.name), b.cost, Lang.t(b.en)], "buy", id, run.pesos >= int(b.cost))
 	button(v, "Save the money", "buy", "")
 	focus_first()
 
@@ -497,24 +498,24 @@ func game_over(ending: String, r: Dictionary, run: RunState, filed: Dictionary) 
 	v.add_child(Look.label(e[0], 68, Look.PAPER if good or r.failed == "" else Look.RED, "title"))
 	v.add_child(para(Look.label(e[1], 25, Look.PAPER), 680))
 	if r.failed != "" and r.tally.has("last_tell"):
-		v.add_child(para(Look.label("Remember: " + Nights.TELLS[r.tally.last_tell].en, 23, Look.AMBER, "strong"), 680))
+		v.add_child(para(Look.label(Lang.t("Remember: %s") % Lang.t(Nights.TELLS[r.tally.last_tell].en), 23, Look.AMBER, "strong"), 680))
 	elif r.failed == "tiktik":
-		v.add_child(para(Look.label("Remember: faint ticking is close. Look up when it goes quiet.", 23, Look.AMBER, "strong"), 680))
+		v.add_child(para(Look.label(Lang.t("Remember: %s") % Lang.t("Faint ticking is close. Look up when it goes quiet."), 23, Look.AMBER, "strong"), 680))
 	gap(v, 8)
 	v.add_child(Look.label("%d" % run.score(), 78, Look.AMBER, "title"))
-	var note := "Previous best %d" % filed.previous
+	var note := Lang.t("Previous best %d") % filed.previous
 	if filed.new_best:
-		note = "New personal best!" + ("  Beat %d by %d." % [filed.previous, run.score() - int(filed.previous)] if filed.previous > 0 else "")
+		note = Lang.t("New personal best!") + (Lang.t("  Beat %d by %d.") % [filed.previous, run.score() - int(filed.previous)] if filed.previous > 0 else "")
 	elif filed.previous > 0:
-		note = "%d short of your best, %d" % [int(filed.previous) - run.score(), filed.previous]
+		note = Lang.t("%d short of your best, %d") % [int(filed.previous) - run.score(), filed.previous]
 	v.add_child(Look.label(note, 25, Look.GREEN if filed.new_best else Look.DIM, "strong"))
 	if run.practice:
 		v.add_child(Look.label("Practice run. Not filed as a record.", 21, Look.DIM))
 	elif run.mode == "daily":
-		v.add_child(Look.label("Official attempt for today." if filed.official else ("Extra attempt. Today's official score: " + (str(Profile.daily_official(run.run_seed, run.mods)) if Profile.daily_official(run.run_seed, run.mods) >= 0 else "abandoned")), 21, Look.DIM))
-	v.add_child(Look.label("Longest streak %d    Night %d    %d:%02d on shift" % [run.acc.best_streak, run.night + 1, int(run.clock) / 60, int(run.clock) % 60], 22, Look.DIM))
+		v.add_child(Look.label("Official attempt for today." if filed.official else Lang.t("Extra attempt. Today's official score: %s") % (str(Profile.daily_official(run.run_seed, run.mods)) if Profile.daily_official(run.run_seed, run.mods) >= 0 else Lang.t("abandoned")), 21, Look.DIM))
+	v.add_child(Look.label(Lang.t("Longest streak %d    Night %d    %d:%02d on shift") % [run.acc.best_streak, run.night + 1, int(run.clock) / 60, int(run.clock) % 60], 22, Look.DIM))
 	gap(v, 8)
-	button(v, "Isa pa   ·   Again", "again")
+	button(v, "Again", "again")
 	button(v, "Title", "title")
 	focus_first()
 

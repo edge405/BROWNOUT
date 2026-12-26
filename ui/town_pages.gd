@@ -3,7 +3,7 @@ extends RefCounted
 ## Menus for the barangay: setup, challenges, the evening shop, morning review, papers, boards and endings.
 ## Uses the shared page helpers in Screens and emits its choices through them.
 
-const SKILLS := {"Mata": "eyes: right calls at the window", "Bilis": "speed", "Tapang": "courage outside", "Ingat": "care: nobody hurt"}
+const SKILLS := {"Mata": "right calls at the window", "Bilis": "no dawdling", "Tapang": "going outside", "Ingat": "nobody hurt"}
 const PRESETS := [["Banayad", "Gentle", {aswang = 1, tiktik = 1, manananggal = 0, tikbalang = 0, white = 1, kapre = 1, pace = 1}],
 	["Karaniwan", "Usual", {aswang = 3, tiktik = 2, manananggal = 2, tikbalang = 2, white = 2, kapre = 2, pace = 2}],
 	["Bangungot", "Nightmare", {aswang = 5, tiktik = 5, manananggal = 5, tikbalang = 5, white = 5, kapre = 5, pace = 5}]]
@@ -44,7 +44,7 @@ func _small(b: Button, px := 20) -> Button:
 
 func saved_line() -> String:
 	var r: Dictionary = Profile.town.run
-	return "Ituloy ang Baryo   ·   Night %d%s" % [int(r.state.get("night", 0)) + 1, "   (practice)" if r.state.get("practice", false) else ""]
+	return Lang.t("Continue the village: night %d") % (int(r.state.get("night", 0)) + 1) + (Lang.t("   (practice)") if r.state.get("practice", false) else "")
 
 # --- before a run
 
@@ -60,26 +60,26 @@ func setup(mode: String) -> void:
 	var factor := _tag("", 22, Look.PAPER, "strong")
 	var refresh := func() -> void:
 		var r := {mode = mode, seed = TownBook.week_seed(), mods = ui.mods()}
-		best.text = "Best: %d" % Profile.town.best(TownBook.key_of(r))
-		factor.text = "Score x%.2f" % (Modifiers.factor(ui.mods()) * (TownNights.custom_factor(custom) if mode == "nightmare" else 1.0))
+		best.text = Lang.t("Best: %d") % Profile.town.best(TownBook.key_of(r))
+		factor.text = Lang.t("Score x%.2f") % (Modifiers.factor(ui.mods()) * (TownNights.custom_factor(custom) if mode == "nightmare" else 1.0))
 		if mode == "nightmare":
-			factor.text += "      Threat %d / 30" % TownNights.threat(custom)
+			factor.text += Lang.t("      Threat %d / 30") % TownNights.threat(custom)
 	if mode == "seeded":
 		var names: Array = []
 		for k: String in TownNights.seeded(TownBook.week_seed()).beings:
 			names.append(TownNights.BEINGS[k].name)
-		v.add_child(_tag("This week:  " + ",  ".join(PackedStringArray(names)), 24, Look.RED, "strong"))
+		v.add_child(_tag(Lang.t("This week: ") + " " + ",  ".join(PackedStringArray(names)), 24, Look.RED, "strong"))
 	if mode == "nightmare":
 		var presets := _row(v)
 		for p: Array in PRESETS:
-			_small(ui.button(presets, "%s · %s" % [p[0], p[1]], "town_preset", p[2]))
+			_small(ui.button(presets, p[1], "town_preset", p[2]))
 		var grid := GridContainer.new()
 		grid.columns = 3
 		grid.add_theme_constant_override("h_separation", 16)
 		grid.add_theme_constant_override("v_separation", 0)
 		v.add_child(grid)
 		for id: String in ["aswang", "tiktik", "manananggal", "tikbalang", "white", "kapre", "pace"]:
-			grid.add_child(_tag("Dagsa · crowd" if id == "pace" else TownNights.BEINGS[id].name, 22, Look.PAPER, "strong"))
+			grid.add_child(_tag("Crowd" if id == "pace" else TownNights.BEINGS[id].name, 22, Look.PAPER, "strong"))
 			var n := _tag(str(custom[id]), 22, Look.AMBER, "strong")
 			var s := HSlider.new()
 			s.max_value = 5
@@ -94,7 +94,7 @@ func setup(mode: String) -> void:
 			grid.add_child(n)
 	for id: String in Modifiers.ALL:
 		var c := CheckButton.new()
-		c.text = "%s   x%.2f   %s" % [Modifiers.ALL[id].name, Modifiers.ALL[id].factor, Modifiers.ALL[id].en]
+		c.text = "%s   x%.2f   %s" % [Lang.t(Modifiers.ALL[id].name), Modifiers.ALL[id].factor, Lang.t(Modifiers.ALL[id].en)]
 		c.button_pressed = id in ui.mods()
 		c.toggled.connect(func(on: bool) -> void:
 			Sfx.play("ui", -4.0)
@@ -110,7 +110,7 @@ func setup(mode: String) -> void:
 		v.add_child(_tag("Starting again replaces the run you left unfinished.", 19, Look.RED))
 	ui.gap(v, 4)
 	var foot := _row(v)
-	var start := ui.button(foot, "Buksan ang tindahan   ·   Start", "town_start", mode)
+	var start := ui.button(foot, "Start", "town_start", mode)
 	ui.button(foot, "Back", "title" if mode == "town" else "challenges")
 	start.grab_focus.call_deferred()
 
@@ -119,7 +119,7 @@ func challenges() -> void:
 	v.add_child(_tag("MGA HAMON", 66, Look.PAPER, "title"))
 	for c: Array in [["Hamon ng Baryo", "One barangay night a week, the same for everyone.", "town_setup", "seeded"], ["Sariling Bangungot", "Build your own night, up to threat 30.", "town_setup", "nightmare"],
 			["Hamon ng Araw", "One long shift at the window, the same for everyone today.", "setup", "daily"], ["Walang Umaga", "Endless waves at the window.", "setup", "endless"]]:
-		ui.button(v, "%s\n%s" % [c[0], c[1]], c[2], c[3])
+		ui.button(v, "%s\n%s" % [Lang.t(c[0]), Lang.t(c[1])], c[2], c[3])
 	ui.gap(v, 6)
 	ui.button(v, "Back", "title")
 	ui.focus_first()
@@ -133,40 +133,40 @@ func evening(run: TownRun, focus := "") -> void:
 	top.add_child(_tag("BAGO MAGDILIM", 48, Look.PAPER, "title"))
 	var facts := _column(top, 600, 0)
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
-	facts.add_child(_tag("P%d in the tin%s" % [run.pesos, "      Debt P%d of P%d" % [run.debt, TownRun.DEBT_LIMIT] if run.debt > 0 else ""], 28, Look.RED if run.debt > 0 else Look.AMBER, "strong"))
+	facts.add_child(_tag(Lang.t("P%d in the tin") % run.pesos + (Lang.t("      Debt P%d of P%d") % [run.debt, TownRun.DEBT_LIMIT] if run.debt > 0 else ""), 28, Look.RED if run.debt > 0 else Look.AMBER, "strong"))
 	var bill: int = TownNights.BILLS[run.night]
-	facts.add_child(_tag("Night %d: %s.   Quota P%d.   %s" % [run.night + 1, next.title, next.quota, "Bill in the morning P%d." % bill if bill > 0 else "Lola comes home after this one."], 21))
+	facts.add_child(_tag(Lang.t("Night %d: %s.   Quota P%d.   %s") % [run.night + 1, Lang.t(next.title), next.quota, Lang.t("Bill in the morning P%d.") % bill if bill > 0 else Lang.t("Lola comes home after this one.")], 21))
 	var h := _row(v, 26)
 	var a := _column(h, 340)
-	a.add_child(_tag("Paninda · stock", 24, Look.AMBER, "strong"))
+	a.add_child(_tag("Stock", 24, Look.AMBER, "strong"))
 	var missing := 0
 	for id: String in Items.ALL:
 		var full: int = Items.ALL[id].stock
 		var cost := run.price(id)
 		missing += cost
-		_small(ui.button(a, "%s   %d/%d%s" % [Gear.describe(id).capitalize(), run.stock[id], full, "      P%d" % cost if cost > 0 else ""], "town_buy", id, cost > 0 and run.pesos >= cost), 19)
+		_small(ui.button(a, "%s   %d/%d%s" % [Lang.goods(id).capitalize(), run.stock[id], full, "      P%d" % cost if cost > 0 else ""], "town_buy", id, cost > 0 and run.pesos >= cost), 19)
 	var b := _column(h, 340)
-	b.add_child(_tag("Gamit · tools", 24, Look.AMBER, "strong"))
+	b.add_child(_tag("Tools", 24, Look.AMBER, "strong"))
 	for id: String in Gear.TOOLS:
 		var t: Dictionary = Gear.TOOLS[id]
 		var n: int = run.gear.get(id, 0)
-		_small(ui.button(b, "%s (%s)   have %d      P%d" % [String(t.name).capitalize(), t.en, n, run.price(id)], "town_buy", id, run.pesos >= run.price(id)), 20)
+		_small(ui.button(b, Lang.t("%s   have %d      P%d") % [Lang.goods(id).capitalize(), n, run.price(id)], "town_buy", id, run.pesos >= run.price(id)), 20)
 		b.add_child(ui.para(_tag(t.tip, 17), 330))
-	_small(ui.button(b, "Dasal at kandila (light a candle)   %d/%d      P%d" % [run.candles, run.max_candles(), run.price("dasal")], "town_buy", "dasal", run.candles < run.max_candles() and run.pesos >= run.price("dasal")), 20)
+	_small(ui.button(b, Lang.t("Light a candle   %d/%d      P%d") % [run.candles, run.max_candles(), run.price("dasal")], "town_buy", "dasal", run.candles < run.max_candles() and run.pesos >= run.price("dasal")), 20)
 	ui.gap(b, 4)
-	b.add_child(_tag("Mga kapitbahay · neighbours", 24, Look.AMBER, "strong"))
+	b.add_child(_tag("Neighbours", 24, Look.AMBER, "strong"))
 	b.add_child(ui.para(_tag(_people(run), 18), 330))
 	var c := _column(h, 390, 2)
-	c.add_child(_tag("Pagbabago · improvements", 24, Look.AMBER, "strong"))
+	c.add_child(_tag("Improvements", 24, Look.AMBER, "strong"))
 	for id: String in Gear.UPGRADES:
 		var u: Dictionary = Gear.UPGRADES[id]
 		var own := run.has(id)
-		var x := ui.button(c, "%s      %s\n%s" % [u.name, "installed" if own else "P%d" % u.cost, u.en], "town_buy", id, not own and run.pesos >= int(u.cost))
+		var x := ui.button(c, "%s      %s\n%s" % [Lang.t(u.name), Lang.t("installed") if own else "P%d" % u.cost, Lang.t(u.en)], "town_buy", id, not own and run.pesos >= int(u.cost))
 		_small(x, 17)
 		x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var foot := _row(v)
-	var go := ui.button(foot, "Buksan ang tindahan   ·   Open the store", "town_night")
-	ui.button(foot, "Restock everything   P%d" % missing, "town_restock", null, missing > 0 and run.pesos >= missing)
+	var go := ui.button(foot, "Open the store", "town_night")
+	ui.button(foot, Lang.t("Restock everything   P%d") % missing, "town_restock", null, missing > 0 and run.pesos >= missing)
 	ui.button(foot, "Mga Papel", "town_journal", "evening")
 	ui.button(foot, "Save and leave", "title")
 	for x: Button in ui._page.find_children("*", "Button", true, false):
@@ -186,13 +186,13 @@ func _people(run: TownRun) -> String:
 			friends.append(name)
 		elif int(run.trust[id]) < 0:
 			cold.append(name)
-	var out := "Help and deliveries earn trust. Friends bring gifts."
+	var out := Lang.t("Help and deliveries earn trust. Friends bring gifts.")
 	if not friends.is_empty():
-		out = "Friends: " + ", ".join(PackedStringArray(friends)) + "."
+		out = Lang.t("Friends: %s.") % ", ".join(PackedStringArray(friends))
 	if not cold.is_empty():
-		out += "\nWary of you: " + ", ".join(PackedStringArray(cold)) + "."
+		out += "\n" + Lang.t("Wary of you: %s.") % ", ".join(PackedStringArray(cold))
 	if not gone.is_empty():
-		out += "\nLost: %s. The barangay empties at %d." % [", ".join(PackedStringArray(gone)), TownRun.MAX_LOST]
+		out += "\n" + Lang.t("Lost: %s. The barangay empties at %d.") % [", ".join(PackedStringArray(gone)), TownRun.MAX_LOST]
 	return out
 
 # --- after a night
@@ -227,18 +227,18 @@ func morning(r: Dictionary, run: TownRun, over: String) -> void:
 	left.add_child(_tag("Blue is you. Drag to see where everything was. Green marks went well, red ones did not.", 17))
 	var right := _column(h, 560, 5)
 	right.add_child(_tag("UMAGA NA" if r.ending == "dawn" else "HINDI INABOT NG UMAGA", 58, Look.PAPER if r.ending == "dawn" else Look.RED, "title"))
-	right.add_child(_tag("Night %d   ·   %s" % [int(r.opening.get("night", 0)) + 1, r.title] if run.mode == "town" else r.title, 22))
+	right.add_child(_tag(Lang.t("Night %d   ·   %s") % [int(r.opening.get("night", 0)) + 1, Lang.t(r.title)] if run.mode == "town" else Lang.t(r.title), 22))
 	var row := _row(right, 26)
 	var gained: int = run.score() - int(r.before)
 	var rank: String = Scoring.rank(gained / run.factor(), {par = r.par}) if r.ending == "dawn" else "D"
 	row.add_child(_tag(rank, 112, {"S": Look.AMBER, "A": Look.GREEN}.get(rank, Look.PAPER), "title"))
 	var n := _column(row, 380, 0)
 	n.alignment = BoxContainer.ALIGNMENT_CENTER
-	n.add_child(_tag("Tonight  %d        Run  %d" % [gained, run.score()], 25, Look.PAPER, "strong"))
-	n.add_child(_tag("Sales P%d of P%d%s" % [r.earned, r.quota, "" if r.earned >= r.quota else "   short, and it cost a candle"], 22, Look.GREEN if r.earned >= r.quota else Look.RED, "strong"))
+	n.add_child(_tag(Lang.t("Tonight  %d        Run  %d") % [gained, run.score()], 25, Look.PAPER, "strong"))
+	n.add_child(_tag(Lang.t("Sales P%d of P%d%s") % [r.earned, r.quota, "" if r.earned >= r.quota else Lang.t("   short, and it cost a candle")], 22, Look.GREEN if r.earned >= r.quota else Look.RED, "strong"))
 	if run.last_bill > 0:
-		n.add_child(_tag("Bills P%d   Tin P%d%s" % [run.last_bill, run.pesos, "   Debt P%d" % run.debt if run.debt > 0 else ""], 22, Look.PAPER if run.debt == 0 else Look.RED, "strong"))
-	n.add_child(_tag("Candles %d      Best streak %d" % [run.candles, run.acc.best_streak], 22, Look.PAPER, "strong"))
+		n.add_child(_tag(Lang.t("Bills P%d   Tin P%d%s") % [run.last_bill, run.pesos, Lang.t("   Debt P%d") % run.debt if run.debt > 0 else ""], 22, Look.PAPER if run.debt == 0 else Look.RED, "strong"))
+	n.add_child(_tag(Lang.t("Candles %d      Best streak %d") % [run.candles, run.acc.best_streak], 22, Look.PAPER, "strong"))
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 14)
@@ -257,7 +257,7 @@ func morning(r: Dictionary, run: TownRun, over: String) -> void:
 	ui.gap(right, 4)
 	var foot := _row(right)
 	ui.button(foot, "Continue", "town_evening" if over == "" else "town_over")
-	ui.button(foot, "Panoorin   ·   Watch it again", "town_watch")
+	ui.button(foot, "Watch it again", "town_watch")
 	ui.focus_first()
 
 ## At most three plain lines: what cost the most, and what would have earned the most.
@@ -272,13 +272,13 @@ static func advice(r: Dictionary, run: TownRun) -> Array[String]:
 				harms[e.how] = int(harms.get(e.how, 0)) + 1
 	for how: String in harms:
 		if TownWords.HARM.has(how) and out.size() < 2:
-			out.append(TownWords.HARM[how][1])
+			out.append(Lang.pair(TownWords.HARM[how][0], TownWords.HARM[how][1]))
 	if n.get("turned_away", 0) > 0:
-		out.append("You shut out %d real neighbour%s. Count hands, then look for rain on the coat." % [n.turned_away, "" if n.turned_away == 1 else "s"])
+		out.append(Lang.t("You shut out %d real neighbours. Count hands, then look for rain on the coat.") % n.turned_away)
 	if n.get("walked_off", 0) > 1 and out.size() < 3:
-		out.append("%d customers gave up waiting. A repaired transformer brings them faster but keeps them safer." % n.walked_off)
+		out.append(Lang.t("%d customers gave up waiting. A repaired transformer brings them faster but keeps them safer.") % n.walked_off)
 	if out.is_empty() and r.ending == "dawn":
-		out.append("Malinis. Nothing was lost tonight." if r.mistakes == 0 else "Steady work. Deliveries and papers outside are worth the most.")
+		out.append("Nothing was lost tonight." if r.mistakes == 0 else "Steady work. Deliveries and papers outside are worth the most.")
 	return out.slice(0, 3)
 
 func finale(id: String, run: TownRun, practice: bool) -> void:
@@ -291,20 +291,20 @@ func finale(id: String, run: TownRun, practice: bool) -> void:
 		var left: Array = []
 		for act: Array in [["pahinga", "Rosa has not been laid to rest. Her altar is in the chapel."], ["katotohanan", "The truth was never told. The captain's radio is in the hall."], ["putol", "The bargain still stands. The well is behind the old house."]]:
 			if not run.flags.get(act[0], false):
-				left.append(act[1])
+				left.append(Lang.t(act[1]))
 		if not left.is_empty():
 			v.add_child(ui.para(_tag("\n".join(PackedStringArray(left)), 21, Look.AMBER), 740))
 	ui.gap(v, 6)
 	v.add_child(_tag(str(run.score()), 78, Look.AMBER, "title"))
 	_verdict = _tag("Practice run. Not filed as a record." if practice else "Checking the tape...", 24, Look.DIM, "strong")
 	v.add_child(_verdict)
-	v.add_child(_tag("Nights %d    Longest streak %d    Neighbours lost %d    Papers %d    %d:%02d on shift" % [run.night + 1, run.acc.best_streak, run.lost.size(), run.notes.size(), int(run.clock) / 60, int(run.clock) % 60], 21))
+	v.add_child(_tag(Lang.t("Nights %d    Longest streak %d    Neighbours lost %d    Papers %d    %d:%02d on shift") % [run.night + 1, run.acc.best_streak, run.lost.size(), run.notes.size(), int(run.clock) / 60, int(run.clock) % 60], 21))
 	ui.gap(v, 8)
-	ui.button(v, "Isa pa   ·   Again", "town_again")
+	ui.button(v, "Again", "town_again")
 	if run.mode == "town" and not good:
-		ui.button(v, "Ulitin ang gabing ito   ·   Try this night again, as practice", "town_retry")
+		ui.button(v, "Try this night again, as practice", "town_retry")
 		if not "may_gabay" in run.mods:
-			ui.button(v, "May Gabay   ·   Start again, guided: more warnings, more patience, score x0.6", "town_guided")
+			ui.button(v, "Start again, guided: more warnings, more patience, score x0.6", "town_guided")
 	ui.button(v, "Review the night", "town_review")
 	ui.button(v, "Title", "title")
 	ui.focus_first()
@@ -328,24 +328,23 @@ func journal(run: TownRun, back: String) -> void:
 		var n: Dictionary = TownStory.NOTES[id]
 		if id in have:
 			list.add_child(_tag(n.title, 23, {"relic": Color("d9c7e8"), "proof": Look.RED, "pact": Look.AMBER}.get(n.kind, Look.GREEN), "strong"))
-			list.add_child(ui.para(_tag(n.text, 19, Look.PAPER, "hand"), 640))
-			list.add_child(ui.para(_tag(n.en, 19), 640))
+			list.add_child(ui.para(_tag(Lang.pair(n.text, n.en), 19, Look.PAPER, "hand"), 640))
 	if list.get_child_count() == 0:
 		list.add_child(_tag("Nothing yet. Look for small glints where people used to live.", 22))
 	h.add_child(ui.scroller(list, Vector2(670, 430)))
 	var side := _column(h, 350, 7)
 	var relics := _count(have, TownStory.RELICS)
 	var proofs := _count(have, TownStory.PROOFS)
-	for part: Array in [["Mga gamit ni Rosa", Color("d9c7e8"), "%d of 3 found. Bring all three, and a candle, to the empty frame in the chapel." % relics, "pahinga"],
-			["Ebidensya", Look.RED, "%d of 5 found. Four are enough for the radio in the barangay hall, on the last night." % proofs, "katotohanan"],
+	for part: Array in [["Mga gamit ni Rosa", Color("d9c7e8"), Lang.t("%d of 3 found. Bring all three, and a candle, to the empty frame in the chapel.") % relics, "pahinga"],
+			["Ebidensya", Look.RED, Lang.t("%d of 5 found. Four are enough for the radio in the barangay hall, on the last night.") % proofs, "katotohanan"],
 			["Ang kasunduan", Look.AMBER, "You know how to end it: salt, in the well, on the last night." if "kasunduan" in have else "Lola promised something to someone. She wrote it down.", "putol"]]:
 		side.add_child(_tag(part[0], 25, part[1], "strong"))
 		side.add_child(ui.para(_tag("Done." if run and run.flags.get(part[3], false) else part[2], 20), 340))
-	side.add_child(_tag("Mga wakas · endings  %d / %d" % [Profile.town.endings.size(), TownStory.ENDINGS.size()], 23, Look.PAPER, "strong"))
+	side.add_child(_tag(Lang.t("Endings  %d / %d") % [Profile.town.endings.size(), TownStory.ENDINGS.size()], 23, Look.PAPER, "strong"))
 	var seen: Array = []
 	for id: String in Profile.town.endings:
 		if TownStory.ENDINGS.has(id):
-			seen.append(String(TownStory.ENDINGS[id][0]).capitalize())
+			seen.append(Lang.t(TownStory.ENDINGS[id][0]).capitalize())
 	side.add_child(ui.para(_tag(", ".join(PackedStringArray(seen)), 18), 340))
 	ui.gap(v, 4)
 	ui.button(_row(v), "Back", "town_evening" if back == "evening" else "records")
@@ -360,23 +359,23 @@ func looks() -> void:
 	v.add_child(ui.para(_tag("Earned by playing. None of it changes the odds.", 21), 470))
 	var worn := TownLooks.clean(Profile.town.looks, Profile.data.achievements)
 	for slot: String in TownLooks.SLOTS:
-		v.add_child(_tag({"paint": "Pintura · paint", "charm": "Sabit sa bintana · window charm", "coat": "Kapote · your coat in shared games"}[slot], 23, Look.AMBER, "strong"))
+		v.add_child(_tag({"paint": "Paint", "charm": "Window charm", "coat": "Your coat in shared games"}[slot], 23, Look.AMBER, "strong"))
 		var grid := HFlowContainer.new()
 		grid.custom_minimum_size.x = 480
 		v.add_child(grid)
 		for id: String in TownLooks.SLOTS[slot]:
 			var t: Dictionary = TownLooks.SLOTS[slot][id]
 			var mine := TownLooks.owned(slot, id, Profile.data.achievements)
-			var b := _small(ui.button(grid, ("● " if worn[slot] == id else "") + String(t.name), "town_wear", [slot, id], mine), 19)
-			b.tooltip_text = t.en if mine else "Locked: " + String(Profile.ACHIEVEMENTS[t.needs][1])
+			var b := _small(ui.button(grid, ("● " if worn[slot] == id else "") + Lang.pair(t.name, t.en), "town_wear", [slot, id], mine), 19)
+			b.tooltip_text = "" if mine else Lang.t("Locked: %s") % Lang.t(Profile.ACHIEVEMENTS[t.needs][1])
 	var next: Array = []
 	for slot: String in TownLooks.SLOTS:
 		for id: String in TownLooks.SLOTS[slot]:
 			var t: Dictionary = TownLooks.SLOTS[slot][id]
 			if not TownLooks.owned(slot, id, Profile.data.achievements) and next.size() < 3:
-				next.append("%s: %s" % [t.en, Profile.ACHIEVEMENTS[t.needs][1]])
+				next.append("%s: %s" % [Lang.pair(t.name, t.en), Lang.t(Profile.ACHIEVEMENTS[t.needs][1])])
 	if not next.is_empty():
-		v.add_child(ui.para(_tag("To earn next\n" + "\n".join(PackedStringArray(next)), 18), 470))
+		v.add_child(ui.para(_tag(Lang.t("To earn next") + "\n" + "\n".join(PackedStringArray(next)), 18), 470))
 	ui.button(v, "Back", "records")
 	ui.focus_first()
 
@@ -387,11 +386,11 @@ func _board_name(key: String) -> String:
 	var name := bits[0]
 	if name.begins_with("seeded/"):
 		var n := int(name.get_slice("/", 1)) - 700000
-		name = "Hamon ng Baryo, " + ("this week" if n == TownBook.week() else "%d week%s ago" % [TownBook.week() - n, "" if TownBook.week() - n == 1 else "s"])
+		name = Lang.t("Hamon ng Baryo") + ", " + (Lang.t("this week") if n == TownBook.week() else (Lang.t("last week") if n == TownBook.week() - 1 else Lang.t("%d weeks ago") % (TownBook.week() - n)))
 	else:
-		name = {"town": "Ang Baryo", "nightmare": "Sariling Bangungot"}.get(name, name)
+		name = Lang.t({"town": "Ang Baryo", "nightmare": "Sariling Bangungot"}.get(name, name))
 	for m in bits.slice(1):
-		name += "  +" + String(Modifiers.ALL[m].name)
+		name += "  +" + Lang.t(Modifiers.ALL[m].name)
 	return name
 
 func boards(open := "", note := "") -> void:
@@ -423,7 +422,7 @@ func boards(open := "", note := "") -> void:
 		var l := _tag("%d.   %d   %s" % [i + 1, int(r.score), r.who], 24, Look.AMBER if i == 0 else Look.PAPER, "strong")
 		l.custom_minimum_size.x = 300
 		line.add_child(l)
-		var end: String = TownStory.ENDINGS[r.result][0] if TownStory.ENDINGS.has(r.result) else r.result
+		var end: String = Lang.t(TownStory.ENDINGS[r.result][0]) if TownStory.ENDINGS.has(r.result) else r.result
 		var d := _tag(end.capitalize(), 18)
 		d.custom_minimum_size.x = 170
 		d.clip_text = true

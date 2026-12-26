@@ -66,7 +66,7 @@ func _ready() -> void:
 	add_child(night)
 	await get_tree().process_frame
 	var h := night.hud
-	h._show_prompt("Ibigay|Hand it over", true)
+	h._show_prompt("Ibigay|Hand it over")
 	h.speak("Aling Nena", "Pabili ng kape, 'nak. Ang lakas ng ulan!", "Coffee, please.", 9.0)
 	h.hint("Tumapat sa butas ng bubong.", "Stand below a hole in the roof.")
 	h.lesson("Umuulan. Ang tao, basa.", "It was dry. Nobody walks here dry tonight.")
@@ -75,7 +75,7 @@ func _ready() -> void:
 	for i in 3:
 		await get_tree().process_frame
 	h._ask.visible = true
-	var boxes := {prompt = h._ask, name = h._name, line = h._line, english = h._line_en, hint = h._hint_box, lesson = h._lesson, text = h._toast}
+	var boxes := {prompt = h._ask, name = h._name, line = h._line, hint = h._hint_box, lesson = h._lesson, text = h._toast}
 	var names := boxes.keys()
 	for i in names.size():
 		for j in range(i + 1, names.size()):

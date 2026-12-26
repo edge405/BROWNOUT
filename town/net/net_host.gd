@@ -21,7 +21,7 @@ var _brief := {}
 
 func open(card: Dictionary, address := "*", port := Wire.PORT) -> String:
 	if wire.listen(address, port, 4) != OK:
-		return "Could not open port %d. Is another game already hosting here?" % port
+		return Lang.t("Could not open port %d. Is another game already hosting here?") % port
 	_token = Crypto.new().generate_random_bytes(12).hex_encode()
 	_card = {game = "BROWNOUT", proto = Wire.PROTO, port = port}
 	_card.merge(card)

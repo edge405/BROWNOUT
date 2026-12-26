@@ -6,7 +6,9 @@ extends RefCounted
 const TICK := 1.0 / 60.0
 const LAMP := 100.0
 const HOME := Vector2(0.0, 3.9)
-const RECALL_COST := 18.0            ## Lamp light spent to bring someone back.
+const RECALL_COST := 16.0            ## Lamp light spent to bring someone back the first time,
+const RECALL_MORE := 7.0             ## and this much more each time after, except on the gentle level.
+const FEED_RATE := 3.0               ## However many are at the lamp, it takes half a minute to put out. Time enough to come back.
 const GAS_LIGHT := 9.0
 const SERVE_AT := Vector2(0.0, 0.95)
 
@@ -33,7 +35,7 @@ var bell_left := true
 var lamp := LAMP
 var boss: Beast
 var director := Director.new()
-var memory := {guard = 0.0, dodge = 0.0, ranged = 0.0, melee = 0.0, traps = 0.0}
+var memory := {guard = 0.0, dodge = 0.0, ranged = 0.0, melee = 0.0, traps = 0.0, mash = 0.0}
 var learned := {}
 var events: Array[Dictionary] = []
 var blessed := false
@@ -45,6 +47,7 @@ var tally := {nests = 0, lamp_low = LAMP, sales = 0, killed = {}, dusk = 0.0, bo
 var _ids := 0
 var _claims := {}                    ## Beast id to the fighter whose attention it has.
 var _next_blow := 0.0
+var _feed_room := 6.0
 
 func _init(night_: int, level_: String, seed_: int, crew: Array = [1], settings := {}) -> void:
 	night = night_
@@ -97,6 +100,7 @@ func step(intents: Dictionary) -> void:
 	for id: int in fighters:
 		(fighters[id] as Fighter).step(intents.get(id, Intent.new()), TICK)
 	_light()
+	_feed_room = minf(6.0, _feed_room + FEED_RATE * (0.5 if phase == "boss" else 1.0) * TICK)
 	for b: Beast in beasts.duplicate():
 		if b.hp > 0.0:
 			b.step(TICK)
@@ -147,6 +151,10 @@ func dim(by: float, from: Beast) -> void:
 	if over != "" or by <= 0.0:
 		return
 	if from:
+		by = minf(by, _feed_room)
+		_feed_room -= by
+		if by <= 0.05:
+			return
 		tell("dim", Field.LAMP, {n = by, kind = from.kind})
 	lamp -= by
 	tally.lamp_low = minf(tally.lamp_low, lamp)
@@ -162,11 +170,15 @@ func _end(how: String) -> void:
 		over = how
 		tell("end", Field.LAMP, {how = how})
 
-func fallen(_f: Fighter) -> void:
+## What the next fall costs. Someone who keeps falling is running the lamp dry.
+func recall_cost(f: Fighter, before := -1) -> float:
+	return RECALL_COST + (RECALL_MORE * mini(before if before >= 0 else f.tally.falls, 3) if level != "madali" else 0.0)
+
+func fallen(f: Fighter) -> void:
 	for b: Beast in beasts:
 		if b.prey and not b.prey.alive():
 			release(b)
-	dim(RECALL_COST, null)
+	dim(recall_cost(f, f.tally.falls - 1), null)
 
 func recall(f: Fighter) -> void:
 	if over != "":
@@ -222,6 +234,8 @@ func company(b: Beast) -> int:
 
 func habit(what: String) -> float:
 	## 0..1, how much of the recent fighting looked like this.
+	if what == "mash":
+		return clampf(memory.mash / 14.0, 0.0, 1.0)
 	var sum: float = memory.guard + memory.dodge + memory.ranged + memory.melee * 0.5 + 6.0
 	return clampf(memory[what] * 2.0 / sum, 0.0, 1.0)
 
@@ -1002,7 +1016,7 @@ func _sell(f: Fighter) -> void:
 
 ## How the crew stood when the boss arrived.
 func remember() -> Dictionary:
-	var out := {t = t, lamp = maxf(lamp, 55.0), nests = nests.map(func(n: Dictionary) -> bool: return n.dead), builds = [], crew = {}, friend = tally.friend}
+	var out := {t = t, lamp = maxf(lamp, 55.0), nests = nests.map(func(n: Dictionary) -> bool: return n.dead), builds = [], crew = {}, friend = tally.friend, dusk = tally.dusk}
 	for b: Dictionary in builds.values():
 		out.builds.append(b.duplicate())
 	for f: Fighter in fighters.values():
@@ -1012,6 +1026,7 @@ func remember() -> Dictionary:
 ## Starts from there instead of from dusk. Everyone is rested; nests that stood still stand.
 func resume(from: Dictionary) -> void:
 	t = from.t
+	tally.dusk = from.dusk
 	lamp = from.lamp
 	for i in nests.size():
 		if from.nests[i]:
