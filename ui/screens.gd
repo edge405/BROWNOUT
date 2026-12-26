@@ -32,6 +32,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.theme = Look.theme()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE      # It outlives every page, and must not hold the mouse during a night.
 	add_child(_root)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE

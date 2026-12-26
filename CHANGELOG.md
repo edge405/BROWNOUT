@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1
+
+- Fixed: the mouse could not turn the view during a night.
+
 ## 3.0.0
 
 - Changed: every neighbour and creature is new, with real anatomy, expressions, cloth, hair and movement.
