@@ -101,7 +101,7 @@ static func _walls(b: MeshBatch, _town: bool) -> void:
 		b.box("dark", c + Vector3(sin(hand[0]), cos(hand[0]), 0) * hand[1] * 0.5 + Vector3(0, 0, 0.024), Vector3(hand[2], hand[1], 0.002), Color("14110f"), Basis(Vector3.BACK, -hand[0]), 0.0)
 	# The family, on the wall by the back door.
 	var back := Basis(Vector3.UP, PI)
-	for p: Array in [["lolo", Vector3(2.98, 1.90, 4.985), 0.20, 0.02], ["lola", Vector3(2.71, 1.93, 4.985), 0.20, -0.015], ["mag_anak", Vector3(2.84, 1.55, 4.985), 0.23, 0.05]]:
+	for p: Array in [["lolo", Vector3(2.98, 2.37, 4.985), 0.20, 0.02], ["lola", Vector3(2.70, 2.38, 4.985), 0.20, -0.015], ["mag_anak", Vector3(2.85, 2.01, 4.985), 0.23, 0.05]]:
 		var turn: Basis = back * Basis(Vector3.BACK, p[3])
 		var high: float = p[2] * 1.33
 		b.box("wood", p[1], Vector3(p[2] + 0.045, high + 0.045, 0.022), Color("4c2f20"), turn, 0.006)

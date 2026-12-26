@@ -4,9 +4,15 @@ extends RefCounted
 
 static var _cache := {}
 
-static func surface(id: String) -> StandardMaterial3D:
+static func surface(id: String) -> Material:
 	if _cache.has(id):
 		return _cache[id]
+	if id == "plants":
+		var p := ShaderMaterial.new()
+		p.shader = preload("res://shaders/plants.gdshader")
+		p.set_shader_parameter("sheet", load("res://assets/textures/plants.png"))
+		_cache[id] = p
+		return p
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true

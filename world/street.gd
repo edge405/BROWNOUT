@@ -2,11 +2,18 @@ class_name Street
 extends Node3D
 ## The lane outside, the storm over it, and the light of the whole scene.
 
+## Who lives opposite the window.
+const ACROSS: Array[Dictionary] = [
+	{id = "tess", rect = Rect2(-10.0, -13.2, 6.0, 6.0), door = Vector2(-7.0, -6.7), face = 1, wall = "paint", tint = "9a7f86", salt = 4},
+	{id = "joy", rect = Rect2(-2.7, -13.2, 6.0, 6.0), door = Vector2(0.35, -6.7), face = 1, wall = "paint", tint = "7f94a0", salt = 3},
+	{id = "boyet", rect = Rect2(4.7, -13.2, 6.5, 6.0), door = Vector2(7.4, -6.7), face = 1, wall = "block", tint = "85807a", salt = 6},
+]
+
 var env := Environment.new()
 var _sun := DirectionalLight3D.new()
 var _rim := OmniLight3D.new()
 var _rain: Array[GPUParticles3D] = []
-var _windows: Array[MeshInstance3D] = []
+var _windows: Array = []
 var _flash := 0.0
 var _next_flash := 9.0
 var _dawn := 0.0
@@ -29,8 +36,15 @@ func _ready() -> void:
 func _build_lane(b: MeshBatch) -> void:
 	b.box("asphalt", Vector3(0, -0.06, -5.2), Vector3(26, 0.1, 9.4), Color("b4b8bf"), Basis.IDENTITY, 0.0)
 	b.box("cement", Vector3(0, -0.02, -0.95), Vector3(9, 0.09, 1.1), Color("85857f"))
-	for i in 5:
-		_house(b, -9.2 + i * 4.6, i)
+	for h: Dictionary in ACROSS:
+		_windows.append_array(Homes.new(b, h, h.salt).light(self))
+	Roadside.drain(b, -6.75, 13.0, [-7.0, 0.35, 7.4] as Array[float])
+	for i in 9:
+		var x := -11.0 + i * 2.7
+		if absf(x - 0.35) > 1.2:
+			Plants.tuft(b, Vector3(x, 0, -6.42), 0.25 + 0.12 * sin(i * 2.1), i)
+	for i in 6:
+		Plants.coconut(b, Vector3(-14.0 + i * 5.6, 0, -15.5 - 1.5 * sin(i * 2.0)), 7.5 + sin(i * 1.7), i)
 	for x: float in [-3.6, 4.4]:
 		b.rod("cement", Vector3(x, 0, -4.9), Vector3(x + 0.05, 6.2, -4.95), 0.11, Color("8c8a84"), 10)
 		b.box("wood", Vector3(x, 5.5, -4.95), Vector3(1.5, 0.09, 0.09), Color("5d4030"))
@@ -38,63 +52,13 @@ func _build_lane(b: MeshBatch) -> void:
 		for s in 12:
 			var f := func(t: float) -> Vector3: return Vector3(lerpf(-13, 13, t), 5.45 + k * 0.10 - 0.55 * sin(fmod(t * 3.25 + 0.05, 1.0) * PI), -4.9 - k * 0.09)
 			b.rod("dark", f.call(s / 12.0), f.call((s + 1) / 12.0), 0.011, Color("0c0d0f"), 4)
-	_tricycle(b, Vector3(-2.55, 0, -3.9))
-	_banana(b, Vector3(3.0, 0, -5.6))
+	Roadside.tricycle(b, Vector3(-3.1, 0, -4.6))
+	Plants.banana(b, Vector3(4.05, 0, -7.6), 3)
 
 func _weather_parts() -> void:
 	_make_rain(Vector3(0, 4.2, -3.6), Vector3(6.5, 0.1, 2.5), 900, 0.62)
 	_make_rain(Vector3(0.4, 4.2, 7.0), Vector3(1.7, 0.1, 1.5), 160, 0.55)
 	_eaves()
-
-func _house(b: MeshBatch, x: float, i: int) -> void:
-	var z := -8.6 - _rng.randf() * 0.6
-	var h := 2.7 + _rng.randf() * 0.5
-	var wall: String = ["block", "paint", "block", "paint", "block"][i]
-	b.box(wall, Vector3(x, h * 0.5, z), Vector3(4.1, h, 2.8), Color(["8d8a83", "8a6f5b", "7f8a8c", "66806f", "928a7c"][i]), Basis.IDENTITY, 0.0)
-	b.box("gi", Vector3(x, h + 0.15, z + 0.35), Vector3(4.6, 0.03, 3.9), Color("8a8780"), Basis(Vector3.RIGHT, 0.13), 0.0)
-	b.box("wood", Vector3(x + 1.1, 1.05, z + 1.42), Vector3(0.86, 2.1, 0.06), Color("4e372b"))
-	b.box("wood", Vector3(x - 0.8, 1.55, z + 1.43), Vector3(1.36, 1.06, 0.07), Color("54392c"))
-	for k in 7:
-		b.box("matte", Vector3(x - 0.8, 1.13 + k * 0.14, z + 1.48), Vector3(1.2, 0.09, 0.012), Color("55605f"), Basis(Vector3.RIGHT, 0.6), 0.0)
-	var glow := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1.2, 0.95)
-	glow.mesh = q
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color("d9924a") * (0.9 if i % 2 else 0.5)
-	glow.material_override = m
-	add_child(glow)
-	glow.position = Vector3(x - 0.8, 1.55, z + 1.47)
-	_windows.append(glow)
-	# Laundry pole, pots.
-	b.lathe("matte", Vector3(x + 0.3, 0, z + 1.75), [[0.0, 0.0], [0.13, 0.0], [0.18, 0.26], [0.15, 0.26], [0.0, 0.22]], Color("7e4a33"), 12)
-	for k in 5:
-		b.box("matte", Vector3(x + 0.3, 0.42, z + 1.75), Vector3(0.05, 0.5, 0.012), Color("2f4a2c"), Basis(Vector3.UP, k * 1.26) * Basis(Vector3.RIGHT, 0.5), 0.0)
-
-func _tricycle(b: MeshBatch, at: Vector3) -> void:
-	for z: float in [-0.62, 0.62]:
-		b.tube("dark", at + Vector3(z, 0.30, 0.55), 0.30, 0.10, Color("15161a"), Basis(Vector3.RIGHT, PI * 0.5), 18)
-	b.box("metal", at + Vector3(0.0, 0.62, 0.55), Vector3(0.85, 0.22, 0.24), Color("2b4d86"), Basis.IDENTITY, 0.05)
-	b.box("dark", at + Vector3(-0.22, 0.78, 0.55), Vector3(0.62, 0.09, 0.24), Color("1b1b1d"), Basis.IDENTITY, 0.03)
-	b.rod("metal", at + Vector3(0.62, 0.30, 0.55), at + Vector3(0.45, 1.02, 0.55), 0.022, Color("9a9c9c"))
-	b.rod("metal", at + Vector3(0.45, 1.02, 0.25), at + Vector3(0.45, 1.02, 0.85), 0.016, Color("9a9c9c"))
-	b.box("metal", at + Vector3(0.05, 0.62, -0.25), Vector3(1.25, 0.62, 0.82), Color("9c2a21"), Basis.IDENTITY, 0.05)
-	b.box("metal", at + Vector3(0.0, 1.58, -0.22), Vector3(1.45, 0.05, 0.95), Color("a7a9a4"), Basis.IDENTITY, 0.02)
-	for x: float in [-0.55, 0.62]:
-		b.rod("metal", at + Vector3(x, 0.9, -0.62), at + Vector3(x, 1.57, -0.62), 0.018, Color("8d8f8c"))
-		b.rod("metal", at + Vector3(x, 0.9, 0.12), at + Vector3(x, 1.57, 0.12), 0.018, Color("8d8f8c"))
-	b.tube("dark", at + Vector3(0.0, 0.24, -0.68), 0.24, 0.08, Color("15161a"), Basis(Vector3.RIGHT, PI * 0.5), 16)
-
-func _banana(b: MeshBatch, at: Vector3) -> void:
-	b.lathe("matte", at, [[0.13, 0.0], [0.10, 1.6], [0.05, 2.3]], Color("4c5b36"), 10)
-	for i in 8:
-		var turn := Basis(Vector3.UP, i * 0.83)
-		var from := at + Vector3(0, 2.2, 0)
-		for s in 6:
-			var t := s / 6.0
-			var p := from + turn * Vector3(0, sin(t * 2.2) * 0.55 - t * t * 0.9, t * 1.9)
-			b.box("matte", p, Vector3(0.42 * sin((t + 0.12) * 2.7), 0.008, 0.36), Color("2f5a2e").darkened(t * 0.2), turn * Basis(Vector3.RIGHT, t * 1.35 - 0.7), 0.0)
 
 func _atmosphere() -> void:
 	env.background_mode = Environment.BG_COLOR
@@ -223,8 +187,7 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 2.4)
 	if _dawning:
 		_dawn = minf(1.0, _dawn + delta / 5.0)
-	for i in _windows.size():
-		_windows[i].visible = _lights_on or i == 3
+	Homes.keep_lights(_windows, _lights_on)
 	_tint()
 
 func _tint() -> void:

@@ -9,7 +9,7 @@ Created for BROWNOUT by code in this repository. No samples, scans or photograph
 | `assets/figures/*.glb`: ten neighbours, the creatures, wings and loose arms, with their clothes and hair | `art/blender/` (Blender 4.5), on the base anatomy below |
 | `assets/textures/skin/*.png`, `assets/textures/skin_*.png` | `art/blender/paint.py`, `art/blender/prep.py` |
 | `assets/models/tiktik_bird.glb` | `art/bird.py`, `art/glb.py` (signed distance fields) |
-| `assets/textures/*.png`, `assets/labels/*.png`, `assets/icon.png` | `art/textures.py`, `art/goods.py` |
+| `assets/textures/*.png`, `assets/labels/*.png`, `assets/icon.png` | `art/textures.py`, `art/goods.py`, `art/barangay.py` |
 | `assets/audio/*.wav`, including the radio waltz | `art/sounds.py`, `art/sounds_town.py`, `art/synth.py` (synthesis) |
 | Store, street, yard, goods | `world/*.gd` at runtime |
 | Barangay, creature bodies, tools, window charms | `town/view/*.gd`, `world/store.gd` at runtime |

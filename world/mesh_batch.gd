@@ -129,6 +129,13 @@ func patch(material: String, rows: Array[PackedVector3Array], uv: Rect2, color :
 				st.set_uv(uv.position + uv.size * Vector2(float(x) / (w - 1), float(y) / (h - 1)))
 				st.add_vertex(rows[y][x])
 
+## A flat sheet with two faces, corners clockwise from its top left. The texture's U runs along the top edge at real scale.
+func plate(material: String, a: Vector3, b_: Vector3, c: Vector3, d: Vector3, color := Color.WHITE, shift := Vector2.ZERO) -> void:
+	var size := Vector2(maxf(a.distance_to(b_), d.distance_to(c)), a.distance_to(d)) / TILE
+	patch(material, [PackedVector3Array([a, b_]), PackedVector3Array([d, c])], Rect2(shift, size), color)
+	var back := (b_ - a).cross(a - d).normalized() * -0.006
+	patch(material, [PackedVector3Array([b_ + back, a + back]), PackedVector3Array([c + back, d + back])], Rect2(shift + Vector2(size.x, 0), size * Vector2(-1, 1)), color)
+
 ## Flat card carrying a whole texture once, for sprays of leaves.
 func card(material: String, at: Vector3, size: float, turn: Basis, color := Color.WHITE) -> void:
 	var st := _tool(material)

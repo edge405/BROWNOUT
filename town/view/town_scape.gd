@@ -6,7 +6,7 @@ var sky: Dictionary = TownNights.WEATHER.ulan
 var lamps: Array[OmniLight3D] = []
 var doors: Array[Node3D] = []
 var _lamp_glass: Array[MeshInstance3D] = []
-var _panes: Array = []       ## [mesh, house index]
+var _panes: Array = []       ## Windows as Homes made them.
 var _door_now: Array[float] = []
 var _door_want: Array[float] = []
 var _planks: Array[Node3D] = []
@@ -58,76 +58,34 @@ func _ground(b: MeshBatch) -> void:
 	_slab(b, "cement", Rect2(-8.0, 0.4, 4.5, 12.0), -0.022, 0.03, Color("7a7972"))
 
 func _home(b: MeshBatch, h: Dictionary, i: int) -> void:
+	if not h.get("shop", false):
+		_panes.append_array(Homes.new(b, h, i).light(self))
+		return
 	var r: Rect2 = h.rect
 	var c := r.get_center()
 	var f: float = h.face
 	var tall := 2.75 + (i * 37 % 10) * 0.06
 	var tint := Color(h.tint)
-	b.box("block", Vector3(c.x, 0.5, c.y), Vector3(r.size.x, 1.0, r.size.y), tint.darkened(0.12), Basis.IDENTITY, 0.0)
-	b.box(h.wall, Vector3(c.x, 1.0 + (tall - 1.0) * 0.5, c.y), Vector3(r.size.x - 0.06, tall - 1.0, r.size.y - 0.06), tint, Basis.IDENTITY, 0.0)
-	# Rust-streaked pitched roof with a deep eave on the lane side.
-	var rise := 0.20
-	for s: float in [-1.0, 1.0]:
-		var half := r.size.y * 0.5 + 0.55
-		b.box("gi", Vector3(c.x, tall + 0.10 + half * 0.5 * tan(rise), c.y + s * half * 0.5), Vector3(r.size.x + 1.0, 0.025, half / cos(rise) + 0.05), Color("8d8a82").lerp(Color("7d5a46"), 0.25 + 0.1 * (i % 4)), Basis(Vector3.RIGHT, s * rise), 0.0)
-	b.box("gi", Vector3(c.x, tall + 0.14 + (r.size.y * 0.5 + 0.55) * tan(rise), c.y), Vector3(r.size.x + 1.0, 0.05, 0.30), Color("76736c"))
-	for s: float in [-1.0, 1.0]:
-		b.box(h.wall, Vector3(c.x + s * (r.size.x * 0.5 - 0.05), tall + 0.22, c.y), Vector3(0.06, 0.66, r.size.y * 0.55), tint.darkened(0.1), Basis.IDENTITY, 0.0)
 	var z := c.y + f * r.size.y * 0.5
-	var d: Vector2 = h.door
-	if h.get("shop", false):
-		b.box("gi", Vector3(c.x, 1.25, z + f * 0.03), Vector3(r.size.x * 0.72, 2.3, 0.05), Color("7f8f93"), Basis.IDENTITY, 0.0)
-		for k in 11:
-			b.box("metal", Vector3(c.x, 0.25 + k * 0.2, z + f * 0.07), Vector3(r.size.x * 0.72, 0.03, 0.03), Color("65757a"))
-		return
-	# Door, step, window with jalousies, awning.
-	b.box("wood", Vector3(d.x, 1.03, z + f * 0.03), Vector3(0.92, 2.06, 0.07), Color("5a4032"))
-	b.box("wood", Vector3(d.x, 1.03, z + f * 0.02), Vector3(1.10, 2.20, 0.06), Color("3e2c23"))
-	b.tube("metal", Vector3(d.x + 0.34, 1.0, z + f * 0.09), 0.026, 0.05, Color("b5a672"), Basis(Vector3.RIGHT, PI * 0.5))
-	b.box("cement", Vector3(d.x, 0.05, z + f * 0.32), Vector3(1.4, 0.14, 0.55), Color("85857f"))
-	for side: float in [-1.0, 1.0]:
-		var x := d.x + side * 1.9
-		if absf(x - c.x) > r.size.x * 0.5 - 0.7:
-			continue
-		b.box("wood", Vector3(x, 1.55, z + f * 0.03), Vector3(1.36, 1.10, 0.07), Color("54392c"))
-		for k in 7:
-			b.box("glass", Vector3(x, 1.12 + k * 0.145, z + f * 0.095), Vector3(1.2, 0.10, 0.012), Color("4c5a5e"), Basis(Vector3.RIGHT, 0.6 * f), 0.0)
-		for k in 6:
-			b.rod("metal", Vector3(x - 0.55 + k * 0.22, 1.03, z + f * 0.15), Vector3(x - 0.55 + k * 0.22, 2.07, z + f * 0.15), 0.007, Color("3d3f3d"), 5)
-		b.box("gi", Vector3(x, 2.28, z + f * 0.38), Vector3(1.7, 0.02, 0.8), Color("84807a"), Basis(Vector3.RIGHT, 0.30 * f), 0.0)
-		var glow := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(1.2, 0.98)
-		glow.mesh = q
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color("d9924a") * 0.42
-		glow.material_override = m
-		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(glow)
-		glow.position = Vector3(x, 1.55, z + f * 0.075)
-		glow.rotation.y = 0.0 if f > 0.0 else PI
-		_panes.append([glow, i])
-	# What people leave outside.
-	var px := d.x + (1.0 if i % 2 else -1.0) * 0.95
-	b.lathe("matte", Vector3(px, 0, z + f * 0.45), [[0.0, 0.0], [0.14, 0.0], [0.19, 0.28], [0.16, 0.28], [0.0, 0.23]], Color("7e4a33"), 12)
-	_fern(b, Vector3(px, 0.26, z + f * 0.45), 0.5, i)
-	for k in 2:
-		b.box("plastic", Vector3(d.x - 0.2 + k * 0.13, 0.135, z + f * 0.42), Vector3(0.09, 0.025, 0.24), [Color("2f6fa8"), Color("a83232"), Color("3d7a45")][i % 3], Basis(Vector3.UP, 0.12 * (k * 2 - 1)))
-	# Tank and gutter.
-	b.lathe("plastic", Vector3(r.position.x + 0.45, 0, z - f * (r.size.y + 0.45)), [[0.28, 0.0], [0.30, 0.04], [0.30, 0.85], [0.27, 0.87], [0.0, 0.80]], Color("28527a").lerp(Color("6a3a2a"), float(i % 3) * 0.4), 14)
-
-func _fern(b: MeshBatch, at: Vector3, size: float, salt: int) -> void:
-	for k in 9:
-		var turn := Basis(Vector3.UP, k * 0.72 + salt)
-		var pts: Array[Vector3] = []
-		var wide: Array[float] = []
-		var long := size * (0.75 + 0.35 * absf(sin(k * 2.7 + salt)))
-		for q in 6:
-			var t := q / 5.0
-			pts.append(at + turn * Vector3(0, long * (sin(t * 2.3) * 0.85), long * t * 0.85))
-			wide.append(size * 0.075 * sin((t * 0.88 + 0.10) * PI))
-		b.ribbon("matte", pts, wide, turn * Vector3.RIGHT, Color("45693a").darkened(0.10 * (k % 4)), 0.35)
+	b.box("block", Vector3(c.x, 0.5, c.y), Vector3(r.size.x, 1.0, r.size.y), tint.darkened(0.12), Basis.IDENTITY, 0.0)
+	b.box(h.wall, Vector3(c.x, 1.0 + (tall - 0.4) * 0.5, c.y), Vector3(r.size.x - 0.06, tall - 0.4, r.size.y - 0.06), tint, Basis.IDENTITY, 0.0)
+	# A shop front: parapet, roll-up shutter, a strip of awning.
+	b.box("cement", Vector3(c.x, tall + 0.62, c.y), Vector3(r.size.x + 0.2, 0.10, r.size.y + 0.2), Color("8d8a82"))
+	var x := r.size.x * 0.36
+	for k in 24:
+		b.box("metal", Vector3(c.x, 0.10 + k * 0.095, z + f * (0.05 + 0.012 * (k % 2))), Vector3(x * 2.0, 0.088, 0.03), Color("7d8a8c").darkened(0.06 * (k % 3)), Basis.IDENTITY, 0.012)
+	for s: float in [-1.0, 1.0]:
+		b.box("metal", Vector3(c.x + s * (x + 0.05), 1.2, z + f * 0.07), Vector3(0.10, 2.4, 0.12), Color("5a6467"))
+	b.box("metal", Vector3(c.x, 2.40, z + f * 0.12), Vector3(x * 2.0 + 0.2, 0.22, 0.24), Color("6a7678"))
+	b.box("metal", Vector3(c.x, 0.16, z + f * 0.11), Vector3(0.18, 0.07, 0.06), Color("b59a4a"))
+	if h.id == "barbero":
+		for k in 12:
+			b.tube("plastic", Vector3(c.x + x + 0.45, 1.25 + k * 0.07, z + f * 0.16), 0.07, 0.07, [Color("b8322a"), Color("e9e4d8"), Color("2c4f94")][k % 3], Basis.IDENTITY, 14)
+	else:
+		for t: Vector2 in [Vector2(0.60, 0.18), Vector2(0.18, 0.60)]:
+			b.box("plastic", Vector3(c.x + x + 0.55, 3.25, z + f * 0.45), Vector3(0.06, t.y, t.x), Color("2f8a4e"))
+		b.rod("metal", Vector3(c.x + x + 0.55, 3.25, z), Vector3(c.x + x + 0.55, 3.25, z + f * 0.2), 0.015, Color("6a7678"))
+	Plants.potted(b, Vector3(c.x - x - 0.5, 0, z + f * 0.25), i * 3, 1.1)
 
 func _hall(b: MeshBatch, h: Dictionary) -> void:
 	var r: Rect2 = h.rect
@@ -406,31 +364,18 @@ func _trees(b: MeshBatch) -> void:
 
 func _grove(b: MeshBatch) -> void:
 	for p in TownMap.bananas():
-		_banana_tall(b, Vector3(p.x, 0, p.y), int(p.x * 7.0 + p.y * 13.0))
+		Plants.banana(b, Vector3(p.x, 0, p.y), int(p.x * 7.0 + p.y * 13.0))
 	for h: Dictionary in TownMap.HIDES:
 		if h.kind == "bush":
-			for k in 5:
-				_fern(b, Vector3(h.at.x + sin(k * 2.4) * 0.5, 0, h.at.y + cos(k * 2.4) * 0.5), 1.5, k)
-
-func _banana_tall(b: MeshBatch, at: Vector3, salt: int) -> void:
-	var tall := 1.9 + 0.5 * absf(sin(salt * 1.7))
-	b.lathe("bark", at, [[0.15, 0.0], [0.125, tall * 0.4], [0.10, tall * 0.8], [0.05, tall]], Color("7d8a58"), 10)
-	for i in 8:
-		var turn := Basis(Vector3.UP, i * 0.81 + salt)
-		var from := at + Vector3(0, tall - 0.08, 0)
-		var pts: Array[Vector3] = []
-		var wide: Array[float] = []
-		var old := i == 0 or i == 5
-		var long := 1.7 + 0.4 * sin(salt + i * 1.9)
-		for q in 11:
-			var t := q / 10.0
-			pts.append(from + turn * Vector3(0, (sin(t * 2.1) * 0.75 - t * t * (0.9 if not old else 2.2)) * long * 0.55, t * long * (1.0 if not old else 0.55)))
-			# The wind tears the blade between its ribs.
-			wide.append(0.02 + 0.27 * pow(sin(minf(t * 1.02 + 0.03, 1.0) * PI), 0.55) * (0.72 if q % 2 else 1.0))
-		b.ribbon("matte", pts, wide, turn * Vector3.RIGHT, (Color("4d7d3c") if not old else Color("7a6a3a")).darkened(0.07 * (i % 4)), 0.22)
+			for k in 9:
+				var p := Vector3(h.at.x + sin(k * 2.4) * (0.30 + 0.05 * k), 0, h.at.y + cos(k * 2.4) * (0.30 + 0.05 * k))
+				if k % 3 == 0:
+					Plants.gabi(b, p, 1.25, k, 8)
+				else:
+					Plants.tuft(b, p, 1.5 + 0.2 * sin(k * 1.9), k)
 
 func _clutter(b: MeshBatch) -> void:
-	_tricycle(b, Vector3(6.6, 0, -1.95))
+	Roadside.build(self, b)
 	for h: Dictionary in TownMap.HIDES:
 		if h.kind == "drum":
 			var o: Vector2 = h.at
@@ -470,8 +415,8 @@ func _edges(b: MeshBatch) -> void:
 			b.card("leaf", p + Vector3(rng.randfn() * 1.0, h + rng.randfn() * 0.9, rng.randfn() * 1.0), rng.randf_range(1.8, 2.9), Basis.from_euler(Vector3(rng.randf_range(-1.0, 1.0), rng.randf() * TAU, rng.randf_range(-1.0, 1.0))), Color("6f8268").darkened(rng.randf() * 0.4))
 
 func _signs() -> void:
-	for s: Array in [["barangay", Vector3(-3.5, 2.62, -8.96), Vector2(4.2, 0.62), 0.0], ["kapilya", Vector3(18.0, 2.55, -22.96), Vector2(2.6, 0.46), 0.0], ["botika", Vector3(-24.5, 2.72, -8.96), Vector2(3.6, 0.55), 0.0],
-			["barbero", Vector3(27.0, 2.72, -8.96), Vector2(3.4, 0.55), 0.0], ["danger", Vector3(-30.36, 1.47, -4.8), Vector2(0.24, 0.30), PI * 0.5], ["nawawala", Vector3(-12.27, 1.7, -7.90), Vector2(0.36, 0.48), PI * 0.5], ["nawawala", Vector3(3.13, 1.65, -7.9), Vector2(0.36, 0.48), PI * 0.5],
+	for s: Array in [["barangay", Vector3(-3.5, 2.62, -8.96), Vector2(4.2, 0.62), 0.0], ["kapilya", Vector3(18.0, 2.55, -22.96), Vector2(2.6, 0.46), 0.0], ["botika", Vector3(-24.5, 2.90, -8.95), Vector2(3.6, 0.55), 0.0],
+			["barbero", Vector3(27.0, 2.90, -8.95), Vector2(3.4, 0.55), 0.0], ["danger", Vector3(-30.36, 1.47, -4.8), Vector2(0.24, 0.30), PI * 0.5], ["nawawala", Vector3(-12.27, 1.7, -7.90), Vector2(0.36, 0.48), PI * 0.5], ["nawawala", Vector3(3.13, 1.65, -7.9), Vector2(0.36, 0.48), PI * 0.5],
 			["fiesta", Vector3(-6.0, 2.0, -16.02), Vector2(1.5, 0.9), PI], ["bawal", Vector3(1.0, 0.45, 20.74), Vector2(0.5, 0.3), 0.0], ["halalan", Vector3(8.38, 1.7, 3.0), Vector2(1.0, 1.3), -PI * 0.5], ["halalan", Vector3(-17.02, 1.6, -12.0), Vector2(1.0, 1.3), -PI * 0.5]]:
 		MeshBatch.sheet(self, s[0], s[1], s[2], Basis(Vector3.UP, s[3]))
 
@@ -489,7 +434,10 @@ func _make_doors() -> void:
 		hinge.add_child(leaf)
 		var b := MeshBatch.new()
 		var tint: Color = [Color("4c6e78"), Color("7f8784"), Color("5d6b52"), Color("5b3f2e"), Color("463327")][i]
-		b.box("gi" if i == 1 else "wood", Vector3(long * 0.5, 1.03, 0), Vector3(long - 0.02, 2.04, 0.045), tint)
+		if i == 1:
+			b.plate("gi", Vector3(0.01, 2.05, 0.0), Vector3(long - 0.01, 2.05, 0.0), Vector3(long - 0.01, 0.01, 0.0), Vector3(0.01, 0.01, 0.0), tint)
+		else:
+			b.box("wood", Vector3(long * 0.5, 1.03, 0), Vector3(long - 0.02, 2.04, 0.045), tint)
 		for y: float in [0.35, 1.05, 1.75]:
 			b.box("wood", Vector3(long * 0.5, y, 0.03), Vector3(long - 0.1, 0.09, 0.02), tint.darkened(0.25))
 		b.tube("metal", Vector3(long - 0.10, 1.02, 0.05), 0.022, 0.08, Color("a99a64"), Basis(Vector3.RIGHT, PI * 0.5))
@@ -603,5 +551,4 @@ func _tint() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	for i in _panes.size():
-		_panes[i][0].visible = _lights_on or i % 5 == 2
+	Homes.keep_lights(_panes, _lights_on)

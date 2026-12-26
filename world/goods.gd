@@ -55,6 +55,12 @@ static func garland(b: MeshBatch, ids: Array, top: Vector3, turn: Basis, rng: Ra
 		packet(b, ids[i], at - lean.y * wide * 0.55 + turn.z * 0.03, Vector3(wide, wide * 1.33, wide * 0.34), lean, 5)
 		b.box("plastic", at + turn.z * 0.022, Vector3(0.012, 0.045, 0.016), Color("3f7fae") if i % 2 else Color("d8b23a"), turn, 0.002)
 
+## Sampaguita, or its plastic cousin, on a mirror or a frame.
+static func garland_beads(b: MeshBatch, top: Vector3, drop: float) -> void:
+	for i in 13:
+		var a := PI * i / 12.0
+		b.lathe("matte", top + Vector3(0, -sin(a) * drop, cos(a) * 0.05), [[0.0, -0.010], [0.011, 0.0], [0.0, 0.010]], Color("eee9d8"), 6)
+
 static func tin(b: MeshBatch, id: String, at: Vector3, radius: float, high: float, tint := Color.WHITE) -> void:
 	b.lathe("metal", at, [[radius, 0.0], [radius * 1.03, 0.004], [radius * 0.97, 0.009]], Color("b9bcb8"), 14)
 	b.lathe("metal", at, [[radius * 0.97, high - 0.009], [radius * 1.03, high - 0.004], [radius * 0.96, high], [radius * 0.93, high - 0.005], [0.0, high - 0.005]], Color("b9bcb8"), 14)

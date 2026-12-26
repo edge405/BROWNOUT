@@ -190,6 +190,8 @@ def signs():
         d.rectangle((0,0,480,150),fill='#1c4f86'); fit(d,'MAGSINO',(24,14,456,136),AN,'#f6e7b0'); d.ellipse((150,190,330,410),fill='#a9815f'); d.pieslice((140,170,340,360),180,360,fill='#c9c6bd'); d.pieslice((70,390,410,700),180,360,fill='#f0eee4')
         for x in (208,272): d.ellipse((x-8,284,x+8,296),fill='#1a1512')
         d.arc((196,310,284,370),20,160,fill='#5f2b20',width=6); d.rectangle((0,500,480,624),fill='#a3241b'); fit(d,'KAPITAN MULI!',(24,508,456,570),AN,'#fff1cf'); fit(d,'Subok na. Mula pa 1989.',(40,574,440,616),BC,'#fff1cf')
+    sheet('ruta',(768,128),'#f0e2b0',lambda d:(d.rectangle((0,0,767,20),fill='#a3241b'),d.rectangle((0,108,767,127),fill='#1c4f86'),fit(d,'SAN ROQUE · BAYAN',(30,24,738,104),AN,'#8d1b14')),.1,.2)
+    sheet('dasal',(768,128),'#7a1c18',lambda d:fit(d,'GABAYAN MO KAMI',(30,14,738,114),AN,'#f3c94a'),.1,.2)
     sheet('halalan',(480,624),'#e9e4d2',hal,.16,.4)
 def icon():
     im=Image.new('RGB',(1024,1024),'#0b111d'); g=Image.new('L',im.size); ImageDraw.Draw(g).ellipse((120,20,904,800),fill=150)

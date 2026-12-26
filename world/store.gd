@@ -237,7 +237,7 @@ func _yard(b: MeshBatch) -> void:
 	b.box("gi", Vector3(-0.72, 1.05, 6.95), Vector3(0.03, 2.1, 3.9), Color("8f948f"), Basis.IDENTITY, 0.0)
 	if town:
 		b.box("gi", Vector3(3.52, 1.05, 7.75), Vector3(0.03, 2.1, 2.3), Color("8f948f"), Basis.IDENTITY, 0.0)
-		b.box("gi", Vector3(3.52, 1.05, 5.20), Vector3(0.03, 2.1, 0.40), Color("8f948f"), Basis.IDENTITY, 0.0)
+		b.plate("gi", Vector3(3.52, 2.10, 5.00), Vector3(3.52, 2.10, 5.40), Vector3(3.52, 0.0, 5.40), Vector3(3.52, 0.0, 5.00), Color("8f948f"))
 		for z: float in [5.38, 6.62]:
 			b.box("wood", Vector3(3.52, 1.1, z), Vector3(0.09, 2.2, 0.08), _wood(4))
 	else:

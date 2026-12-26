@@ -9,6 +9,7 @@ Generated files are committed, so none of this is needed to play or to change th
 | `python art/bird.py` | The Tiktik |
 | `python art/textures.py` | Surfaces, signs, papers and the icon |
 | `python art/goods.py` | Every package in the store |
+| `python art/barangay.py` | Plants, woven walls, thatch and lit windows |
 | `python art/sounds.py` | Store and window audio |
 | `python art/sounds_town.py` | Barangay audio |
 
