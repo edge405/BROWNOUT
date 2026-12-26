@@ -14,10 +14,10 @@ const ALL := {
 	"dasal": {name = "Dasal", en = "Relight one candle.", cost = 120, instant = true},
 }
 
-static func offer(seed_value: int, owned: Array, candles: int) -> Array[String]:
+static func offer(seed_value: int, owned: Array, candles: int, most := RunState.MAX_CANDLES) -> Array[String]:
 	var pool: Array[String] = []
 	for id: String in ALL:
-		if not id in owned and (id != "dasal" or candles < RunState.MAX_CANDLES):
+		if not id in owned and (id != "dasal" or candles < most) and (id != "anting" or most > 1):
 			pool.append(id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed_value, "boons"])

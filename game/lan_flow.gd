@@ -2,7 +2,7 @@ class_name LanFlow
 extends Node
 ## Shared nights: hosting, joining, starting and what follows. The host is always player 1, the guest player 2.
 
-const COOP_NIGHTS := 3
+const COOP_NIGHTS := TownRun.COOP_NIGHTS
 
 var ui: Screens
 var host: NetHost

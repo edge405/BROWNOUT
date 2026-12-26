@@ -232,7 +232,7 @@ func _buy(id: String) -> void:
 	if id != "" and Boons.ALL.has(id) and run.pesos >= int(Boons.ALL[id].cost):
 		run.pesos -= int(Boons.ALL[id].cost)
 		if id == "dasal":
-			run.candles = mini(run.candles + 1, RunState.MAX_CANDLES)
+			run.candles = mini(run.candles + 1, run.max_candles())
 		else:
 			run.boons.append(id)
 		Sfx.play("coins", -4.0)

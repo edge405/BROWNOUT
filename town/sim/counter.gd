@@ -5,7 +5,9 @@ extends RefCounted
 
 enum Phase { QUIET, COMING, WAITING, SHUT }
 
-var sim: TownSim
+var sim: TownSim:             ## The night that owns this counter. Held weakly, or neither would ever be freed.
+	get: return _sim.get_ref()
+var _sim: WeakRef
 var phase := Phase.QUIET
 var timer := 6.0
 var index := 0
@@ -24,7 +26,7 @@ var line := ""               ## Last spoken line key, for views.
 var finale_done := false
 
 func _init(owner: TownSim) -> void:
-	sim = owner
+	_sim = weakref(owner)
 	timer = sim.config.get("first", 7.0)
 
 func shutter_open() -> bool:

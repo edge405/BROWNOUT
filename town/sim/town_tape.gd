@@ -26,14 +26,15 @@ static func record(run: TownRun, nights: Array, result: String, who: String) -> 
 		night = nights.size(), seconds = snappedf(run.clock, 0.1), streak = run.acc.best_streak, nights = nights}
 	return JSON.parse_string(JSON.stringify(r, "", true, true))
 
-## Quick look at a record's shape. The real proof is a Check.
-static func malformed(r: Variant) -> String:
+## Quick look at a record's shape. The real proof is a Check. A record filed here under older rules was
+## proven then: it keeps its place on the board, but cannot be played again.
+static func malformed(r: Variant, older_too := false) -> String:
 	if not r is Dictionary:
 		return "not a record"
 	for key: String in ["version", "rules", "mode", "seed", "mods", "custom", "who", "score", "result", "nights"]:
 		if not r.has(key):
 			return "missing " + key
-	if not (r.version is float or r.version is int) or int(r.version) != VERSION or int(r.rules) != TownScore.VERSION:
+	if not (r.version is float or r.version is int) or not (r.rules is float or r.rules is int) or int(r.version) != VERSION or int(r.rules) != TownScore.VERSION and not (older_too and int(r.rules) in range(1, TownScore.VERSION)):
 		return "made by another version"
 	if not r.mode is String or not r.mode in ["town", "nightmare", "seeded"]:
 		return "unknown mode"

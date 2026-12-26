@@ -173,6 +173,9 @@ func _close_up() -> void:
 		harm("quota", "Kulang ang benta: P%d ng P%d." % [pesos_tonight, config.quota], "You missed tonight's quota. A closed window is not a safe one.")
 	if ending:
 		return
+	# A night that decides the run must have been a night's work.
+	if run.mode == "daily" and not met or run.mode == "story" and run.night >= Nights.STORY.size() - 1 and pesos_tonight * 2 < int(config.quota):
+		return fail("quota")
 	run.end_night(power.model.battery, tally.mistakes == 0, met)
 	ending = true
 	_end_in = 6.0

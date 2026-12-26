@@ -2,7 +2,7 @@ class_name TownScore
 extends RefCounted
 ## Points for the barangay. As in the story, the score is always a replay of the event log.
 
-const VERSION := 2         ## 2: omens.
+const VERSION := 3         ## 2: omens. 3: a night must be paid for.
 
 static func fresh() -> Dictionary:
 	return {score = 0.0, streak = 0, best_streak = 0}

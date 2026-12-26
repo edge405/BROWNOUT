@@ -307,7 +307,7 @@ func boons(run: RunState) -> void:
 	v.add_child(Look.label("PAMANA NI LOLA", 60, Look.PAPER, "title"))
 	v.add_child(Look.label("One thing before dark. You have P%d." % run.pesos, 24, Look.DIM))
 	gap(v, 6)
-	for id in Boons.offer(hash([run.run_seed, run.night]), run.boons, run.candles):
+	for id in Boons.offer(hash([run.run_seed, run.night]), run.boons, run.candles, run.max_candles()):
 		var b: Dictionary = Boons.ALL[id]
 		button(v, "%s   P%d\n%s" % [b.name, b.cost, b.en], "buy", id, run.pesos >= int(b.cost))
 	button(v, "Save the money", "buy", "")

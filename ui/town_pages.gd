@@ -152,7 +152,7 @@ func evening(run: TownRun, focus := "") -> void:
 		var n: int = run.gear.get(id, 0)
 		_small(ui.button(b, "%s (%s)   have %d      P%d" % [String(t.name).capitalize(), t.en, n, run.price(id)], "town_buy", id, run.pesos >= run.price(id)), 20)
 		b.add_child(ui.para(_tag(t.tip, 17), 330))
-	_small(ui.button(b, "Dasal at kandila (light a candle)   %d/%d      P%d" % [run.candles, TownRun.MAX_CANDLES, run.price("dasal")], "town_buy", "dasal", run.candles < TownRun.MAX_CANDLES and run.pesos >= run.price("dasal")), 20)
+	_small(ui.button(b, "Dasal at kandila (light a candle)   %d/%d      P%d" % [run.candles, run.max_candles(), run.price("dasal")], "town_buy", "dasal", run.candles < run.max_candles() and run.pesos >= run.price("dasal")), 20)
 	ui.gap(b, 4)
 	b.add_child(_tag("Mga kapitbahay · neighbours", 24, Look.AMBER, "strong"))
 	b.add_child(ui.para(_tag(_people(run), 18), 330))
@@ -403,13 +403,20 @@ func boards(open := "", note := "") -> void:
 	var h := _row(v, 34)
 	var a := _column(h, 360)
 	var keys: Array = Profile.town.boards.keys()
-	keys.sort()
+	# Plain boards first, then this week and the ones before it.
+	keys.sort_custom(func(x: String, y: String) -> bool:
+		var p := TownBook.week_of(x)
+		var q := TownBook.week_of(y)
+		return x < y if p == q else p < 0 or q >= 0 and p > q)
 	if keys.is_empty():
 		a.add_child(ui.para(_tag("No finished runs yet.", 22), 350))
 	elif open == "" or not open in keys:
 		open = keys[0]
-	for k: String in keys.slice(0, 11):
-		_small(ui.button(a, ("● " if k == open else "") + _board_name(k), "town_boards", k), 20)
+	var names := VBoxContainer.new()
+	names.custom_minimum_size.x = 345
+	a.add_child(ui.scroller(names, Vector2(360, 400)))
+	for k: String in keys:
+		_small(ui.button(names, ("● " if k == open else "") + _board_name(k), "town_boards", k), 20)
 	var b := _column(h, 640, 4)
 	var list: Array = Profile.town.boards.get(open, [])
 	for i in list.size():
@@ -423,8 +430,12 @@ func boards(open := "", note := "") -> void:
 		d.custom_minimum_size.x = 170
 		d.clip_text = true
 		line.add_child(d)
-		_small(ui.button(line, "Watch", "town_replay", [open, i]), 18)
-		_small(ui.button(line, "Export", "town_export", [open, i]), 18)
+		if int(r.rules) == TownScore.VERSION:
+			_small(ui.button(line, "Watch", "town_replay", [open, i]), 18)
+		else:
+			line.add_child(_tag("Set in an earlier version", 18))
+		if int(r.rules) == TownScore.VERSION:
+			_small(ui.button(line, "Export", "town_export", [open, i]), 18)
 	if note != "":
 		v.add_child(ui.para(_tag(note, 20, Look.AMBER), 1040))
 	var foot := _row(v)

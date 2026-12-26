@@ -4,6 +4,7 @@ extends RefCounted
 ## endings seen, and how the store is dressed. Kept in its own file beside the profile.
 
 const TOP := 10
+const WEEKS := 8                      ## Weekly challenges remembered, each with all its modifier boards.
 const EXCHANGE := "user://padala"      ## Records to give to friends, and theirs to bring in.
 
 var run: Variant = null                ## {state, nights, buys, shop} between sessions.
@@ -25,7 +26,7 @@ func _init(file: String) -> void:
 		if d.get("boards") is Dictionary:
 			for key: String in d.boards:
 				if d.boards[key] is Array:
-					boards[key] = (d.boards[key] as Array).filter(func(r: Variant) -> bool: return TownTape.malformed(r) == "")
+					boards[key] = (d.boards[key] as Array).filter(func(r: Variant) -> bool: return TownTape.malformed(r, true) == "")
 		if d.get("run") is Dictionary and d.run.get("state") is Dictionary and d.run.get("nights") is Array and d.run.get("buys") is Array:
 			run = d.run
 		if d.get("looks") is Dictionary:
@@ -65,7 +66,7 @@ func checkpoint(state: TownRun, nights: Array, buys: Array, shop: bool) -> void:
 	if state:
 		var d := state.to_dict().duplicate(true)
 		d.practice = state.practice or not shop
-		run = {state = d, nights = nights.duplicate(true), buys = buys.duplicate(), shop = shop}
+		run = {state = d, nights = nights.duplicate(true), buys = buys.duplicate(), shop = shop, rules = TownScore.VERSION}
 	save()
 
 static func week() -> int:
@@ -78,6 +79,10 @@ static func key_of(r: Dictionary) -> String:
 	var mods: Array = r.mods.duplicate()
 	mods.sort()
 	return String(r.mode) + ("/%d" % int(r.seed) if r.mode == "seeded" else "") + ("+" + "+".join(PackedStringArray(mods)) if not mods.is_empty() else "")
+
+## The weekly seed a board belongs to, or -1 for boards that are not weekly.
+static func week_of(key: String) -> int:
+	return int(key.trim_prefix("seeded/").get_slice("+", 0)) if key.begins_with("seeded/") else -1
 
 func best(key: String) -> int:
 	return int(boards[key][0].score) if boards.has(key) and not boards[key].is_empty() else 0
@@ -93,12 +98,18 @@ func file(r: Dictionary) -> int:
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.score) > int(b.score))
 	boards[key] = list.slice(0, TOP)
 	# Old weeks make room for new ones.
-	var weeks := boards.keys().filter(func(k: String) -> bool: return k.begins_with("seeded/"))
-	weeks.sort()
-	while weeks.size() > 8:
-		boards.erase(weeks.pop_front())
+	var weeks := {}
+	for k: String in boards:
+		if week_of(k) >= 0:
+			weeks[week_of(k)] = true
+	var newest := weeks.keys()
+	newest.sort()
+	for old_week: int in newest.slice(0, maxi(0, newest.size() - WEEKS)):
+		for k: String in boards.keys():
+			if week_of(k) == old_week:
+				boards.erase(k)
 	save()
-	return boards[key].find(r) + 1
+	return boards[key].find(r) + 1 if boards.has(key) else 0
 
 func found(id: String) -> bool:
 	if id in papers:

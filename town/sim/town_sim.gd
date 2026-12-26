@@ -220,13 +220,13 @@ func _dawn() -> void:
 		run.candles -= 1
 		mistakes += 1
 		run.add("harm", {how = "quota"})
-		if run.candles <= 0:
+		if run.candles <= 0 or earned < run.needed(int(config.quota)):
 			finish("quota")
 			return
 	var clean := mistakes == 0
-	# Every dawn relights a candle. A night without a mistake relights two.
-	if not "isang_kandila" in run.mods:
-		run.candles = mini(run.candles + (2 if clean else 1), TownRun.MAX_CANDLES)
+	# A dawn the store paid for relights a candle, and a night without a mistake relights two.
+	if met:
+		run.candles = mini(run.candles + (2 if clean else 1), run.max_candles())
 	run.add("night_end", {candles = run.candles if met else 0, flawless = clean and met})
 	for tell_id: String in fails:
 		run.habits["fail_" + tell_id] = int(run.habits.get("fail_" + tell_id, 0)) + int(fails[tell_id])
@@ -407,7 +407,7 @@ func _lie_down(k: Keeper, dt: float) -> void:
 		k.bag.clear()
 	# In the campaign, the first time each thing catches you it only teaches.
 	var mercy: bool = run.mode == "town" and not "isang_kandila" in run.mods and not run.flags.has("taught_" + k.down_how)
-	mercy = mercy or "may_gabay" in run.mods and int(tally.harms) % 2 == 1
+	mercy = mercy or "may_gabay" in run.mods and run.max_candles() > 1 and int(tally.harms) % 2 == 1
 	if mercy:
 		run.flags["taught_" + k.down_how] = true
 		score("harm", {how = k.down_how, mercy = true}, k)

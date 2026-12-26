@@ -4,6 +4,7 @@ extends RefCounted
 
 const VERSION := 1
 const MAX_CANDLES := 3
+const COOP_NIGHTS := 3
 const MAX_LOST := 5
 const DEBT_LIMIT := 250
 
@@ -38,8 +39,7 @@ static func begin(run_mode: String, seed_value: int, modifiers: Array = [], nigh
 	r.mods = modifiers.duplicate()
 	r.mods.sort()
 	r.custom = nightmare.duplicate(true)
-	if "isang_kandila" in r.mods:
-		r.candles = 1
+	r.candles = r.max_candles()
 	for id: String in Items.ALL:
 		r.stock[id] = 4
 	for id in People.NEIGHBOURS:
@@ -49,6 +49,19 @@ static func begin(run_mode: String, seed_value: int, modifiers: Array = [], nigh
 		r.upgrades = ["cctv"]
 		r.pesos = 0
 	return r
+
+## "One candle" means one, whatever is prayed for, bought or forgiven.
+func max_candles() -> int:
+	return 1 if "isang_kandila" in mods else MAX_CANDLES
+
+## Sales this night must reach before dawn counts as a win. Where a night decides the run the whole quota
+## is due; the campaign's last night, with its own errands, asks for half. Elsewhere a short till costs a candle.
+func needed(quota: int) -> int:
+	match mode:
+		"nightmare", "seeded": return quota
+		"coop": return quota if night >= COOP_NIGHTS - 1 else 0
+		"town": return quota / 2 if night >= TownNights.STORY.size() - 1 else 0
+	return 0
 
 func has(upgrade: String) -> bool:
 	return upgrade in upgrades
@@ -122,7 +135,7 @@ func buy(id: String) -> bool:
 			return false
 		stock[id] = Items.ALL[id].stock
 	elif id == "dasal":
-		if candles >= MAX_CANDLES:
+		if candles >= max_candles():
 			return false
 		candles += 1
 	else:
@@ -151,7 +164,7 @@ static func from_dict(d: Dictionary) -> TownRun:
 	d = d.duplicate(true)
 	var r := begin(String(d.get("mode", "town")), int(d.get("seed", 1)), d.get("mods", []), d.get("custom", {}))
 	r.night = int(d.get("night", 0))
-	r.candles = clampi(int(d.get("candles", 3)), 1, MAX_CANDLES)
+	r.candles = clampi(int(d.get("candles", 3)), 1, r.max_candles())
 	r.pesos = maxi(0, int(d.get("pesos", 0)))
 	r.debt = maxi(0, int(d.get("debt", 0)))
 	for key: String in ["stock", "gear", "trust"]:

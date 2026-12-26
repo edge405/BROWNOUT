@@ -123,6 +123,8 @@ func resume() -> void:
 	run = TownRun.from_dict(saved.state)
 	_nights = saved.nights
 	_buys = saved.buys
+	if int(saved.get("rules", 2)) != TownScore.VERSION:
+		run.practice = true   # Its first nights were played by other rules, so the tape cannot prove it.
 	_over = ""
 	if saved.get("shop", false):
 		ui.town.evening(run)

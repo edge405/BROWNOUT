@@ -26,8 +26,7 @@ static func begin(run_mode: String, seed_value: int, modifiers: Array = []) -> R
 	r.run_seed = seed_value
 	r.mods = modifiers.duplicate()
 	r.mods.sort()
-	if "isang_kandila" in r.mods:
-		r.candles = 1
+	r.candles = r.max_candles()
 	return r
 
 static func daily_seed(date := {}) -> int:
@@ -43,13 +42,17 @@ func add(kind: String, extra := {}) -> int:
 func score() -> int:
 	return int(round(acc.score * Modifiers.factor(mods)))
 
+## "One candle" means one: no prayer, charm or flawless night adds a chance.
+func max_candles() -> int:
+	return 1 if "isang_kandila" in mods else MAX_CANDLES
+
 func has(boon: String) -> bool:
 	return boon in boons
 
 ## Closes a night. A missed quota earns no candle bonus, so an empty shift is worth nothing.
 ## A flawless night relights a candle, except in endless, where candles only burn down.
 func end_night(battery: float, clean: bool, met_quota: bool) -> void:
-	if clean and mode != "endless" and candles < MAX_CANDLES and not "isang_kandila" in mods:
+	if clean and mode != "endless" and candles < max_candles() and met_quota:
 		candles += 1
 	add("night_end", {candles = candles if met_quota else 0, battery = snappedf(battery, 0.001) if met_quota else 0.0, flawless = clean and met_quota})
 
@@ -100,7 +103,7 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> RunState:
 	var r := RunState.begin(d.mode, int(d.seed), d.mods)
 	r.night = int(d.night)
-	r.candles = clampi(int(d.candles), 1, MAX_CANDLES)
+	r.candles = clampi(int(d.candles), 1, r.max_candles())
 	r.pesos = int(d.pesos)
 	r.lost = d.lost
 	r.boons = d.boons
