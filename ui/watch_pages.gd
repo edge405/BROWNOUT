@@ -111,7 +111,7 @@ func pause(live: bool) -> void:
 	ui.button(v, Lang.say("HOW_TITLE"), "watch_how", "pause")
 	ui.button(v, Lang.say("SETTINGS"), "settings", "pause")
 	ui.button(v, Lang.say("LEAVE_NIGHT"), "title_confirm")
-	ui.focus_first()
+	ui.point_first()
 
 func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: bool) -> void:
 	var v := ui.page(0.74, 820)

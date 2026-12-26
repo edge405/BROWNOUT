@@ -305,7 +305,7 @@
 	"BENCH_CLOSE": "Back to the night",
 	"HOW_TITLE": "How to survive",
 	"HOW_1": "The lamp is your life",
-	"HOWSUB_1": "It burns down slowly, and faster when something reaches it. Every fall costs 18. If it goes out, you lose. Kerosene fills it.",
+	"HOWSUB_1": "It burns down slowly, and faster when something reaches it. Your first fall costs 16, and later ones can cost more. If it goes out, you lose. Kerosene fills it.",
 	"HOW_2": "Break the three nests",
 	"HOWSUB_2": "Everything comes from them. Each broken nest brightens the lamp and lets you choose a charm.",
 	"HOW_3": "White: block. Red: dodge.",
@@ -318,5 +318,7 @@
 	"ITEM_TOYO": "soy sauce",
 	"ITEM_PANCIT": "pancit",
 	"ITEM_BATERYA": "batteries",
-	"LEARNED_MASH": "You swing without looking. They will hop back, then strike."
+	"LEARNED_MASH": "You swing without looking. They will hop back, then strike.",
+	"LOADING": "Loading…",
+	"LOADING_FIRST": "The first start takes longer while your computer prepares the graphics."
 }

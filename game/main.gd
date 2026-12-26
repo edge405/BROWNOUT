@@ -22,6 +22,7 @@ func _ready() -> void:
 	add_child(lan)
 	watch.ui = screens
 	add_child(watch)
+	screens.loading(Lang.say("LOADING_FIRST") if Settings.fresh else "")
 	to_title()
 	# `-- --play=story|daily|endless` skips the menu, for smoke tests of packaged builds.
 	for a in OS.get_cmdline_user_args():
@@ -116,6 +117,7 @@ func begin(mode: String, mods: Array, seed_value := 0) -> void:
 	start_night()
 
 func start_night() -> void:
+	screens.loading()
 	_drop_night()
 	clear_stage()
 	_snapshot = run.to_dict().duplicate(true)

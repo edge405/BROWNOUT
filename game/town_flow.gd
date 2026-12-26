@@ -140,6 +140,7 @@ func start_night() -> void:
 	_open(LocalSession.new(run))
 
 func _open(session: LocalSession) -> void:
+	ui.loading()
 	get_parent().clear_stage()
 	ui.clear()
 	get_tree().paused = false

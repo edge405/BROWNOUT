@@ -305,7 +305,7 @@
 	"BENCH_CLOSE": "Balik sa gab-i",
 	"HOW_TITLE": "Paano mabuhi",
 	"HOW_1": "Ang lampara ang imo kabuhi",
-	"HOWSUB_1": "Amat-amat ini nga nagakaubos, kag mas madasig kon malab-ot sang halimaw. 18 ang buhin sa kada tumba mo. Perdi kon mapatay. Gas ang pampuno.",
+	"HOWSUB_1": "Amat-amat ini nga nagakaubos, kag mas madasig kon malab-ot sang halimaw. 16 ang buhin sa una nga tumba, kag mahimo nga mas dako sa mga masunod. Perdi kon mapatay. Gas ang pampuno.",
 	"HOW_2": "Gub-a ang tatlo ka pugad",
 	"HOWSUB_2": "Halin sa ila ang tanan. Kada maguba nagapabaskog sang lampara kag nagahatag sing anting-anting.",
 	"HOW_3": "Puti: salaga. Pula: likawi.",
@@ -318,5 +318,7 @@
 	"ITEM_TOYO": "toyo",
 	"ITEM_PANCIT": "pancit",
 	"ITEM_BATERYA": "baterya",
-	"LEARNED_MASH": "Hampas ka lang sing hampas. Mapauli sila, dayon masalakay."
+	"LEARNED_MASH": "Hampas ka lang sing hampas. Mapauli sila, dayon masalakay.",
+	"LOADING": "Nagaload…",
+	"LOADING_FIRST": "Mas madugay ang una nga bukas samtang ginahanda sang computer ang graphics."
 }

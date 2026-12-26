@@ -305,7 +305,7 @@
 	"BENCH_CLOSE": "Bumalik sa gabi",
 	"HOW_TITLE": "Paano mabuhay",
 	"HOW_1": "Ang lampara ang buhay mo",
-	"HOWSUB_1": "Dahan-dahan itong nauubos, at mas mabilis kapag naabot ng halimaw. 18 ang bawas sa bawat pagbagsak mo. Talo kapag namatay. Gaas ang pampuno.",
+	"HOWSUB_1": "Unti-unti itong nauubos, at mas mabilis kapag naabot ng halimaw. 16 ang bawas sa unang tumba, at maaaring mas malaki sa mga kasunod. Talo kapag namatay. Gaas ang pampuno.",
 	"HOW_2": "Wasakin ang tatlong pugad",
 	"HOWSUB_2": "Galing sa mga ito ang lahat. Bawat mawasak ay nagpapalakas ng lampara at nagbibigay ng anting-anting.",
 	"HOW_3": "Puti: salagin. Pula: iwasan.",
@@ -318,5 +318,7 @@
 	"ITEM_TOYO": "toyo",
 	"ITEM_PANCIT": "pancit",
 	"ITEM_BATERYA": "baterya",
-	"LEARNED_MASH": "Wasiwas ka nang wasiwas. Aatras sila, saka aatake."
+	"LEARNED_MASH": "Wasiwas ka nang wasiwas. Aatras sila, saka aatake.",
+	"LOADING": "Naglo-load…",
+	"LOADING_FIRST": "Mas matagal ang unang bukas habang inihahanda ng computer ang graphics."
 }

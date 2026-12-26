@@ -9,6 +9,7 @@ var choosing := ""             ## "charms" or "bench" while such a page is open 
 var _night := 0
 var _seed := 0
 var _from_boss := false
+var _told := 0
 var _saved := {}               ## How things stood when she came, for trying her again.
 
 func _ready() -> void:
@@ -48,6 +49,7 @@ func chosen(action: String, data: Variant) -> void:
 		"watch_close": close()
 
 func begin(which: int, level: String, seed_value := 0, from_boss := false) -> void:
+	ui.loading(_hint())
 	drop()
 	_night = which
 	_from_boss = from_boss and not _saved.is_empty()
@@ -58,6 +60,11 @@ func begin(which: int, level: String, seed_value := 0, from_boss := false) -> vo
 	if _from_boss:
 		b.resume(_saved)
 	open(WatchNight.new(b))
+
+## Each start shows the next of the five rules, so waiting teaches something.
+func _hint() -> String:
+	_told = _told % 5 + 1
+	return Lang.say("HOW_%d" % _told) + "\n" + Lang.say("HOWSUB_%d" % _told)
 
 func open(n: WatchNight) -> void:
 	get_parent().clear_stage()
@@ -89,6 +96,7 @@ func _page(kind: String) -> void:
 	night.eye.active = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if kind == "charms":
+		ui.hold()
 		ui.watch.charms(night.me.offer)
 	else:
 		ui.watch.bench(night.me, night.battle)
@@ -113,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif choosing == "charms" and night:
 		for i in night.me.offer.size():
-			if event.is_action("slot%d" % (i + 1)):
+			if event.is_action("slot%d" % (i + 1)) and not ui.holding():
 				chosen("watch_charm", night.me.offer[i])
 				get_viewport().set_input_as_handled()
 				return
@@ -128,4 +136,5 @@ func _on_finished(r: Dictionary) -> void:
 	drop()
 	Sfx.hush()
 	get_parent().show_stage()
+	ui.hold(0.7)
 	ui.watch.account(r, filed, not r.won and not _saved.is_empty(), not _from_boss)

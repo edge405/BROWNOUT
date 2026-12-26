@@ -117,6 +117,7 @@ func start(seed_value := 0) -> void:
 	_play(TownNight.new(session, run, c, hunts))
 
 func _play(n: TownNight) -> void:
+	ui.loading()
 	_drop()
 	_result = {}
 	get_parent().clear_stage()

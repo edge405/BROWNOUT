@@ -24,6 +24,8 @@ var _page: Control
 var _mods: Array = []
 var _back := ""
 var title_mode := true
+var _deaf_until := 0
+var curtain := Curtain.new()
 var town := TownPages.new(self)
 var lan := LanPages.new(self)
 var watch := WatchPages.new(self)
@@ -38,6 +40,7 @@ func _ready() -> void:
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_shade)
+	add_child(curtain)
 	Profile.unlocked.connect(_announce)
 	clear()
 
@@ -47,6 +50,17 @@ func clear() -> void:
 		_page.queue_free()
 		_page = null
 	_shade.visible = false
+
+## Covers the screen while the caller builds something slow. Call it before any of that work.
+func loading(hint := "") -> void:
+	curtain.raise(Lang.say("LOADING"), hint)
+
+## A page that appears in the middle of a fight must not take the next swing for a choice.
+func hold(seconds := 0.5) -> void:
+	_deaf_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+
+func holding() -> bool:
+	return Time.get_ticks_msec() < _deaf_until
 
 func open() -> bool:
 	return _page != null
@@ -85,6 +99,8 @@ func button(to: Container, text: String, action: String, data: Variant = null, e
 	b.set_meta("data", data)
 	b.mouse_entered.connect(func() -> void: if not b.disabled: b.grab_focus())
 	b.pressed.connect(func() -> void:
+		if holding():
+			return
 		Sfx.play("ui", -4.0)
 		if action != "":
 			chosen.emit(action, data))
@@ -137,6 +153,15 @@ func focus_first() -> void:
 			b.grab_focus.call_deferred()
 			return
 
+## The pointer comes back in the middle of the screen, where it could lie on Restart. Put it on the first button.
+func point_first() -> void:
+	focus_first()
+	var page_now := _page
+	await get_tree().process_frame
+	var b := get_viewport().gui_get_focus_owner()
+	if _page == page_now and b and DisplayServer.get_name() != "headless" and DisplayServer.window_is_focused():
+		b.warp_mouse(b.size * Vector2(0.6, 0.5))
+
 func gap(to: Container, px: float) -> void:
 	var c := Control.new()
 	c.custom_minimum_size.y = px
@@ -178,6 +203,8 @@ func title() -> void:
 	button(v, Lang.say("QUIT"), "quit")
 	gap(all, 10)
 	languages(all, title)
+	gap(all, 6)
+	all.add_child(Look.label(str(ProjectSettings.get_setting("application/config/version")), 17, Look.DIM))
 	focus_first()
 
 ## The three languages by their own names, always in reach from the title.
@@ -273,7 +300,7 @@ func pause(live := false) -> void:
 		v.add_child(para(Look.label(Lang.say("RESTART_NOTE"), 18, Look.DIM), 400))
 	button(v, Lang.say("SETTINGS"), "settings", "pause")
 	button(v, Lang.say("LEAVE_NIGHT"), "title_confirm")
-	focus_first()
+	point_first()
 
 const TABS := ["GAME", "KEYS", "PICTURE", "SOUND"]
 var _tab := "GAME"

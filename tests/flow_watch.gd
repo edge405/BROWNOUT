@@ -1,7 +1,10 @@
 extends "res://tests/bot.gd"
 ## The watch from the title to the morning and back, by keys and clicks: every page, pausing, losing, trying again, languages.
 var main: Node
+func settled() -> void:
+	while main.screens.holding(): await get_tree().process_frame
 func press(action: String, data: Variant = null) -> bool:
+	await settled()
 	if not main.screens._page: return false
 	for b in main.screens._page.find_children("*", "Button", true, false):
 		if b.get_meta("action", "") == action and (data == null or b.get_meta("data") == data) and not b.disabled:
@@ -42,7 +45,7 @@ func run() -> void:
 		if c.get_meta("language", "") == "fil": c.pressed.emit(); break
 	await frames(3); ok(Settings.values.language == "fil" and "Wika" in words() and not "Language" in words(), "the language changes on the spot"); await press("settings_back"); ok("NAKAHINTO" in words(), "everywhere"); await press("resume"); await frames(2); ok(not get_tree().paused and n.hud._goal.text == "Maghanda bago dumilim", "and in the night: " + n.hud._goal.text); Settings.put("language", "en")
 	# A nest falls: one of three charms, by its number.
-	b.fall_dark(); b.beasts.clear(); b.nests[0].stock = 0.0; b.gnaw(b.nests[0], 5000.0, me, "apoy"); await frames(4); ok(main.watch.choosing == "charms" and me.offer.size() == 3, "charms are offered"); await tap("pause"); ok(main.watch.choosing == "charms", "Esc does not throw the choice away"); await tap("slot2"); await frames(3); ok(me.charms.size() == 1 and main.watch.choosing == "" and not get_tree().paused, "the second is taken")
+	b.fall_dark(); b.beasts.clear(); b.nests[0].stock = 0.0; b.gnaw(b.nests[0], 5000.0, me, "apoy"); await frames(4); ok(main.watch.choosing == "charms" and me.offer.size() == 3, "charms are offered"); await tap("pause"); ok(main.watch.choosing == "charms", "Esc does not throw the choice away"); await tap("slot2"); await frames(2); ok(me.charms.is_empty() and main.watch.choosing == "charms", "a key struck as the page opens chooses nothing"); await settled(); await tap("slot2"); await frames(3); ok(me.charms.size() == 1 and main.watch.choosing == "" and not get_tree().paused, "the second is taken")
 	# She comes, and the lamp goes out: a reason, and two ways to try again.
 	b.call_boss(); await frames(4); b.lamp = 0.05; await until(func() -> bool: return main.screens.open(), 9.0); ok("THE LAMP WENT OUT" in words() and "What to change" in words(), "a loss is explained"); ok(main.watch.night == null, "the night is put away")
 	ok(await press("watch_boss"), "try her again"); await until(func() -> bool: return night_() != null and night_().battle.boss != null, 3.0); n = night_(); ok(n.battle.boss != null and n.me.charms.size() == 1 and "sibat" in n.me.owned and n.battle.lamp >= 50.0 and n.battle.living_nests() == 2, "from her arrival, with everything earned")

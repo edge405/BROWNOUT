@@ -15,6 +15,7 @@ const RANGES := {"sensitivity": [0.05, 1.5], "fov": [60.0, 95.0], "master": [0.0
 var values := DEFAULTS.duplicate()
 var keys := {}         ## Action to the key or button the player chose for it, as Controls writes it.
 var profile := ""      ## Tests pass --profile=name so they never touch the player's files.
+var fresh := false     ## Nothing was saved yet: the first start on this computer.
 var _dirty := false
 
 func _enter_tree() -> void:
@@ -37,7 +38,9 @@ func path() -> String:
 func load_file() -> void:
 	values = DEFAULTS.duplicate()
 	var f := ConfigFile.new()
-	if f.load(path()) == OK:
+	fresh = f.load(path()) != OK
+	_dirty = _dirty or fresh
+	if not fresh:
 		for key: String in DEFAULTS:
 			values[key] = _clean(key, f.get_value("settings", key, DEFAULTS[key]))
 		keys = {}

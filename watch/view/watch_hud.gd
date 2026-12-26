@@ -14,6 +14,7 @@ var _prompt_box := PanelContainer.new()
 var _big := Label.new()
 var _big_sub := Label.new()
 var _big_t := 0.0
+var _big_plate := _plate(0.55)
 var _big_queue: Array = []
 var _coach := PanelContainer.new()
 var _coach_text := Label.new()
@@ -51,8 +52,11 @@ func _ready() -> void:
 	root.add_child(_veil)
 	draw.hud = self
 	root.add_child(draw)
+	_pin(_plate(0.62), 0.5, 0.0, -330, 36, 660, 92)
+	_pin(_big_plate, 0.5, 0.0, -430, 104, 860, 138)
+	_big_plate.modulate.a = 0.0
 	_goal = _text(28, Look.PAPER, "strong", HORIZONTAL_ALIGNMENT_CENTER)
-	_goal_sub = _text(20, Look.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER)
+	_goal_sub = _text(21, Color(Look.PAPER, 0.9), "body", HORIZONTAL_ALIGNMENT_CENTER)
 	_pin(_goal, 0.5, 0.0, -330, 52, 660, 34)
 	_pin(_goal_sub, 0.5, 0.0, -330, 84, 660, 26)
 	_boss = _text(24, Look.PAPER, "strong", HORIZONTAL_ALIGNMENT_CENTER)
@@ -92,7 +96,27 @@ func _text(px: int, color: Color, kind := "body", align := HORIZONTAL_ALIGNMENT_
 	var l := Look.label("", px, color, kind)
 	l.horizontal_alignment = align
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	# Words must stand out from a sunset as well as from the dark.
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.72))
+	l.add_theme_constant_override("outline_size", 6)
 	return l
+
+## A soft dark patch for words to lie on.
+func _plate(strength: float) -> TextureRect:
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.offsets = [0.0, 0.45, 1.0]
+	g.gradient.colors = [Color(0, 0, 0, strength), Color(0, 0, 0, strength * 0.75), Color(0, 0, 0, 0)]
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	g.width = 128
+	g.height = 64
+	var r := TextureRect.new()
+	r.texture = g
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 func _pin(c: Control, ax: float, ay: float, x: float, y: float, w: float, h: float) -> void:
 	if not c.get_parent():
@@ -251,6 +275,9 @@ func update(f: Fighter, b: Battle, delta: float) -> void:
 		Look.tone(_big, m[3])
 	var a := clampf(_big_t * 2.5, 0.0, 1.0)
 	_big.modulate.a = a
+	_big_plate.modulate.a = a
+	_big_plate.offset_top = 104 + low
+	_big_plate.offset_bottom = 242 + low
 	_big_sub.modulate.a = a
 	for t: Control in _toasts.get_children():
 		var left: float = t.get_meta("left") - delta
