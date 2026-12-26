@@ -26,6 +26,9 @@ func s_title() -> void:
 func s_lit() -> void:
 	begin(0); bring("berto"); look(Vector3(0, 0, 1.55), Vector3(0, 1.3, -0.5)); await wait(2.5); await snap("lit")
 	look(Vector3(0.2, 0, 1.2), Vector3(-3, 1.0, 3.2)); await wait(0.5); await snap("shelf"); look(Vector3(2.4, 0, 0.9), Vector3(-1.5, 1.2, 4.6)); await wait(0.5); await snap("room")
+func s_home() -> void:
+	begin(0); for v: Array in [["home1", Vector3(1.5, 0, 1.5), Vector3(2.2, 1.35, 0)], ["home2", Vector3(1.9, 0, 3.2), Vector3(2.85, 1.35, 5)], ["home3", Vector3(-1.5, 0, 1.7), Vector3(-2.2, 1.35, 0)], ["home4", Vector3(-1.2, 0, 2.6), Vector3(-2.9, 0.9, 5)], ["home5", Vector3(1.0, 0, 2.6), Vector3(3.0, 1.3, 2.6)], ["home6", Vector3(-1.4, 0, 1.9), Vector3(-3.1, 1.6, 1.0)]]:
+		look(v[1], v[2]); await wait(0.5); await snap(v[0])
 func s_dark() -> void:
 	begin(1); bring("nena", "hands"); look(Vector3(0, 0, 1.55), Vector3(0, 1.3, -0.5)); await wait(2.5); await snap("dark")
 	night.power.model.light_on = true; await wait(0.5); await snap("beam"); look(Vector3(-0.1, 0, 1.1), Vector3(0, 1.02, -0.1)); await wait(1.0); await snap("hands")

@@ -32,7 +32,7 @@ Run the import again after adding a class or an asset.
 
 ## Common additions
 
-- **A product:** a row in `data/items.gd`, a shelf slot in `world/store.gd` and a label in `art/textures.py`.
+- **A product:** a row in `data/items.gd`, a shelf slot in `world/store.gd` and a label in `art/goods.py`.
 - **A neighbour:** a row in `data/people.gd` and a model from the [character generator](ART.md).
 - **A clue:** a row in `data/nights.gd`, then its expression in `game/window_service.gd`.
 - **A creature:** see "Beings" in [ARCHITECTURE.md](ARCHITECTURE.md).

@@ -23,6 +23,16 @@ static func surface(id: String) -> StandardMaterial3D:
 			m.metallic_specular = 0.7
 		"glow":
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"goods":
+			m.albedo_texture = load("res://assets/textures/goods.png")
+			m.texture_repeat = false
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			m.roughness = 0.38
+		"clear":
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color = Color(1, 1, 1, 0.20)
+			m.roughness = 0.06
+			m.metallic_specular = 0.9
 		"matte":
 			m.roughness = 0.85
 		_:

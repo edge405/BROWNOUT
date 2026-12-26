@@ -39,6 +39,7 @@ func _ready() -> void:
 	_counter(b)
 	_shelves(b)
 	_clutter(b)
+	StoreHome.build(b, _rng, town)
 	_yard(b)
 	b.commit(self)
 	_paper()
@@ -153,11 +154,25 @@ func _roof(b: MeshBatch, area: Rect2, y: float) -> void:
 					open = true
 			if open:
 				if run > 0:
-					var z0 := area.position.y + (j - run) * STEP
-					b.box("gi", Vector3(c.x, y, z0 + run * STEP * 0.5), Vector3(STEP + 0.02, 0.012, run * STEP), Color("c3c0b8"), Basis.IDENTITY, 0.0)
+					_sheet(b, c.x, area.position.y + (j - run) * STEP, area.position.y + j * STEP, STEP, y)
 				run = 0
 			else:
 				run += 1
+
+## One run of corrugated iron, lapped every couple of metres. The ridges line up from sheet to sheet.
+func _sheet(b: MeshBatch, x: float, z0: float, z1: float, wide: float, y: float) -> void:
+	var z := z0
+	while z < z1 - 0.01:
+		var to := minf(z1, z + 1.8)
+		var tint := Color("c9c6be").lerp(Color("a07a5e"), _rng.randf() * 0.35)
+		var uv := Rect2((x - wide * 0.5) / MeshBatch.TILE, z / MeshBatch.TILE, wide / MeshBatch.TILE, (to - z) / MeshBatch.TILE)
+		var l := x - wide * 0.5 - 0.004
+		var r := x + wide * 0.5 + 0.004
+		var over := PackedVector3Array([Vector3(l, y + 0.018, z - 0.05), Vector3(r, y + 0.018, z - 0.05)])
+		var under := PackedVector3Array([Vector3(l, y, to), Vector3(r, y, to)])
+		b.patch("gi", [over, under], uv, tint)
+		b.patch("gi", [under, over], Rect2(uv.position + Vector2(0, uv.size.y), uv.size * Vector2(1, -1)), tint)
+		z = to
 
 func _counter(b: MeshBatch) -> void:
 	# Open underneath on our side: this is the hiding place.
@@ -180,34 +195,12 @@ func _shelves(b: MeshBatch) -> void:
 		for x: float in [-1.32, 0.0, 1.32]:
 			b.box("wood", f * Vector3(x, 1.10, 0.0), Vector3(0.035, 2.20, 0.35), _wood(4), f.basis)
 		b.box("dark", f * Vector3(0, 1.10, -0.175), Vector3(2.62, 2.2, 0.012), Color("2b2320"), f.basis, 0.0)
-		# Generic backstock above and below the sellable rows.
+		# Backstock around the sellable rows: rows of the same thing, the way a wholesaler's box is unpacked.
 		for y: float in [0.38, 1.70, 2.12]:
-			var x := -1.24
-			while x < 1.2:
-				var kind := _rng.randi_range(0, 3)
-				var c := Color.from_hsv(_rng.randf(), _rng.randf_range(0.3, 0.7), _rng.randf_range(0.22, 0.55))
-				var at := f * Vector3(x, y, _rng.randf_range(-0.05, 0.03))
-				var n := _rng.randi_range(1, 3)
-				for k in n:
-					if x > -0.09 and x < 0.09 or x > 1.2:
-						x += 0.09
-						continue
-					at = f * Vector3(x, y, _rng.randf_range(-0.04, 0.02))
-					var spin := f.basis * Basis(Vector3.UP, _rng.randf_range(-0.12, 0.12))
-					match kind:
-						0:
-							b.lathe("glass", at, [[0.036, 0.0], [0.038, 0.13], [0.015, 0.19], [0.015, 0.24], [0.0, 0.245]], c.darkened(0.45), 10)
-							x += 0.088
-						1:
-							b.lathe("metal", at, [[0.045, 0.0], [0.045, 0.11], [0.0, 0.11]], c, 12)
-							x += 0.10
-						2:
-							b.box("matte", at + Vector3(0, 0.09, 0), Vector3(0.12, 0.18, 0.07), c, spin, 0.003)
-							x += 0.135
-						3:
-							b.box("matte", at + Vector3(0, 0.055, 0), Vector3(0.17, 0.11, 0.12), c.lerp(Color("a88a62"), 0.6), spin, 0.003)
-							x += 0.19
-				x += _rng.randf_range(0.02, 0.10)
+			for half: float in [-1.27, 0.05]:
+				var x := half
+				while x < half + 1.16:
+					x += Goods.facing(b, f, Vector3(x, y, 0.0), half + 1.22 - x, 0.34 if y < 2.0 else 0.42, _rng)
 
 ## Local frame of a shelf unit: +X runs along the shelf, +Z faces the room.
 static func shelf_frame(wall: int) -> Transform3D:
@@ -217,11 +210,6 @@ static func shelf_frame(wall: int) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(3.0, 0, 2.95))
 
 func _clutter(b: MeshBatch) -> void:
-	# Candy jars and the coin tray.
-	for i in 3:
-		var at := Vector3(-1.12 + i * 0.19, 1.006, 0.36 - i * 0.03)
-		b.lathe("glass", at, [[0.0, 0.0], [0.070, 0.0], [0.076, 0.02], [0.076, 0.15], [0.060, 0.18]], Color(["a33a56", "c79a35", "4f8a5b"][i]), 16)
-		b.lathe("plastic", at, [[0.064, 0.175], [0.066, 0.205], [0.0, 0.208]], Color("b5271f"), 16)
 	b.box("plastic", Vector3(1.02, 1.022, 0.30), Vector3(0.34, 0.03, 0.24), Color("2e4c46"))
 	for i in 9:
 		b.tube("metal", Vector3(0.92 + _rng.randf() * 0.2, 1.041 + i * 0.0006, 0.23 + _rng.randf() * 0.14), 0.013, 0.003, Color("c9a24a") if i % 2 else Color("b9bbb8"))
@@ -357,7 +345,7 @@ func _bodies() -> void:
 		[Vector3(-2.3, 0.48, 0.30), Vector3(1.7, 0.96, 0.55)], [Vector3(2.3, 0.48, 0.30), Vector3(1.7, 0.96, 0.55)],
 		[Vector3(-2.27, 1.95, -0.05), Vector3(1.96, 1.96, 0.12)], [Vector3(2.27, 1.95, -0.05), Vector3(1.96, 1.96, 0.12)],
 		[Vector3(-3.0, 1.1, 2.95), Vector3(0.36, 2.2, 2.66)], [Vector3(3.0, 1.1, 2.95), Vector3(0.36, 2.2, 2.66)], [Vector3(-0.35, 1.1, 4.80), Vector3(2.66, 2.2, 0.36)],
-		[Vector3(-2.72, 0.4, 0.98), Vector3(0.6, 0.8, 0.6)], [Vector3(2.78, 0.45, 0.98), Vector3(0.55, 0.9, 0.4)],
+		[Vector3(-2.72, 0.4, 0.98), Vector3(0.6, 0.8, 0.6)], [Vector3(2.78, 0.45, 0.98), Vector3(0.55, 0.9, 0.4)], [Vector3(-2.86, 0.5, 4.72), Vector3(0.66, 1.0, 0.56)],
 		[Vector3(-0.72, 1.5, 6.95), Vector3(0.1, 3, 4)], [Vector3(3.52, 1.5, 6.95), Vector3(0.1, 3, 4)], [Vector3(1.4, 1.5, 8.85), Vector3(4.4, 3, 0.1)],
 		[Vector3(1.40, 1.05, 5.55), Vector3(0.06, 2.1, 0.9)], [Vector3(2.55, 0.4, 7.60), Vector3(0.85, 0.8, 0.6)], [Vector3(-0.25, 0.4, 8.25), Vector3(0.6, 0.9, 0.6)],
 	]

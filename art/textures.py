@@ -1,4 +1,4 @@
-"""Generates tileable surface textures and printed matter. Run: python art/textures.py [surfaces|labels|town|signs|icon] (all by default)"""
+"""Generates tileable surface textures and printed matter. Run: python art/textures.py [surfaces|wood|labels|town|signs|icon] (all by default)"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -65,6 +65,14 @@ def surfaces():
         iy,ix=np.ix_((y+o)%n,(x+o)%n); D[iy,ix]=mix(D[iy,ix],col,f); D[iy,ix]=mix(D[iy,ix],(.95,.78,.35),ss(.26,.2,q))
     wv=np.sin(xx*np.pi*2*128)*np.sin(yy*np.pi*2*128); save('floral',D*(.88+.05*wv[...,None]),wv*.5,.6,.9+0*wv)
 
+def wood():
+    """Plain-sawn board: growth rings pulled long by the saw, bending around a few knots. Grain runs along U."""
+    global rg; rg=np.random.default_rng(77); n=512; yy,xx=np.mgrid[0:n,0:n]/n; ph=yy*13+1.15*fbm(n,3.2,ax=.45,ay=2.2)+.10*fbm(n,2.,ax=.3,ay=6); knot=np.zeros((n,n))
+    for x,y,r in ((.22,.30,.030),(.71,.78,.022),(.55,.12,.013)):
+        dx=(xx-x+.5)%1-.5; dy=(yy-y+.5)%1-.5; q=np.hypot(dx/3.2,dy)/r; ph+=np.sign(dy)*2.0*np.exp(-q*.55)*(np.abs(dy)>0); knot=np.maximum(knot,np.exp(-(np.hypot(dx/1.5,dy)/r)**4))
+    t=ph%1; late=ss(.35,.92,t)*(1-ss(.93,1.,t)); pore=ss(.9,2.2,fbm(n,.6,ax=.06,ay=14)); tone=fbm(n,2.6); rub=ss(.8,2.2,fbm(n,1.9,ax=.6,ay=2)); fine=fbm(n,.8,ax=.10,ay=16)
+    v=.80-.26*late-.13*pore+.045*tone+.03*fine; a=v[...,None]*np.array([1.,.92,.84]); a=mix(a,[.30,.19,.12],knot*.75); a=mix(a,[.86,.80,.72],rub*.22); a*=(1-.16*ss(.6,2.4,-tone))[...,None]
+    save('wood',a*.88,-late*1.1-pore*1.5+fine*.12-knot*1.2,.55,.62+.12*late-.14*rub+.05*pore)
 def hair():
     """Four locks side by side. Red: strand shade. Green: greying. Alpha: strands thin out towards the tip."""
     W,H=512,1024; r=np.random.default_rng(4); out=np.zeros((H,W,4)); y=np.arange(H)/H; X=np.arange(W)
@@ -93,16 +101,6 @@ def labels():
         if edge:
             y,x=np.mgrid[0:h,0:w]; e=np.minimum(np.minimum(x,w-x),np.minimum(y,h-y))/min(h,w); a=a*(1-edge*ss(.12,0,e+.02*f))[...,None]
         return img(a)
-    # (file, big word, sub line, ground, band, ink)
-    ITEMS=[('kape','KAPE','Barako 3-in-1','#7d1d18','#f3d9a0','#3a1410'),('gatas','GATAS','Evaporada','#e9e4d4','#2f63a8','#ffffff'),('asin','ASIN','Pino · 250 g','#2a7fa3','#f4f4ec','#174a63'),('suka','SUKA','Sukang puti','#f0ead6','#2e7a3b','#ffffff'),
-     ('toyo','TOYO','Tatak Lina','#e5b52c','#7c1f16','#ffe9b0'),('sardinas','SARDINAS','sa tomato sauce','#c22a1f','#f5c22e','#7a120d'),('pancit','PANCIT','Canton · Kalamansi','#e98a1c','#fff0c4','#8c2f0e'),('kandila','KANDILA','6 piraso','#5a3c8c','#f2e6c8','#3a2263'),
-     ('posporo','POSPORO','Sindi agad','#d8c08a','#a11f1c','#ffe6b5'),('sabon','SABON','Panlaba','#1d5fae','#ffe14d','#b51d28'),('baterya','BATERYA','Laki D','#20242c','#d9542b','#ffffff'),('noodles','MAMI','Lasang manok','#f2cf45','#c0301f','#fff3cf')]
-    for f,big,sub,ga,ba,ink in ITEMS:
-        im=Image.new('RGB',(512,384),ga); d=ImageDraw.Draw(im)
-        for i in range(-6,20): d.polygon([(i*44,0),(i*44+16,0),(i*44-60,384),(i*44-76,384)],fill=tuple(int(c*.93) for c in im.getpixel((2,2))) if i%2 else ga)
-        d.rounded_rectangle((18,92,494,268),22,fill=ba); d.line((18,80,494,80),fill=ba,width=7); d.line((18,280,494,280),fill=ba,width=7)
-        fit(d,big,(38,106,474,254),AN,ink); d.rectangle((60,300,452,352),fill=ba); fit(d,sub,(70,304,442,347),BC,ink,44)
-        d.ellipse((222,14,290,70),fill=ba); fit(d,'L',(236,20,276,64),AN,ink,44); age(im,.05).save(L+f+'.png')
     def sheet(name,size,ground,draw,k=.12,e=.25): im=Image.new('RGB',size,ground); draw(ImageDraw.Draw(im),im); age(im,k,e).save(L+name+'.png')
     def sign(d,im):
         for y in range(256): d.line((0,y,2048,y),fill=(int(26+14*y/256),int(84-20*y/256),int(70-14*y/256)))
@@ -133,7 +131,7 @@ def labels():
     sheet('load',(512,360),'#f4d63d',lambda d,i:(fit(d,'E-LOAD',(24,20,488,190),AN,'#12386e',220),d.rectangle((24,204,488,336),fill='#12386e'),fit(d,'LAHAT NG NETWORK',(44,216,468,324),AN,'#f4d63d',90)))
     def presyo(d,im):
         fit(d,'PRESYO',(30,16,482,110),AN,'#a01f18',110)
-        for i,(a,b) in enumerate([('Kape','12'),('Gatas','32'),('Asin','10'),('Suka','18'),('Toyo','20'),('Sardinas','27'),('Kandila','25'),('Posporo','3'),('Sabon','15')]): d.text((40,120+i*62),a,font=F(KB,50),fill='#20242f'); d.text((370,120+i*62),'P'+b,font=F(KB,50),fill='#a01f18')
+        for i,(a,b) in enumerate([('Kape','12'),('Gatas','32'),('Asin','10'),('Suka','18'),('Toyo','20'),('Sardinas','27'),('Kandila','25'),('Posporo','8'),('Sabon','15')]): d.text((40,120+i*62),a,font=F(KB,50),fill='#20242f'); d.text((370,120+i*62),'P'+b,font=F(KB,50),fill='#a01f18')
     sheet('presyo',(512,700),'#ece4cd',presyo)
     def bigas(d,im):
         d.rectangle((0,0,512,90),fill='#1f6b3a'); d.rectangle((0,422,512,512),fill='#1f6b3a'); fit(d,'BIGAS',(30,110,482,300),AN,'#a3241b',200); fit(d,'SINANDOMENG · 50 KG',(40,320,472,400),BC,'#1f6b3a',70)
@@ -202,4 +200,4 @@ def icon():
         d.line((x-60*s,y-5,x-122*s,y+90*s),fill=c,width=int(34*s)); d.ellipse((x-139*s,y+72*s,x-105*s,y+108*s),fill=c)
     im.resize((256,256),Image.LANCZOS).save(R+'/icon.png')
 if __name__=='__main__':
-    for part in sys.argv[1:] or ['surfaces','hair','labels','town','signs','icon']: dict(hair=hair,surfaces=surfaces,labels=labels,town=town,signs=signs,icon=icon)[part]()
+    for part in sys.argv[1:] or ['surfaces','wood','hair','labels','town','signs','icon']: dict(hair=hair,wood=wood,surfaces=surfaces,labels=labels,town=town,signs=signs,icon=icon)[part]()

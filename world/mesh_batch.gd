@@ -112,6 +112,23 @@ func ribbon(material: String, points: Array[Vector3], widths: Array[float], side
 					st.set_uv(Vector2(float(i) / points.size(), 0.5 + half * 0.4 * float(k % 3)))
 					st.add_vertex(face[k])
 
+## A curved sheet. `rows` run top to bottom, each point left to right as seen from its front.
+func patch(material: String, rows: Array[PackedVector3Array], uv: Rect2, color := Color.WHITE) -> void:
+	var st := _tool(material)
+	st.set_color(color)
+	var h := rows.size()
+	var w := rows[0].size()
+	for j in h - 1:
+		for i in w - 1:
+			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var x := i + k.x
+				var y := j + k.y
+				var right := rows[y][mini(x + 1, w - 1)] - rows[y][maxi(x - 1, 0)]
+				var up := rows[maxi(y - 1, 0)][x] - rows[mini(y + 1, h - 1)][x]
+				st.set_normal(right.cross(up).normalized())
+				st.set_uv(uv.position + uv.size * Vector2(float(x) / (w - 1), float(y) / (h - 1)))
+				st.add_vertex(rows[y][x])
+
 ## Flat card carrying a whole texture once, for sprays of leaves.
 func card(material: String, at: Vector3, size: float, turn: Basis, color := Color.WHITE) -> void:
 	var st := _tool(material)
