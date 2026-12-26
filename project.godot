@@ -1,16 +1,36 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
 [application]
-config/name="Brownout - The Third Hand"
-run/main_scene="res://shift.tscn"
-config/features=PackedStringArray("4.3", "GL Compatibility")
+
+config/name="BROWNOUT - The Third Hand"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[autoload]
+Settings="*res://services/settings.gd"
+Controls="*res://services/controls.gd"
+Sfx="*res://services/sfx.gd"
+Profile="*res://services/profile.gd"
 
 [display]
+
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
 [rendering]
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+
+renderer/rendering_method="forward_plus"

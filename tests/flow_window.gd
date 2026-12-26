@@ -1,0 +1,27 @@
+extends "res://tests/bot.gd"
+## The customer loop: reach, facing, fetching, mistakes, refusal, each tell, patience.
+func run() -> void:
+	var W := WindowService.Phase
+	await start(); await visit("berto", "", ["kape"])
+	ok(night.window.phase == W.WAITING, "customer arrives")
+	await walk(Vector3(0, 0, 3.4)); await face(WindowService.FACE); ok(night.player.focus == null, "window out of reach from the back"); await refuse(); ok(night.window.phase == W.WAITING, "cannot shut the window from the back")
+	await to_window(); await face(Vector3(0, 1.4, 5)); await refuse(); ok(night.window.phase == W.WAITING, "cannot shut while facing away")
+	await fetch("sardinas"); ok(night.player.held == ["sardinas"] and night.store.stock.left.sardinas == 4, "took the wrong item"); await tap("use"); ok(night.player.held.is_empty() and night.store.stock.left.sardinas == 5, "put it back"); await tap("use")
+	await fetch("kape"); ok(night.player.held.size() == 2, "two hands, two items"); await fetch("gatas"); ok(night.player.held.size() == 2 and night.store.stock.left.gatas == 5, "cannot carry a third")
+	await to_window(); night.player.drop("kape"); await tap("use"); ok(night.window.phase == W.WAITING and night.player.held == ["sardinas"], "wrong item refused and kept"); ok(night.run.log.any(func(e: Dictionary) -> bool: return e.k == "wrong_item"), "wrong item logged")
+	night.player.give("kape"); await tap("use"); await tap("use"); await tap("use"); ok(night.window.phase == W.LEAVING and night.pesos_tonight == 12 and night.tally.served == 1, "one sale despite repeated presses"); ok(night.player.held == ["sardinas"], "other item kept")
+	await wait(3.0); ok(night.window.phase == W.QUIET and night.window.visitor == null, "customer left")
+	await visit("nena", "hands", ["suka"]); ok(night.window.visitor.visible_hands() == 3, "three hands"); await to_window(); await refuse(); ok(night.window.phase == W.SHUT and night.tally.caught == 1 and night.run.candles == 3, "impostor refused while holding goods"); await refuse(); await tap("use"); ok(night.tally.caught == 1, "counted once")
+	await wait(3.2); await face(WindowService.FACE); await tap("use"); ok(night.window.phase == W.QUIET and not night.store.shutter.closed, "shutter raised by hand")
+	night.player.empty_hands(); await visit("totoy", "", ["posporo"]); await to_window(); await refuse(); ok(night.run.lost == ["totoy"] and night.run.acc.streak == 0 and night.run.candles == 3, "refused neighbour is lost, not a candle"); await wait(3.2); await tap("use")
+	await visit("joy", "dry", ["kape"]); ok(night.window.visitor.visible_hands() == 2 and not night.window.visitor.is_wet, "dry has two hands"); await fetch("kape"); await to_window(); await tap("use"); ok(night.window.phase == W.ATTACK, "serving an impostor"); await wait(1.6); ok(night.run.candles == 2 and night.window.phase == W.QUIET, "costs one candle, play goes on")
+	await visit("dado", "", ["toyo"], {hides_hands = true}); ok(night.window.visitor.visible_hands() == 0, "hands hidden"); await to_window(); await tap("use"); await wait(0.5); ok(night.window.visitor.visible_hands() == 2, "asked to see hands"); await wait(0.2); night.window._leave(); await wait(3.0)
+	await visit("tess", "hands", ["suka"], {latent = true, style = "twin"}); await face(WindowService.FACE); await wait(1.0); ok(night.window.visitor.visible_hands() == 2, "latent hand waits while watched"); await fetch("suka"); await to_window(); ok(night.window.visitor.visible_hands() == 3 and Sfx.played.get("knuckles", 0) > 0, "hand grew behind your back, with a sound"); await refuse(); ok(night.tally.caught == 2, "and can be refused"); await wait(3.2); await tap("use"); night.player.empty_hands()
+	await visit("kap", "hands", ["kape"], {latent = true}); night.player.give("kape"); await to_window(); await tap("use"); ok(night.window.phase == W.WAITING and night.window.visitor.visible_hands() == 3 and night.player.held == ["kape"], "never sold before the clue shows"); night.window._leave(); await wait(3.0); night.player.empty_hands()
+	await visit("ising", "leaf"); await to_window(); await face(WindowService.MONEY_AT); await wait(0.5); ok(not night.window._money.showing_leaves(), "leaves look like money unlit"); await tap("light"); await wait(0.6); ok(night.window._money.showing_leaves(), "light shows leaves"); await tap("light"); night.window._leave(); await wait(3.0)
+	await visit("boyet", "", ["kape", "suka"], {patience = 60.0}); night.player.give("kape"); night.player.give("suka"); await to_window(); await tap("use"); ok(night.window.phase == W.WAITING and night.window.remaining == ["suka"], "double order, first half"); await tap("use"); ok(night.window.phase == W.LEAVING, "double order done"); await wait(3.0)
+	await visit("berto", "", ["kape"], {patience = 2.0}); await wait(2.3); ok(night.window.phase == W.LEAVING and night.run.candles == 2, "impatient human walks off"); await wait(3.0)
+	await visit("nena", "dry", ["kape"], {patience = 2.0}); await wait(2.3); ok(night.window.phase == W.ATTACK, "impatient impostor reaches in"); await wait(1.5); ok(night.run.candles == 1, "and takes a candle")
+	night.store.stock.left.kape = 0; await visit("joy", "", ["kape"]); ok(night.window.remaining == ["gatas"], "sold out goods are substituted: %s" % str(night.window.remaining))
+	night.window._leave(); await wait(3.0); for id: String in ["kap", "tess"]: night.run.lose_neighbour(id)
+	await visit("dado"); await to_window(); await refuse(); night.run.lose_neighbour("dado"); ok(night.failed == "alone", "three lost neighbours end the run")

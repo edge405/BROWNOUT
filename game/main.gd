@@ -1,0 +1,184 @@
+extends Node
+## Flow between title, nights, results and endings. Owns the run; builds one Night at a time.
+
+var run: RunState
+var night: Night
+var screens := Screens.new()
+var _stage: Node3D
+var _snapshot := {}
+var _pending := {}
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(screens)
+	screens.chosen.connect(_on_chosen)
+	to_title()
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and not event.is_echo() and night and not night.ending:
+		if get_tree().paused:
+			_resume()
+		else:
+			_pause()
+		get_viewport().set_input_as_handled()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and night and not night.ending and not get_tree().paused and DisplayServer.get_name() != "headless" and Settings.profile == "":
+		_pause()
+
+func _pause() -> void:
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	screens.pause()
+
+func _resume() -> void:
+	screens.clear()
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func to_title() -> void:
+	_drop_night()
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not _stage:
+		_stage = TitleStage.new()
+		add_child(_stage)
+	screens.title()
+
+func _drop_night() -> void:
+	if night:
+		night.free()
+		night = null
+	Sfx.hush()
+
+func begin(mode: String, mods: Array, seed_value := 0) -> void:
+	if seed_value == 0:
+		seed_value = RunState.daily_seed() if mode == "daily" else randi_range(1, 0x3fffffff)
+	run = RunState.begin(mode, seed_value, mods)
+	start_night()
+
+func start_night() -> void:
+	_drop_night()
+	if _stage:
+		_stage.free()
+		_stage = null
+	_snapshot = run.to_dict().duplicate(true)
+	if run.mode == "story":
+		Profile.checkpoint(run)
+	screens.clear()
+	get_tree().paused = false
+	night = Night.new(run)
+	night.finished.connect(_on_finished, CONNECT_DEFERRED)
+	add_child(night)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _on_finished(r: Dictionary) -> void:
+	_pending = r
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_achieve(r)
+	var last := _is_last()
+	if r.failed != "" or run.mode == "daily" or (last and run.mode == "story"):
+		_close_run(r)
+	else:
+		screens.results(r, run, last)
+
+func _is_last() -> bool:
+	return run.mode == "daily" or (run.mode == "story" and run.night >= Nights.STORY.size() - 1)
+
+func _close_run(r: Dictionary) -> void:
+	var ending: String = r.failed
+	if ending == "" and run.mode == "story":
+		ending = r.lola
+	if Screens.ENDINGS.has(ending):
+		Profile.add_ending(ending)
+	Profile.checkpoint(null)
+	var filed := Profile.submit(run.record(ending if ending != "" else "dawn"))
+	_drop_night()
+	_stage = TitleStage.new()
+	add_child(_stage)
+	screens.game_over(ending, r, run, filed)
+
+func _achieve(r: Dictionary) -> void:
+	if run.acc.best_streak >= 10:
+		Profile.unlock("sunod_sunod")
+	var seen := {}
+	for e: Dictionary in run.log:
+		if e.k == "caught_out":
+			seen[e.get("tell", "")] = true
+	if seen.has_all(["hands", "dry", "again", "leaf"]):
+		Profile.unlock("apat_na_bilin")
+	if r.failed != "":
+		return
+	Profile.unlock("unang_umaga")
+	if r.tally.mistakes == 0:
+		Profile.unlock("malinis")
+	if not r.tally.generator and night.config.generator:
+		Profile.unlock("madilim")
+	if run.mode == "daily":
+		Profile.unlock("hamon")
+	if run.mode == "endless" and run.night >= 4:
+		Profile.unlock("lampas")
+	if run.mode == "story" and _is_last():
+		Profile.unlock("limang_gabi")
+		if run.lost.is_empty() and r.lola != "refused":
+			Profile.unlock("walang_iniwan")
+
+func _on_chosen(action: String, data: Variant) -> void:
+	match action:
+		"title":
+			to_title()
+		"title_confirm":
+			to_title()
+		"setup":
+			screens.setup(data)
+		"start":
+			begin(data, screens.mods())
+		"continue":
+			if Profile.data.run != null:
+				run = RunState.from_dict((Profile.data.run as Dictionary).duplicate(true))
+				start_night()
+		"records":
+			screens.records()
+		"settings":
+			screens.settings(data)
+		"settings_reset":
+			Settings.reset()
+			screens.settings(data)
+		"settings_back":
+			if data == "pause":
+				screens.pause()
+			else:
+				screens.title()
+		"resume":
+			_resume()
+		"restart":
+			restart_night()
+		"after_results":
+			screens.boons(run)
+			run.night += 1
+		"buy":
+			_buy(data)
+		"again":
+			begin(run.mode, run.mods, run.run_seed if run.mode == "daily" else 0)
+		"quit":
+			get_tree().quit()
+
+## Replays the same night from its opening state. In a daily the clock already ran, so it counts as a new attempt.
+func restart_night() -> void:
+	run = RunState.from_dict(_snapshot.duplicate(true))
+	start_night()
+
+func _buy(id: String) -> void:
+	if id != "" and Boons.ALL.has(id) and run.pesos >= int(Boons.ALL[id].cost):
+		run.pesos -= int(Boons.ALL[id].cost)
+		if id == "dasal":
+			run.candles = mini(run.candles + 1, RunState.MAX_CANDLES)
+		else:
+			run.boons.append(id)
+		Sfx.play("coins", -4.0)
+	start_night()
+
+func _exit_tree() -> void:
+	Materials.release()
+	ItemMesh.release()
+	Look.release()

@@ -1,0 +1,126 @@
+class_name MeshBatch
+extends RefCounted
+## Collects bevelled boxes and turned shapes, then commits one mesh per material.
+
+const TILE := 1.4   ## Metres covered by one texture repeat.
+
+var _tools := {}
+
+func _tool(material: String) -> SurfaceTool:
+	if not _tools.has(material):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_tools[material] = st
+	return _tools[material]
+
+func box(material: String, at: Vector3, size: Vector3, color := Color.WHITE, turn := Basis.IDENTITY, bevel := 0.006) -> void:
+	var st := _tool(material)
+	var h := size * 0.5
+	var b := minf(bevel, minf(h.x, minf(h.y, h.z)) * 0.5)
+	var long := size.max_axis_index()
+	var shift := Vector2(at.x * 0.37 + at.y * 0.71, at.z * 0.53 + at.y * 0.29)
+	st.set_color(color)
+	var p := func(n: Vector3, s: Vector3, axis: int) -> Vector3:
+		# Corner `s` pulled to face `axis`.
+		var v := Vector3(s.x * (h.x - b), s.y * (h.y - b), s.z * (h.z - b))
+		v[axis] = s[axis] * h[axis]
+		return v
+	for axis in 3:
+		var u := (axis + 1) % 3
+		var w := (axis + 2) % 3
+		for sgn: float in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[axis] = sgn
+			var c: Array[Vector3] = []
+			for k: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+				var s := Vector3.ZERO
+				s[axis] = sgn
+				s[u] = k[0]
+				s[w] = k[1]
+				c.append(p.call(n, s, axis))
+			_quad(st, c, n, turn, at, u if u == long else (w if w == long else u), axis, shift, sgn > 0.0)
+	if b > 0.0:
+		for axis in 3:   # twelve edges
+			var u := (axis + 1) % 3
+			var w := (axis + 2) % 3
+			for su: float in [-1.0, 1.0]:
+				for sw: float in [-1.0, 1.0]:
+					var a := Vector3.ZERO
+					a[axis] = -1.0
+					a[u] = su
+					a[w] = sw
+					var e := a
+					e[axis] = 1.0
+					var n := Vector3.ZERO
+					n[u] = su
+					n[w] = sw
+					_quad(st, [p.call(n, a, u), p.call(n, e, u), p.call(n, e, w), p.call(n, a, w)], n.normalized(), turn, at, axis, u, shift, su * sw < 0.0)
+
+func _quad(st: SurfaceTool, c: Array, n: Vector3, turn: Basis, at: Vector3, along: int, face: int, shift: Vector2, flip: bool) -> void:
+	var across := 3 - along - face if along != face else (face + 1) % 3
+	var wn := turn * n
+	for i: int in ([0, 2, 1, 0, 3, 2] if flip else [0, 1, 2, 0, 2, 3]):
+		var v: Vector3 = c[i]
+		st.set_normal(wn)
+		st.set_uv(Vector2(v[along], v[across]) / TILE + shift)
+		st.add_vertex(at + turn * v)
+
+## Surface of revolution around +Y. `profile` is [radius, height] pairs from bottom to top.
+func lathe(material: String, at: Vector3, profile: Array, color := Color.WHITE, segments := 14, turn := Basis.IDENTITY) -> void:
+	var st := _tool(material)
+	st.set_color(color)
+	for i in profile.size() - 1:
+		var a: Array = profile[i]
+		var b: Array = profile[i + 1]
+		var slope := Vector2(b[1] - a[1], a[0] - b[0]).normalized()
+		for s in segments:
+			var t0 := TAU * s / segments
+			var t1 := TAU * (s + 1) / segments
+			var q: Array[Vector3] = [Vector3(cos(t0) * a[0], a[1], sin(t0) * a[0]), Vector3(cos(t1) * a[0], a[1], sin(t1) * a[0]), Vector3(cos(t1) * b[0], b[1], sin(t1) * b[0]), Vector3(cos(t0) * b[0], b[1], sin(t0) * b[0])]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				var ang := t0 if k in [0, 3] else t1
+				st.set_normal(turn * Vector3(cos(ang) * slope.x, slope.y, sin(ang) * slope.x))
+				st.set_uv(Vector2(ang / TAU * 2.0, q[k].y / TILE))
+				st.add_vertex(at + turn * q[k])
+
+func tube(material: String, at: Vector3, radius: float, height: float, color := Color.WHITE, turn := Basis.IDENTITY, segments := 12) -> void:
+	var h := height * 0.5
+	lathe(material, at, [[0.0, -h], [radius, -h], [radius, h], [0.0, h]], color, segments, turn)
+
+func rod(material: String, a: Vector3, b: Vector3, radius: float, color := Color.WHITE, segments := 8) -> void:
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.UP).normalized()
+	tube(material, (a + b) * 0.5, radius, a.distance_to(b), color, Basis(x, y, x.cross(y)), segments)
+
+func commit(parent: Node3D, shadows := true) -> void:
+	for id: String in _tools:
+		var st: SurfaceTool = _tools[id]
+		st.generate_tangents()
+		st.index()
+		var node := MeshInstance3D.new()
+		node.name = "Batch_" + id
+		node.mesh = st.commit()
+		node.material_override = Materials.surface(id)
+		if not shadows:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(node)
+	_tools.clear()
+
+## For small props: append [mesh, material] pairs instead of spawning nodes.
+func commit_to(parts: Array, _hint := "") -> void:
+	for id: String in _tools:
+		var st: SurfaceTool = _tools[id]
+		st.index()
+		parts.append([st.commit(), Materials.surface(id)])
+	_tools.clear()
+
+static func sheet(parent: Node3D, label: String, at: Vector3, size: Vector2, turn := Basis.IDENTITY) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = size
+	node.mesh = quad
+	node.material_override = Materials.label(label)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	node.transform = Transform3D(turn, at)
+	return node
