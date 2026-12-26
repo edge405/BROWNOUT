@@ -62,7 +62,7 @@ func _place(own: Vector2, eye: Player) -> void:
 	var ahead := -eye.camera.global_basis.z
 	for i in 14:
 		var a := atan2(ahead.x, ahead.z) + _rng.randf_range(0.35, 0.95) * (1.0 if _rng.randf() < 0.5 else -1.0)
-		var p := own + Vector2(sin(a), cos(a)) * _rng.randf_range(11.0, 15.5)
+		var p := own + Vector2(sin(a), cos(a)) * _rng.randf_range(9.0, 12.5)
 		if TownMap.BOUNDS.has_point(p) and map.walkable(p) and not map.roofed(p) and map.sight(own, p):
 			_watcher.position = Vector3(p.x, 0, p.y)
 			_watcher.rotation.y = atan2(own.x - p.x, own.y - p.y) + _rng.randf_range(-0.5, 0.5)
@@ -81,7 +81,7 @@ func _stand(own: Vector2, eye: Player, calm: bool, delta: float) -> void:
 	var lamp := eye.beam.visible and angle < 12.0
 	_seen_for += delta if angle < 28.0 else 0.0
 	# It is gone the moment you look away, or while you are still deciding whether it was there.
-	var stay := calm and at.distance_to(own) > 9.0 and not (_seen_for > 0.5 and angle > 50.0) and _seen_for < (0.8 if lamp else 4.0)
+	var stay := calm and at.distance_to(own) > 6.5 and not (_seen_for > 0.5 and angle > 50.0) and _seen_for < (0.8 if lamp else 4.0)
 	_watcher.visible = true
 	_watcher.appear(move_toward(_watcher.seen_amount(), 0.9 if stay else 0.0, delta * (1.2 if stay else 3.0)))
 	if not stay and _watcher.seen_amount() <= 0.01 or _left <= 0.0 and angle > 50.0:

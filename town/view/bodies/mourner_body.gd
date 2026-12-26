@@ -14,11 +14,11 @@ func _dress() -> void:
 	if last:
 		super()
 	else:
-		wear("mourner", Color("8f8a82"), {cloth = "121116"}, true, true)
+		wear("mourner", Color("8f8a82"), {cloth = "121116" if candle else "6d7076"}, true, true)
 		figure.tell("pallor", 0.8)
 		figure.tell("wet", 0.5)
 		figure.tell("age", 1.2)
-		figure.tell("cold", 0.10)
+		figure.tell("cold", 0.10 if candle else 0.30)
 		figure.looks.cloth.set_shader_parameter("dirt", 0.4)
 		eyes_like(Color("0a0b0c"), 0.0, 1.0, 0.03)
 	_gait = Gait.new(figure)
