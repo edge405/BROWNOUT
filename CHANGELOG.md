@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0
 
 - Changed: every neighbour and creature is new, with real anatomy, expressions, cloth, hair and movement.
 - Added: something may follow you before it hunts. Listen, and look behind you.
