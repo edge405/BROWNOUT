@@ -12,6 +12,7 @@ Generated files are committed, so none of this is needed to play or to change th
 | `python art/barangay.py` | Plants, woven walls, thatch and lit windows |
 | `python art/sounds.py` | Store and window audio |
 | `python art/sounds_town.py` | Barangay audio |
+| `python art/sounds_night.py` | Neighbours, distant traffic and drips |
 
 Run `godot --headless --import` afterwards.
 

@@ -21,6 +21,7 @@ var props := TownProps.new()
 var sounds := TownSounds.new()
 var omen := OmenView.new()
 var haunts := Haunts.new()
+var neighbours := Neighbours.new()
 var hud := TownHud.new()
 
 var _cctv := Camera3D.new()
@@ -55,6 +56,8 @@ func _ready() -> void:
 	add_child(sounds)
 	add_child(omen)
 	add_child(haunts)
+	add_child(neighbours)
+	Sfx.occluder = _walled
 	add_child(_cctv)
 	_cctv.fov = 78
 	_cctv.far = 60.0
@@ -111,6 +114,9 @@ func _process(delta: float) -> void:
 	_lights(s, delta)
 	_view(s)
 	sounds.ambience(s, session.own, ending)
+	var hush := TownSounds.hush(s, session.own)
+	eye.dread = 0.0 if hunter else hush
+	neighbours.update(s.grid, clampf(float(s.t) / maxf(float(s.len), 1.0), 0.0, 1.0), hush, session.own, ending, delta)
 	if s.served.size() != _told.get("served", 0):
 		_told.served = s.served.size()
 		store.write_ledger(s.served, s.run[6])
@@ -304,5 +310,15 @@ func _finish(cause: String) -> void:
 		failed = true
 		hud.blackout()
 
+## Is a sound behind a wall, a roof or a shut door from where this player stands?
+func _walled(from: Vector3) -> bool:
+	var at := Vector2(from.x, from.z)
+	var map := TownMap.shared()
+	if from.y > 2.6 or at.distance_to(session.own) < 1.2:
+		return false
+	return map.roofed(at) != map.roofed(session.own) and not map.sight(session.own, at, Snapshot.shut_rects(session.now))
+
 func _exit_tree() -> void:
+	if Sfx.occluder.get_object() == self:
+		Sfx.occluder = Callable()
 	session.close()

@@ -37,7 +37,13 @@ var _ray := RayCast3D.new()
 var _shape := CollisionShape3D.new()
 var _capsule := CapsuleShape3D.new()
 var _refused := false
+var tension := 0.0          ## 0..1, set by the night. Narrows the view a little.
 var _bounce := 0.0
+var _lean := 0.0
+var _lens := 0.0
+var _calm := 0.0
+var _turn_was := Vector2.ZERO
+var _drag := Vector2.ZERO
 
 func _ready() -> void:
 	collision_layer = 4
@@ -64,7 +70,7 @@ func _ready() -> void:
 	beam.spot_attenuation = 0.9
 	beam.shadow_enabled = true
 	beam.shadow_bias = 0.03
-	beam.light_volumetric_fog_energy = 1.1
+	beam.light_volumetric_fog_energy = 0.40
 	beam.light_projector = preload("res://assets/textures/beam.png")
 	beam.visible = false
 	add_child(beam)
@@ -160,7 +166,7 @@ func _process(delta: float) -> void:
 	_find_focus()
 	var goal := _beam_goal()
 	beam.global_transform = beam.global_transform.interpolate_with(goal, 1.0 - exp(-16.0 * delta)) if beam.global_position.distance_to(goal.origin) < 1.0 else goal
-	_hand.position = _hand.position.lerp(Vector3(0, -0.02 * sin(_stride * 4.0), 0), 1.0 - exp(-8.0 * delta))
+	_hand.position = _hand.position.lerp(Vector3(_drag.x, -0.02 * sin(_stride * 4.0) - _drag.y, 0), 1.0 - exp(-8.0 * delta))
 
 func _beam_goal() -> Transform3D:
 	var t := camera.global_transform
@@ -177,8 +183,22 @@ func _update_camera(delta: float) -> void:
 	if shake > 0.0 and Settings.values.shake:
 		var t := Time.get_ticks_msec() * 0.001
 		rattle = Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), sin(t * 39.0 + 2.0)) * 0.020 * shake
-	camera.position = Vector3(0, _eye + bob, 0)
-	camera.rotation = Vector3(_pitch, _yaw, 0) + rattle
+	var body: bool = Settings.values.bob
+	# Weight goes from foot to foot, the head tips into a sidestep, and a still body keeps breathing.
+	var side := Basis(Vector3.UP, _yaw).x
+	_lean = lerpf(_lean, -velocity.dot(side) / WALK * 0.012 if body else 0.0, 1.0 - exp(-7.0 * delta))
+	_calm += delta
+	var breath := sin(_calm * (1.5 + 1.6 * tension)) * (0.0035 + 0.004 * tension) * (1.0 - minf(pace, 1.0)) if body else 0.0
+	var sway := sin(_bounce * 0.5) * 0.010 * minf(pace / WALK, 1.3) if body else 0.0
+	_lens = lerpf(_lens, (3.0 if pace > WALK + 0.5 else 0.0) - 4.0 * tension if body else 0.0, 1.0 - exp(-4.0 * delta))
+	camera.fov = Settings.values.fov + _lens
+	camera.position = Vector3(0, _eye + bob + breath, 0) + side * sway
+	camera.rotation = Vector3(_pitch, _yaw, _lean) + rattle
+	# What is in hand arrives a moment after the eyes do.
+	if delta > 0.0:
+		var turn := Vector2(wrapf(_yaw - _turn_was.x, -PI, PI), _pitch - _turn_was.y) / delta
+		_drag = _drag.lerp((turn * 0.012).limit_length(0.05), 1.0 - exp(-12.0 * delta))
+	_turn_was = Vector2(_yaw, _pitch)
 	if is_inside_tree():
 		camera.force_update_transform()
 

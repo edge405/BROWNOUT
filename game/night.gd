@@ -134,6 +134,8 @@ func earn(amount: int) -> void:
 	pesos_tonight += amount
 	run.pesos = maxi(0, run.pesos + amount)
 
+var _drip := 1.0
+
 func closing() -> bool:
 	return clock >= config.length
 
@@ -152,6 +154,12 @@ func _process(delta: float) -> void:
 	run.clock += delta
 	window.hold = roof.busy()
 	var inside := player.global_position.z < Store.ROOM_Z
+	Sfx.air(inside)
+	_drip -= delta
+	if _drip <= 0.0:
+		_drip = randf_range(0.5, 2.6)
+		if inside:
+			Sfx.any("drip", 3, Neighbours.LEAKS[randi() % 3], -15.0)
 	Sfx.loop("rain_roof", 0.0 if inside else -4.0)
 	Sfx.loop("rain_street", -9.0 if inside else -1.0)
 	Sfx.loop("radio", -10.0 if power.model.bulb_lit() and _radio_on else -60.0, store.radio_at, "Music")

@@ -74,10 +74,33 @@ func light(parent: Node3D) -> Array:
 
 ## In a brownout some houses keep a candle and the rest go dark. One home owns a television.
 static func keep_lights(windows: Array, grid: bool) -> void:
+	if not windows.is_empty() and windows[0][0].get_meta("grid", -1) != int(grid):
+		windows[0][0].set_meta("grid", int(grid))
+		_mirror(windows, grid)
 	for w: Array in windows:
 		w[0].visible = grid or w[1] % 3 != 1
 		w[2].set_shader_parameter("power", 1.0 if grid else 0.55)
 		w[2].set_shader_parameter("screen", 1.0 if grid and w[1] == 5 else 0.0)
+
+## Tells the puddles which windows are lit.
+static func _mirror(windows: Array, grid: bool) -> void:
+	var at := PackedVector4Array()
+	var glow := PackedVector4Array()
+	for w: Array in windows:
+		if at.size() == 24 or not grid and w[1] % 3 == 1 or absf(w[0].position.z + 4.6) > 7.0:
+			continue
+		var size: Vector2 = (w[0].mesh as QuadMesh).size * 0.5
+		var c: Color = [Color(1.0, 0.70, 0.36), Color(0.95, 0.42, 0.20), Color(1.0, 0.74, 0.42), Color(0.55, 0.58, 0.26)][int(w[2].get_shader_parameter("cell"))]
+		c = Color(0.30, 0.42, 0.60) if grid and w[1] == 5 else (c if grid else c * 0.35)
+		var p: Vector3 = w[0].position
+		at.append(Vector4(p.x, p.y, p.z, size.x * signf(w[0].basis.z.z)))
+		glow.append(Vector4(c.r, c.g, c.b, size.y))
+	var road := Materials.surface("asphalt") as ShaderMaterial
+	road.set_shader_parameter("panes", at.size())
+	at.resize(24)
+	glow.resize(24)
+	road.set_shader_parameter("pane_at", at)
+	road.set_shader_parameter("pane_glow", glow)
 
 # --- drawing in the local frame
 

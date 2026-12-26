@@ -6,6 +6,9 @@
 - Added: something may follow you before it hunts. Listen, and look behind you.
 - Changed: the store is stocked, priced by hand and lived in. Every package is newly drawn.
 - Changed: every home in the barangay looks different and has people in it. New drains, vehicles, wires and plants.
+- Changed: new storm sky, lightning, rain ripples, reflections and flashlight.
+- Added: walls muffle sound, rooms echo, and the neighbours can be heard.
+- Added: the camera breathes, leans and tightens with fear. Turning off head bob stops all of it.
 - Fixed: security cameras hung in the air.
 - Fixed: the price list showed the wrong price for matches.
 - Fixed: a freeze when the first customer arrived.

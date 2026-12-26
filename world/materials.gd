@@ -7,6 +7,13 @@ static var _cache := {}
 static func surface(id: String) -> Material:
 	if _cache.has(id):
 		return _cache[id]
+	if id == "asphalt":
+		var w := ShaderMaterial.new()
+		w.shader = preload("res://shaders/wet.gdshader")
+		for part: Array in [["albedo_tex", "a"], ["normal_tex", "n"], ["rough_tex", "r"]]:
+			w.set_shader_parameter(part[0], load("res://assets/textures/asphalt_%s.png" % part[1]))
+		_cache[id] = w
+		return w
 	if id == "plants":
 		var p := ShaderMaterial.new()
 		p.shader = preload("res://shaders/plants.gdshader")

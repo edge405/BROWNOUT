@@ -20,10 +20,14 @@ var _dawn := 0.0
 var _dawning := false
 var _lights_on := true
 var _thunder_in := -1.0
+var _thunder_db := -7.0
+var _restrike := 0.0
+var storm := Storm.new()
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 91
+	add_child(storm)
 	var b := MeshBatch.new()
 	_build_lane(b)
 	b.commit(self)
@@ -59,6 +63,7 @@ func _weather_parts() -> void:
 	_make_rain(Vector3(0, 4.2, -3.6), Vector3(6.5, 0.1, 2.5), 900, 0.62)
 	_make_rain(Vector3(0.4, 4.2, 7.0), Vector3(1.7, 0.1, 1.5), 160, 0.55)
 	_eaves()
+	_rain.append(storm.splashes(Vector3(0, 0.0, -3.6), Vector2(6.0, 2.2), 240))
 
 func _atmosphere() -> void:
 	env.background_mode = Environment.BG_COLOR
@@ -167,7 +172,11 @@ func _eaves() -> void:
 
 func lightning(strength := 1.0) -> void:
 	_flash = strength
-	_thunder_in = _rng.randf_range(0.5, 2.2)
+	_restrike = _rng.randf_range(0.10, 0.22) if _rng.randf() < 0.6 else 0.0
+	storm.strike = Vector2.from_angle(_rng.randf() * TAU)
+	# Light first, sound after: the further off, the later and the softer.
+	_thunder_in = lerpf(3.4, 0.4, strength) + _rng.randf_range(0.0, 0.5)
+	_thunder_db = lerpf(-15.0, -5.0, strength)
 
 func set_town_power(on: bool) -> void:
 	_lights_on = on
@@ -183,8 +192,12 @@ func _process(delta: float) -> void:
 	if _thunder_in > 0.0:
 		_thunder_in -= delta
 		if _thunder_in <= 0.0:
-			Sfx.any("thunder", 3, null, -7.0)
+			Sfx.any("thunder", 3, get_viewport().get_camera_3d().global_position + Vector3(storm.strike.x, 0.5, storm.strike.y) * 3.5, _thunder_db + 6.0)
 	_flash = maxf(0.0, _flash - delta * 2.4)
+	if _restrike > 0.0:
+		_restrike -= delta
+		if _restrike <= 0.0:
+			_flash = maxf(_flash, 0.75)
 	if _dawning:
 		_dawn = minf(1.0, _dawn + delta / 5.0)
 	Homes.keep_lights(_windows, _lights_on)
@@ -201,6 +214,11 @@ func _tint() -> void:
 	_sun.light_color = Color("86a6d8").lerp(Color("ffc08a"), _dawn)
 	_sun.light_energy = 0.10 + _dawn * 0.8 + f * 1.8
 	_rim.light_energy = 1.3 * (1.0 - _dawn) + f * 1.5
+	_sun.rotation = Vector3(-0.72, lerp_angle(deg_to_rad(158), atan2(storm.strike.x, storm.strike.y), clampf(f * 3.0, 0.0, 1.0) * (1.0 - _dawn)), 0)
+	_shade_sky(f, 0.0)
 	for r in _rain:
 		if _dawn > 0.05:
 			r.emitting = false
+
+func _shade_sky(flash: float, gale: float) -> void:
+	storm.shade(env.fog_light_color, env.fog_density, _dawn, flash, gale)

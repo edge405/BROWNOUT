@@ -56,6 +56,7 @@ static func hush(s: Dictionary, own: Vector2) -> float:
 func ambience(s: Dictionary, own: Vector2, ending: bool) -> void:
 	var me: Dictionary = s.me
 	var inside := TownMap.shared().roofed(own)
+	Sfx.air(inside)
 	Sfx.loop("rain_roof", (0.0 if inside else -9.0) + wet if not ending else -20.0)
 	Sfx.loop("rain_street", (-9.0 if inside else -2.0) + wet if not ending else -20.0)
 	Sfx.loop("wind", (-22.0 if inside else -13.0) + wind)

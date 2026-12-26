@@ -154,6 +154,12 @@ func s_dog() -> void:
 func s_stalk() -> void:
 	pose("aswang", -6.4, -4.6, "stalk", 0.0, 0.0)
 	await at(0.6, -4.6, Vector3(-6, 1.2, -4.6), false, 70)
+func s_bolt() -> void:
+	night.scape.storm.strike = Vector2(-0.8, -0.6)
+	await at(0.0, -4.6, Vector3(-8, 3.4, -10), false, 20)
+	night.scape.lightning(1.0)
+	night.scape.storm.strike = Vector2(-0.8, -0.6)
+	await frames_pass(3)
 func s_watcher() -> void:
 	var kept := sim.beings.duplicate()
 	sim.beings.clear()

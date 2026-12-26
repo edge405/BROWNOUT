@@ -18,6 +18,7 @@ var _map := TownMap.shared()
 var _spark := 0.0
 var _spark_light := OmniLight3D.new()
 var _follow: Array[GPUParticles3D] = []
+var _ground_follow: GPUParticles3D
 var _flames: Array[OmniLight3D] = []
 
 func _build_lane(b: MeshBatch) -> void:
@@ -475,6 +476,8 @@ func follow(at: Vector3, delta: float) -> void:
 	for r in _follow:
 		r.global_position = Vector3(at.x, 4.6, at.z) if not under else Vector3(0, 4.6, -9.4)
 		r.visible = not under or TownMap.in_plot(ground)
+	_ground_follow.global_position = Vector3(at.x, 0.006, at.z) if not under else Vector3(0, 0.006, -6.6)
+	_ground_follow.visible = not under or TownMap.in_plot(ground)
 	var tw := 1.0 - exp(-7.0 * delta)
 	for i in doors.size():
 		_door_now[i] = lerpf(_door_now[i], _door_want[i], tw)
@@ -532,6 +535,9 @@ func _weather_parts() -> void:
 	mist.position.y = 0.6
 	mist.layers = 4   # Kept out of the CCTV night light.
 	_eaves()
+	var drops := storm.splashes(Vector3.ZERO, Vector2(5.5, 5.5), 420)
+	_rain.append(drops)
+	_ground_follow = drops
 
 func _apply_quality() -> void:
 	super()
@@ -548,6 +554,7 @@ func _tint() -> void:
 	env.fog_light_color = Color("1b2740").lerp(Color("c69a86"), _dawn).lerp(Color("7f93b5"), _flash * 0.5)
 	env.background_color = Color("101a2c").lerp(Color("c98f78"), _dawn).lerp(Color("8fa6cc"), _flash * 0.6)
 	_sun.light_energy += 0.24 * night
+	_shade_sky(_flash * (0.6 + 0.4 * sin(_flash * 40.0)), sky.wind / 8.0)
 
 func _process(delta: float) -> void:
 	super(delta)

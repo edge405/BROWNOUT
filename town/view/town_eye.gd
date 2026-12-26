@@ -12,6 +12,7 @@ var slot := 0
 var hunter := false
 var auto: Callable           ## Tests and demos may drive instead of the keyboard: func(snapshot) -> Cmd
 var replaying := false       ## Watching a tape: the mouse and keys do nothing.
+var dread := 0.0             ## How close a hunter is, for the flashlight's nerves.
 var _edges := 0
 var _shown := "?"
 var _fall := 0.0
@@ -125,6 +126,13 @@ func follow(delta: float) -> void:
 		camera.rotation.z = f * 1.1
 	_steps(delta, me)
 	beam.visible = me.get("light", false)
+	tension = lerpf(tension, 0.0 if hunter else clampf(maxf(me.get("seen", 0.0), 0.8 if me.get("chased", false) else 0.0), 0.0, 1.0), 1.0 - exp(-2.5 * delta))
+	# A dying battery stutters, and so does a good one when something stands close.
+	var t := Time.get_ticks_msec() * 0.001
+	var weak: float = 0.5 + 0.35 * absf(sin(t * 7.0)) if float(me.get("battery", 1.0)) < 0.14 else 1.0
+	if dread > 0.7 and fmod(t, 3.7) < 0.16:
+		weak *= 0.3 + 0.7 * absf(sin(t * 61.0))
+	beam.light_energy = 12.5 * weak
 	var goal := _beam_goal()
 	beam.global_transform = beam.global_transform.interpolate_with(goal, 1.0 - exp(-16.0 * delta)) if beam.global_position.distance_to(goal.origin) < 1.0 else goal
 	_carry(delta, me)
@@ -169,7 +177,7 @@ func _carry(delta: float, me: Dictionary) -> void:
 	_swing = maxf(0.0, _swing - delta * 2.6)
 	var s := sin((1.0 - _swing) * PI) if _swing > 0.0 else 0.0
 	_hand.rotation = Vector3(-1.1 * s, 0.7 * s, 0.4 * s)
-	_hand.position = _hand.position.lerp(Vector3(-0.10 * s, -0.02 * sin(_bounce * 0.5) - (0.5 if me.hide >= 0 else 0.0), -0.12 * s), 1.0 - exp(-9.0 * delta))
+	_hand.position = _hand.position.lerp(Vector3(-0.10 * s + _drag.x, -_drag.y - 0.02 * sin(_bounce * 0.5) - (0.5 if me.hide >= 0 else 0.0), -0.12 * s), 1.0 - exp(-9.0 * delta))
 
 func swing() -> void:
 	_swing = 1.0
