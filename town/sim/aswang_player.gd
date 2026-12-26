@@ -6,7 +6,7 @@ extends RefCounted
 const FORMS := ["anino", "tao", "aso"]      ## shadow, person, dog
 const SPEED := {"anino": 3.4, "tao": 1.9, "aso": 3.6}
 const DASH := {"anino": 3.4, "tao": 2.7, "aso": 4.7}
-const COST := {"tao": 18.0, "aso": 12.0, "pounce": 32.0, "howl": 14.0, "cut": 24.0, "claw": 7.0, "climb": 22.0}
+const COST := {"tao": 18.0, "aso": 12.0, "pounce": 38.0, "howl": 14.0, "cut": 24.0, "claw": 7.0, "climb": 22.0}
 const WIND_UP := 0.75
 const RADIUS := 0.26
 
@@ -54,7 +54,7 @@ func tick(sim: TownSim, c: Cmd, dt: float) -> void:
 		vel = Vector2.ZERO
 		return
 	var lit := sim.is_lit(pos)
-	lakas = minf(100.0, lakas + dt * (2.0 if lit else 4.6))
+	lakas = minf(100.0, lakas + dt * (1.6 if lit else 4.0))
 	for k: Keeper in sim.keepers.values():
 		var at := Vector3(pos.x, 1.1, pos.y)
 		if k.beam() and at.distance_to(k.eye()) < 11.0 and k.angle_to(at) < 12.0 and sim.sight(k.pos, pos) and form != "tao":
@@ -66,6 +66,7 @@ func tick(sim: TownSim, c: Cmd, dt: float) -> void:
 		wind -= dt
 		vel = vel.lerp(Vector2.ZERO, 0.2)
 		if wind < 0.0:
+			wind = -1.0   # Never a rounded zero: viewers read that as still winding up.
 			_land(sim)
 		return
 	var at_window := body != null and body.state == "window"
@@ -181,7 +182,7 @@ func _use(sim: TownSim, target: int) -> void:
 			sim.tell("howl", pos)
 			return
 		for f in sim.folk:
-			if form == "aso" and f.outside() and not f.fake and f.pos.distance_to(pos) < 1.8 and cool.pounce <= 0.0 and not sim.is_lit(f.pos):
+			if kills < 2 and form == "aso" and f.outside() and not f.fake and f.pos.distance_to(pos) < 1.8 and cool.pounce <= 0.0 and not sim.is_lit(f.pos):
 				cool.pounce = 14.0
 				lakas = minf(100.0, lakas + 40.0)
 				kills += 1
@@ -236,7 +237,7 @@ func _land(sim: TownSim) -> void:
 	sim.tell("swoop", pos)
 
 func fed(sim: TownSim) -> void:
-	lakas = minf(100.0, lakas + 20.0)
+	lakas = minf(lakas, 25.0)      # Fed and slow. The keeper gets time to recover.
 	pos = Vector2(-28, 20) if sim.keepers.values()[0].pos.x > 0.0 else Vector2(29, 22)
 	jump += 1
 	body = null
@@ -264,9 +265,9 @@ func struck(sim: TownSim, how: String, k: Keeper) -> bool:
 	_drop_body()
 	form = "anino"
 	if how == "asin":
-		_burn(sim, 3.5, 25.0)
+		_burn(sim, 4.5, 35.0)
 	else:
-		_burn(sim, 2.0, 40.0)
+		_burn(sim, 2.0, 50.0)
 		pos = Vector2(28, -31) if k.pos.x < 0.0 else Vector2(-29, -32)
 		jump += 1
 	sim.score("banished" if how == "pagi" else "warded", {who = "aswang", unmasked = was_person}, k)

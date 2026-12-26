@@ -69,7 +69,20 @@ func select(k: Keeper, item: String) -> bool:
 	for i in k.bag.size():
 		if k.bag[i][0] == item: cmd.slot = i; return k.slot == i
 	return false
+## The other player, as far as this keeper can really see them.
+func rival(sim: TownSim, k: Keeper, dt: float) -> bool:
+	var row := Snapshot._hunter_row(sim, k); var h := Vector2(row[1], row[2]) if not row.is_empty() else Vector2.INF; var d := h.distance_to(k.pos)
+	if aware("leap", not row.is_empty() and row[5] == "howl" and d < 5.0, dt):
+		if d < 3.8 and select(k, "asin") or d < 2.7 and select(k, "pagi"): look(k, Vector3(h.x, 0.8, h.y)); tap(Cmd.APPLY); return true
+		look(k, Vector3(h.x, 0.8, h.y)); cmd.move = Vector2(1, 0); cmd.buttons |= Cmd.RUN; doing = "sidestep"; return true
+	if aware("rival", not row.is_empty() and row[0] == "aswang" and row[5] != "stun" and d < 12.0, dt):
+		if d < 3.6 and select(k, "asin") or d < 2.6 and select(k, "pagi"): look(k, Vector3(h.x, 0.8, h.y)); tap(Cmd.APPLY); return true
+		if k.pos.distance_to(h) < 11.0 and k.battery > 0.1: light(k, true)
+		if not k.store: home(sim, k); return true
+		look(k, Vector3(h.x, 0.9, h.y)); doing = "burn"; return d < 6.0
+	return false
 func danger(sim: TownSim, k: Keeper, dt: float) -> bool:
+	if sim.hunter and rival(sim, k, dt): return true
 	for b in sim.beings:
 		var d := b.pos.distance_to(k.pos); var mine := b.prey == k.id
 		match b.kind:

@@ -21,6 +21,10 @@ func take_events() -> Array[Dictionary]:
 	events = []
 	return out
 
+## A line for the screen while the connection is in doubt.
+func trouble() -> String:
+	return ""
+
 func pausable() -> bool:
 	return true
 

@@ -159,6 +159,10 @@ func versus() -> void:
 	ok(k.down <= 0.0, "and can be sidestepped"); h.cool.pounce = 0.0; h.lakas = 90.0; k.pos = h.pos + Vector2(1.6, 0); c.buttons = Cmd.USE; sim.step({2: c.pack()}); c.buttons = 0; for i in 40: sim.step({2: c.pack()})
 	ok(k.down > 0.0, "standing still cannot"); for i in 100: sim.step({})
 	ok(sim.run.candles == 2 and h.form == "anino", "one candle, and it starts again far away"); h.cool.pounce = 0.0; h.lakas = 10.0; h.form = "aso"; h.pos = k.pos + Vector2(1.2, 0); k.safe = 0.0; c.buttons = Cmd.USE; sim.step({2: c.pack()}); ok(h.wind < 0.0, "exhausted, it cannot attack")
+	# A missed pounce must not look like one still winding up, or the guest's own screen freezes.
+	r = TownRun.begin("versus", 4); sim = TownSim.new(r, [1]); sim.auto_guests_off = true; h = AswangPlayer.new(); sim.hunter = h; h.form = "aso"; h.pos = Vector2(-20, -5); h.wind = 0.02; sim.step({}); ok(h.wind == -1.0 and Snapshot.make(sim, 2).me.wind < 0.0, "a landed pounce is over")
+	h.kills = 2; h.lakas = 90.0; h.fed(sim); ok(h.lakas <= 25.0, "a fed aswang is slow")
+
 func partners() -> void:
 	fresh({}, 0, {}, [1, 2]); var m: Keeper = sim.keepers[2]; sim.hurt(m, "aswang"); ok(m.down > 5.0 and sim.run.candles == 3, "a partner has time"); k.pos = m.pos + Vector2(1.0, 0); aim(Vector3(m.pos.x, 0.6, m.pos.y)); press(Cmd.USE, TownSim.MATE_ID + 2); ok(m.down == 0.0 and sim.run.candles == 3, "and can pull them up"); m.safe = 0.0; sim.hurt(m, "aswang"); play(11.5); ok(sim.run.candles == 2 and m.active(), "or not"); k.safe = 0.0; m.safe = 0.0; sim.hurt(k, "white"); sim.hurt(m, "white"); play(3.2); ok(sim.run.candles == 0 and sim.ending != "", "both down is quick")
 	fresh({}, 0, {}, [1, 2]); m = sim.keepers[2]; m.bag = [["asin", 1]]; sim.hurt(m, "aswang"); play(12.0); ok(sim.packs.size() == 1, "what you carried stays there"); k.pos = sim.packs[0].pos + Vector2(0.6, 0); aim(Vector3(sim.packs[0].pos.x, 0.15, sim.packs[0].pos.y)); press(Cmd.USE, TownSim.PACK_ID); ok(k.count("asin") == 1 and sim.packs.is_empty(), "and can be recovered")

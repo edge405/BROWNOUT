@@ -93,7 +93,7 @@ func _draw() -> void:
 ## A small arrow at the top toward somewhere that matters.
 func _edge(to: Vector2, c: Vector2, color: Color) -> void:
 	var d := to - night.session.own
-	if d.length() < 3.0 or night.session.now.me.turns > 0:
+	if d.length() < 3.0 or night.session.now.me.get("turns", 0) > 0:
 		return
 	var a := angle_difference(night.eye._yaw, atan2(-d.x, -d.y))
 	var x := c.x - clampf(a / 1.1, -1.0, 1.0) * 190.0

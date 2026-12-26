@@ -9,6 +9,7 @@ var _lens := ColorRect.new()
 var _map := TownMapCard.new()
 var _goal := Look.label("", 22, Look.GREEN, "strong")
 var _cam := Look.label("", 26, Color("bfe8d4"), "strong")
+var _line_down := Look.label("", 28, Look.AMBER, "strong")
 var _down := Look.label("", 30, Look.PAPER, "strong")
 
 func _ready() -> void:
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_cam.offset_left = 36
 	_cam.offset_top = -168
 	_middle(_down, 0.62, 0)
+	_middle(_line_down, 0.14, 0)
 	_down.visible = false
 
 func _make_gauges() -> Control:
@@ -91,6 +93,9 @@ func _process(delta: float) -> void:
 	if not s.delivery.is_empty() and not night.hunter:
 		_goal.text = "Ihatid: %s kay %s   %ds" % [Gear.describe(s.delivery.item), People.get_person(s.delivery.who).name, int(s.delivery.left)]
 	_show_prompt(night.prompt(), english)
+	var trouble := night.session.trouble()
+	_line_down.visible = trouble != ""
+	_line_down.text = "%s\n%s" % [trouble.get_slice("|", 0), trouble.get_slice("|", 1)]
 	if watching:
 		_prompt.text = "PINAPANOOD   x%d        E  speed        Esc  leave" % int(watch_speed)
 	_notes.visible = Input.is_action_pressed("notes") and not night.ending

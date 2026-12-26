@@ -23,6 +23,7 @@ var _mods: Array = []
 var _back := ""
 var title_mode := true
 var town := TownPages.new(self)
+var lan := LanPages.new(self)
 
 func _ready() -> void:
 	layer = 10
@@ -118,6 +119,7 @@ func title() -> void:
 	button(v, "Ang Baryo   ·   six nights in the barangay", "town_setup", "town")
 	button(v, "Limang Gabi   ·   five nights at the window", "setup", "story")
 	button(v, "Mga Hamon   ·   challenges", "challenges")
+	button(v, "Dalawang Manlalaro   ·   local network", "lan")
 	button(v, "Mga Rekord at Gantimpala", "records")
 	button(v, "Settings", "settings", "title")
 	button(v, "Quit", "quit")

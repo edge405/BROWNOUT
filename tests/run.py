@@ -7,14 +7,15 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GODOT=os.environ.get('GODOT',r'C:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe')
 BAD=('SCRIPT ERROR','Parse Error','Compile Error','SHADER ERROR','FAILED:')
 DEAD=('Parse Error','Compile Error','Failed to load script')
-SPLIT={'flow_shift':(0,2,3,4),'flow_town':range(6)}
+SPLIT={'flow_shift':(0,2,3,4),'flow_town':range(6),'net_play':('coop','versus','hunter','rough')}
 LONG=('unit_tape','flow_shift','flow_town','unit_town','net_')      # start these first
 def run(job,limit=170):
     t=time.time(); name,_,night=job.partition('@')
+    live=name.startswith('net_')      # two real processes talking: real time, not fixed steps
     script=[f'tests/{name}.gd','--'] if name.startswith('unit_') else ['tests/harness.gd','--','--run='+name]
-    args=['--profile=test_'+job.replace('@','_')]+(['--night='+night] if night else [])
+    args=['--profile=test_'+job.replace('@','_')]+(['--'+('mode' if live else 'night')+'='+night] if night else [])
     with tempfile.TemporaryFile('w+',encoding='utf8',errors='replace') as f:
-        p=subprocess.Popen([GODOT,'--headless','--fixed-fps','60','--path',ROOT,'--script',*script,*args],stdout=f,stderr=subprocess.STDOUT); why=''; dead=0
+        p=subprocess.Popen([GODOT,'--headless',*(['--max-fps','120'] if live else ['--fixed-fps','60']),'--path',ROOT,'--script',*script,*args],stdout=f,stderr=subprocess.STDOUT); why=''; dead=0
         while p.poll() is None:
             time.sleep(.15); f.seek(0); out=f.read()
             if any(d in out for d in DEAD): dead=dead or time.time()
@@ -25,7 +26,7 @@ def run(job,limit=170):
     good=p.returncode==0 and not why and f'PASS {name}' in out and not any(b in out for b in BAD)
     return job,good,out,time.time()-t
 def jobs():
-    names=sorted(os.path.basename(f)[:-3] for f in glob.glob(ROOT+'/tests/*_*.gd') if not f.endswith('town_bot.gd'))
+    names=sorted(os.path.basename(f)[:-3] for f in glob.glob(ROOT+'/tests/*_*.gd') if not f.endswith('_bot.gd'))
     js=[j for n in names for j in ([f'{n}@{k}' for k in SPLIT[n]] if n in SPLIT else [n])]
     return sorted(js,key=lambda j: not j.startswith(LONG))
 if __name__=='__main__':
