@@ -8,6 +8,7 @@ var best := {}                 ## "night/level" to {score, rank, t, lamp}
 var endless := {}              ## level to a list of {score, waves, t}, best first
 var won: Array = []            ## Nights won at any level.
 var level := "tanod"           ## Last level chosen.
+var night := 0                 ## Last night chosen.
 var tries := 0
 var _file := ""
 
@@ -33,6 +34,8 @@ func _init(file: String) -> void:
 		won = (d.won as Array).filter(func(x: Variant) -> bool: return x is String)
 	if d.get("level") in WatchNights.LEVELS:
 		level = d.level
+	if d.get("night") is float and is_open(int(d.night)):
+		night = int(d.night)
 	tries = int(d.tries) if d.get("tries") is float else 0
 
 func save() -> void:
@@ -40,9 +43,13 @@ func save() -> void:
 	if not f:
 		push_warning("Could not save the watch records")
 		return
-	f.store_string(JSON.stringify({version = 1, best = best, endless = endless, won = won, level = level, tries = tries}))
+	f.store_string(JSON.stringify({version = 1, best = best, endless = endless, won = won, level = level, night = night, tries = tries}))
 	f.close()
 	DirAccess.rename_absolute(_file + ".tmp", _file)
+
+## A night opens when the one before it has been won, at any level.
+func is_open(which: int) -> bool:
+	return which == 0 or which > 0 and which < WatchNights.NIGHTS.size() and WatchNights.NIGHTS[which - 1].id in won
 
 static func key(night: int, level_: String) -> String:
 	return "%s/%s" % [WatchNights.NIGHTS[night].id, level_]
@@ -79,6 +86,8 @@ func file(r: Dictionary) -> Dictionary:
 	var better: bool = r.won and r.score > before
 	if r.won and not WatchNights.NIGHTS[r.night].id in won:
 		won.append(WatchNights.NIGHTS[r.night].id)
+		if is_open(r.night + 1):
+			night = r.night + 1
 	if better:
 		best[k] = {score = r.score, rank = r.rank, t = r.t, lamp = int(r.lamp)}
 	save()

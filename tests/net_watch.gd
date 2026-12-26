@@ -42,6 +42,8 @@ func host() -> void:
 	main.lan.open(kind, false); main.lan.host._beacon = null; ok(main.lan.host != null and says(Lang.say("LAN_NOBODY")) and not press("lan_start"), "hosting waits for somebody")
 	var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--max-fps", "120", "--path", ProjectSettings.globalize_path("res://"), "--log-file", OS.get_user_data_dir().path_join("netw_%s.log" % mode), "--script", "tests/harness.gd", "--", "--run=net_watch", "--visitor", "--mode=" + mode, "--profile=visitorw_" + mode])
 	ok(await until(func() -> bool: return main.lan.host.here(), 20.0), "the guest joins"); ok(says("Bisita"), "and is named in the lobby")
+	ok(not press("lan_night"), "a night nobody has opened is not offered")
+	if mode == "rough": main.watch.book.won = ["una"]; main.lan._lobby(); ok(press("lan_night") and main.lan.which == 1, "the host chooses the second night, once it is open")
 	press("lan_level"); ok(main.lan.level == "tanod", "the host chooses the level"); Engine.time_scale = 3.0; ok(press("lan_start"), "and starts"); await get_tree().process_frame
 	var n := night(); ok(n != null and n.partner == "Bisita" and n.link != null, "a shared night"); if not n: OS.kill(pid); return
 	play(1, 3); var b := n.battle; var link := n.link; var seed_ := b.rng.seed; var away := false; var back := false; var fell := 0.0; var walked := 0.0; var was := Vector2.ZERO; var forced := false; var held := 0; var frames := 0
@@ -66,7 +68,7 @@ func host() -> void:
 	if mode == "race": ok(how == "ahead" and says(Lang.say("RACE_WON")) and says("Bisita"), "whoever keeps the lamp wins the race: " + how)
 	ok(await until(func() -> bool: return FileAccess.file_exists(FILE % mode), 15.0), "the guest reads it too"); await get_tree().create_timer(0.5).timeout; var g := report()
 	if g.is_empty(): ok(false, "guest report"); OS.kill(pid); return
-	ok(int(g.seed) == seed_ if mode != "race" else g.level == "tanod", "the same night for both"); ok(g.waits and not g.again, "the guest cannot choose what comes next")
+	ok(int(g.seed) == seed_ if mode != "race" else g.level == "tanod", "the same night for both"); ok(int(g.which) == (1 if mode == "rough" else 0) and b.night == int(g.which), "and the one that was chosen"); ok(g.waits and not g.again, "the guest cannot choose what comes next")
 	if mode == "race": ok(g.over == "dark" and g.lost, "and the other one has lost: %s" % g.over)
 	else: ok(g.over == how and int(g.score) == score, "both agree on the end: %s %s, %s %d" % [g.over, g.score, how, score])
 	# Once more, and this time somebody walks out.
@@ -83,7 +85,7 @@ func visit() -> void:
 	if mode == "rough": main.lan.guest.rough = {delay = 0.012, jitter = 0.006, loss = 0.08}
 	main.lan.chosen("lan_join", ["127.0.0.1", port])
 	if not await until(func() -> bool: return night() != null, 25.0): print("NO NIGHT ", main.lan.guest.state, " ", main.lan.guest.why, " ", main.lan.mode); return
-	Engine.time_scale = 3.0; var n := night(); play(2 if mode != "race" else 1, 5); var b := n.battle; var out := {seed = b.rng.seed, level = b.level, over = "", score = -1}
+	Engine.time_scale = 3.0; var n := night(); play(2 if mode != "race" else 1, 5); var b := n.battle; var out := {seed = b.rng.seed, which = b.night, level = b.level, over = "", score = -1}
 	var wire: Wire = main.lan.guest.wire; var t0 := Time.get_ticks_msec(); var dropped := false
 	while is_instance_valid(n) and not n.ending:
 		await get_tree().process_frame

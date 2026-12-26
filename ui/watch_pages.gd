@@ -10,11 +10,27 @@ func _init(screens: Screens) -> void:
 static func clock(seconds: float) -> String:
 	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
 
+## The name of a night as part of a line rather than as a heading.
+static func night_name(which: int) -> String:
+	var s := Lang.say("NIGHT_%d" % (which + 1))
+	return s.left(1) + s.substr(1).to_lower()
+
 func play(book: WatchBook) -> void:
-	var v := ui.page(0.42, 660, true)
+	var v := ui.page(0.42, 700, true)
 	v.add_child(Look.label(Lang.say("WATCH_TITLE"), 62, Look.PAPER, "title"))
-	v.add_child(ui.para(Look.label(Lang.say("WATCH_PITCH"), 23, Look.DIM), 640))
-	ui.gap(v, 6)
+	v.add_child(ui.para(Look.label(Lang.say("WATCH_PITCH"), 22, Look.DIM), 680))
+	ui.gap(v, 2)
+	v.add_child(Look.label(Lang.say("WATCH_NIGHT"), 23, Look.AMBER, "strong"))
+	var nights := HBoxContainer.new()
+	nights.add_theme_constant_override("separation", 10)
+	v.add_child(nights)
+	for i in WatchNights.NIGHTS.size():
+		var b := ui.button(nights, night_name(i), "watch_night", i, book.is_open(i))
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if i == book.night:
+			b.add_theme_stylebox_override("normal", ui.chosen_box())
+	v.add_child(ui.para(Look.label(Lang.say("NIGHTSUB_%d" % (book.night + 1)) + ("" if book.is_open(1) else ".  " + Lang.say("NIGHT_LOCKED")), 21, Look.PAPER), 680))
 	v.add_child(Look.label(Lang.say("WATCH_LEVEL"), 23, Look.AMBER, "strong"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -25,15 +41,17 @@ func play(book: WatchBook) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if id == book.level:
 			b.add_theme_stylebox_override("normal", ui.chosen_box())
-	v.add_child(ui.para(Look.label(Lang.say("LEVELSUB_" + book.level.to_upper()), 21, Look.PAPER), 640))
-	var top := book.top(0, book.level)
+	v.add_child(ui.para(Look.label(Lang.say("LEVELSUB_" + book.level.to_upper()), 21, Look.PAPER), 680))
+	var top := book.top(book.night, book.level)
 	v.add_child(Look.label(Lang.say("BEST_NONE") if top.is_empty() else Lang.say("BEST_LINE", {score = top.score, rank = top.rank, time = clock(top.t)}), 21, Look.AMBER, "strong"))
-	ui.gap(v, 8)
-	var start := ui.button(v, Lang.say("WATCH_START"), "watch_start", 0)
-	ui.button(v, Lang.say("WATCH_ENDLESS"), "watch_endless")
-	ui.button(v, Lang.say("WATCH_LAN"), "lan", "watch")
-	ui.button(v, Lang.say("HOW_TITLE"), "watch_how", "watch")
-	ui.button(v, Lang.say("BACK"), "title")
+	ui.gap(v, 4)
+	var start := ui.button(v, Lang.say("WATCH_START"), "watch_start", book.night)
+	for pair: Array in [[["WATCH_ENDLESS", "watch_endless", null], ["WATCH_LAN", "lan", "watch"]], [["HOW_TITLE", "watch_how", "watch"], ["BACK", "title", null]]]:
+		var two := HBoxContainer.new()
+		two.add_theme_constant_override("separation", 10)
+		v.add_child(two)
+		for o: Array in pair:
+			ui.button(two, Lang.say(o[0]), o[1], o[2]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start.grab_focus.call_deferred()
 
 ## The whole game on one page, with the player's own keys.
@@ -183,7 +201,7 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 	ui.button(v, Lang.say("TO_TITLE"), "title")
 	again.grab_focus.call_deferred()
 
-## The best of the watch: the first night, and the ten longest nights without a morning, at each level.
+## The best of the watch: each night, and the ten longest nights without a morning, at each level.
 func boards(book: WatchBook) -> void:
 	var v := ui.page(0.74, 900)
 	v.add_child(Look.label(Lang.say("BOARDS_TITLE"), 54, Look.PAPER, "title"))
@@ -196,9 +214,10 @@ func boards(book: WatchBook) -> void:
 		a.add_theme_constant_override("separation", 2)
 		h.add_child(a)
 		a.add_child(Look.label(Lang.say("LEVEL_" + id.to_upper()), 29, Look.AMBER, "strong"))
-		a.add_child(Look.label(Lang.say("NIGHT_1"), 21, Look.DIM, "strong"))
-		var top := book.top(0, id)
-		a.add_child(Look.label("-" if top.is_empty() else "%d   %s   %s" % [top.score, top.rank, clock(top.t)], 24))
+		for i in WatchNights.NIGHTS.size():
+			a.add_child(Look.label(Lang.say("NIGHT_%d" % (i + 1)), 21, Look.DIM, "strong"))
+			var top := book.top(i, id)
+			a.add_child(Look.label("-" if top.is_empty() else "%d   %s   %s" % [top.score, top.rank, clock(top.t)], 24))
 		ui.gap(a, 6)
 		a.add_child(Look.label(Lang.say("MODE_ENDLESS"), 21, Look.DIM, "strong"))
 		var list: Array = book.endless.get(id, [])

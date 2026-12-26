@@ -19,7 +19,7 @@ static func of(b: Battle) -> Dictionary:
 	var lines: Array = []
 	lines.append(["nests", b.tally.nests, b.tally.nests * 900])
 	if won:
-		lines.append(["boss", 1, 2500])
+		lines.append(["boss_" + b.boss.kind if b.boss and b.boss.kind != "balo" else "boss", 1, 2500])
 		lines.append(["lamp", int(b.lamp), int(b.lamp) * 18])
 		lines.append(["time", int(b.t - b.tally.dusk), clampi(int((PAR - b.t + b.tally.dusk) * 4.0), 0, 1600)])
 		lines.append(["clean", int(f.taken), clampi(1200 - int(f.taken / crew * 4.0), 0, 1200)])
@@ -65,6 +65,8 @@ static func lesson(b: Battle) -> String:
 		if h.get("kind", "") == "multo": return "LESSON_MULTO"
 		if h.get("kind", "") == "kapre": return "LESSON_KAPRE"
 		if h.get("kind", "") == "balo": return "LESSON_BALO"
+		if h.get("kind", "") == "santelmo": return "LESSON_SANTELMO"
+		if h.get("kind", "") in ["barang", "larawan"]: return "LESSON_BARANG"
 		return "LESSON_GUARD"
 	if b.tally.nests == 0: return "LESSON_NESTS"
 	if b.builds.is_empty(): return "LESSON_BUILD"

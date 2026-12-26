@@ -15,6 +15,7 @@ var bind := "*"               ## Tests stay on the loopback address.
 var port := Wire.PORT
 var watching := false         ## The menus are those of the watch, not of the earlier editions.
 var level := "tanod"
+var which := 0                ## The night of the watch to be shared.
 var _result := {}
 
 func _ready() -> void:
@@ -68,6 +69,12 @@ func chosen(action: String, data: Variant) -> void:
 			level = WatchNights.LEVEL_ORDER[(WatchNights.LEVEL_ORDER.find(level) + 1) % 3]
 			host.set_card(_card())
 			_lobby()
+		"lan_night":
+			which = (which + 1) % WatchNights.NIGHTS.size()
+			if not get_parent().watch.book.is_open(which):
+				which = 0
+			host.set_card(_card())
+			_lobby()
 		"lan_start":
 			start()
 		"lan_again":
@@ -80,7 +87,7 @@ func _look() -> int:
 	return int(TownLooks.clean(Profile.town.looks, Profile.data.achievements).coat)
 
 func _card() -> Dictionary:
-	return {name = Profile.town.who, mode = mode, guest_hunts = mode == "versus" and not hunts, level = level}
+	return {name = Profile.town.who, mode = mode, guest_hunts = mode == "versus" and not hunts, level = level, which = which}
 
 func _menu(note := "") -> void:
 	if watching:
@@ -104,6 +111,7 @@ func open(what: String, as_hunter: bool) -> void:
 	watching = mode in WatchLanPages.MODES
 	if watching:
 		level = get_parent().watch.book.level
+		which = get_parent().watch.book.night
 	host = NetHost.new()
 	var bad := host.open(_card(), bind, port)
 	if bad != "":
@@ -116,7 +124,7 @@ func open(what: String, as_hunter: bool) -> void:
 
 func _lobby() -> void:
 	if watching and host and not _busy() and _result.is_empty():
-		return ui.watch_lan.lobby(mode, true, Profile.town.who, host.guest_name if host.here() else "", level, _addresses())
+		return ui.watch_lan.lobby(mode, true, Profile.town.who, host.guest_name if host.here() else "", level, which, _addresses(), get_parent().watch.book.is_open(1))
 	if host and not _busy() and _result.is_empty():
 		ui.lan.lobby(mode, true, Profile.town.who, host.guest_name if host.here() else "", hunts, _addresses(), run.night if run else 0)
 
@@ -148,15 +156,15 @@ func _start_watch(seed_value: int) -> void:
 	var seed_: int = seed_value if seed_value else randi_range(1, 0x3fffffff)
 	ui.loading()
 	var link := _join_watch(1, seed_)
-	host.start(link, {mode = mode, level = level, seed = seed_})
+	host.start(link, {mode = mode, level = level, which = which, seed = seed_})
 	_play_watch(link, 1)
 
 func _join_watch(who: int, seed_: int) -> WatchLink:
 	get_parent().watch.drop()
 	_result = {}
 	if mode == "race":
-		return WatchRace.new(Battle.new(0, level, seed_))
-	return WatchPeer.new(Battle.new(0, level, seed_, [1, 2]), who)
+		return WatchRace.new(Battle.new(which, level, seed_))
+	return WatchPeer.new(Battle.new(which, level, seed_, [1, 2]), who)
 
 func _play_watch(link: WatchLink, who: int) -> void:
 	var n := WatchNight.new(link.battle, who if mode == "watch" else 1, link)
@@ -253,8 +261,9 @@ func _guest_changed() -> void:
 			watching = mode in WatchLanPages.MODES
 			if watching:
 				level = guest.card.get("level") if guest.card.get("level") in WatchNights.LEVELS else "tanod"
+				which = clampi(int(guest.card.which), 0, WatchNights.NIGHTS.size() - 1) if guest.card.get("which") is int else 0
 				if _result.is_empty():
-					ui.watch_lan.lobby(mode, false, Profile.town.who, partner(), level, [])
+					ui.watch_lan.lobby(mode, false, Profile.town.who, partner(), level, which, [])
 				return
 			if not LanPages.MODES.has(mode):
 				mode = "coop"
@@ -268,10 +277,11 @@ func _typing() -> bool:
 
 func _guest_started(b: Dictionary) -> void:
 	if b.get("mode") in WatchLanPages.MODES:
-		if not b.get("seed") is int or not b.get("level") in WatchNights.LEVELS:
+		if not b.get("seed") is int or not b.get("level") in WatchNights.LEVELS or not b.get("which") is int or b.which < 0 or b.which >= WatchNights.NIGHTS.size():
 			return guest._fail("The host sent a night this game cannot read.")
 		mode = b.mode
 		level = b.level
+		which = b.which
 		ui.loading()
 		var link := _join_watch(2, b.seed)
 		link.send = func(kind: int, data: Variant) -> void:

@@ -12,11 +12,12 @@ A suite passes only if it reports success, exits cleanly and logs no script erro
 | `unit_*` | Rules on their own |
 | `flow_*` | Real scenes driven by input events or bots |
 | `flow_language` | Every page and line in each language: nothing missing, mixed or cut off |
-| `net_play` | Two game processes connected to each other, including delay, loss and a dropped line |
+| `net_play`, `net_watch` | Two game processes connected to each other, including delay, loss and a dropped line |
 
 ## Balance
 
-    python tests/sim/watch_run.py average/fair/tanod/6     the night watch: skill, plan, level, nights
+    python tests/sim/watch_run.py average/fair/tanod/6     the night watch: skill, plan, level, how many nights
+    python tests/sim/watch_run.py average/fair/tanod/6/night=1     the same on the second night; night=-1 is the endless one, crew=2 a shared one
     python tests/sim/run.py                window mode
     python tests/sim/town_run.py           barangay nights
 
@@ -34,7 +35,7 @@ These need a display. The two `shoot` scripts also need Pillow. The rest start t
     godot --path . --disable-vsync --script tests/harness.gd -- --run=visual/bench_watch --profile=bench --quality=0
     godot --path . --write-movie build/fight.avi --fixed-fps 30 --script tests/harness.gd -- --run=visual/watch_film --profile=film --from=150 --for=16 --seed=8
 
- Run benchmarks with nothing else using the graphics card.
+Both take `--night=1` for the second night and `--boss` for its last fight. Run benchmarks with nothing else using the graphics card.
 
 ## Measured
 

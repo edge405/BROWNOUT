@@ -25,12 +25,13 @@ var fighters := {}
 var beasts: Array[Beast] = []
 var shots: Array[Dictionary] = []
 var fires: Array[Dictionary] = []
+var pits: Array[Dictionary] = []      ## Ground about to break open: {at, r, left, long, from, blow}.
 var builds := {}
 var nests: Array[Dictionary] = []
 var piles: Array[Dictionary] = []
 var drops: Array[Dictionary] = []
 var customer := {}                   ## Someone at the window, wanting something.
-var tabako_left := true
+var tabako_left := false             ## Only where there is somebody to give it to.
 var bell_left := true
 var lamp := LAMP
 var boss: Beast
@@ -78,6 +79,7 @@ func _init(night_: int, level_: String, seed_: int, crew: Array = [1], settings 
 		b.go("lie")
 	for i in nests.size():
 		if nests[i].keeper == "kapre":
+			tabako_left = true
 			var k: Giant = spawn("kapre", field.near(TownMap.TREES[0] + Vector2(0, 2.6)), "guard", i)
 			k.seated = true
 			k.go("lie")
@@ -105,6 +107,7 @@ func step(intents: Dictionary) -> void:
 		if b.hp > 0.0:
 			b.step(TICK)
 	_fly()
+	_erupt()
 	_burn()
 	_traps()
 	_nests()
@@ -144,14 +147,17 @@ func call_boss(rung := false) -> void:
 	if phase == "dusk":
 		fall_dark()
 	phase = "boss"
-	boss = spawn(config.boss, Field.PLAZA, "hunt", -1)
+	var kinds: Array = config.get("bosses", [config.boss])
+	boss = spawn(kinds[tally.bosses % kinds.size()], Field.PLAZA, "hunt", -1)
 	var living := living_nests()
 	if config.get("endless", false):
 		boss.most *= minf(0.50 + 0.14 * tally.bosses, 1.2)
 	boss.most *= (1.0 + 0.10 * living) * (1.0 + 0.55 * (fighters.size() - 1))
 	boss.hp = boss.most
 	tally.boss_t = t
-	tell("boss", boss.pos, {rung = rung, living = living})
+	tell("boss", boss.pos, {rung = rung, living = living, kind = boss.kind})
+	if boss is Weaver:
+		(boss as Weaver).arrive()
 
 func dim(by: float, from: Beast) -> void:
 	if over != "" or by <= 0.0:
@@ -340,6 +346,12 @@ func blow(f: Fighter) -> void:
 			continue
 		f.hit_already.append(b)
 		_cut(f, b)
+	for s: Dictionary in shots.duplicate():
+		if s.has("seek") and s.by == 0:
+			var to: Vector3 = s.at - from
+			if to.length() < m.reach + 0.2 and absf(f.facing().angle_to(Vector2(to.x, to.z))) < 1.1:
+				shots.erase(s)
+				tell("swat", Vector2(s.at.x, s.at.z), {who = f.id, y = s.at.y})
 	for n: Dictionary in nests:
 		if not n.dead and not n in f.hit_already:
 			var d: Vector2 = n.at - f.pos
@@ -399,7 +411,7 @@ func slain(b: Beast, by: Fighter, type: String) -> void:
 		phase = "night"
 		tally.bosses += 1
 		for o: Beast in beasts.duplicate():
-			if o.kind == "kalahati":
+			if o.kind in ["kalahati", "manika", "larawan"]:
 				remove(o)
 		brighten(30.0)
 		for g: Fighter in fighters.values():
@@ -413,8 +425,8 @@ func slain(b: Beast, by: Fighter, type: String) -> void:
 				remove(o)
 		_end("won")
 		return
-	if rng.randf() < {"tiyanak": 0.30, "aso": 0.45, "multo": 0.6, "tikbalang": 1.0, "kapre": 1.0}.get(b.kind, 0.4):
-		var what: String = {"multo": "asin", "kapre": "gas"}.get(b.kind, Armory.STUFF[rng.randi() % 4])
+	if rng.randf() < {"manika": 0.0, "santelmo": 0.55, "tiyanak": 0.30, "aso": 0.45, "multo": 0.6, "tikbalang": 1.0, "kapre": 1.0}.get(b.kind, 0.4):
+		var what: String = {"multo": "asin", "kapre": "gas", "santelmo": "gas"}.get(b.kind, Armory.STUFF[rng.randi() % 4])
 		drops.append({id = b.id, at = b.pos, what = what, n = 3 if b.most > 140.0 else 1})
 
 ## The strike of a beast, tested while it is live.
@@ -461,12 +473,55 @@ func land(b: Beast) -> void:
 func hurl(b: Beast) -> void:
 	if not b.prey:
 		return
+	if b.attack.throws == "hukay":
+		_dig_at(b)
+		return
+	if b.attack.throws == "kulisap":
+		# Slow, and they follow. A swing clears them out of the air.
+		for i in 3 if b == boss else 2:
+			var out := b.facing().rotated((i - 1) * 0.55 if b == boss else (i - 0.5) * 0.6)
+			_shoot({kind = "kulisap", from = b, by = 0, at = Vector3(b.pos.x + out.x * 0.5, 1.35, b.pos.y + out.y * 0.5), v = Vector3(out.x, 0.10, out.y) * SWARM, g = 0.0, dmg = b.attack.dmg, blow = b.attack, seek = b.prey.id})
+		return
 	var from := b.center() + Vector3(b.facing().x, 0.8, b.facing().y)
 	var to := Vector3(b.prey.pos.x, 1.0, b.prey.pos.y) + Vector3(b.prey.vel.x, 0, b.prey.vel.y) * 0.45
 	var flat := Vector2(to.x - from.x, to.z - from.z).length()
-	var time := maxf(0.35, flat / 15.0)
+	var time := maxf(0.35, flat / (15.0 if b.attack.throws == "bato" else 13.0))
 	var v := (to - from) / time + Vector3(0, 4.9 * time, 0)
-	_shoot({kind = "bato", from = b, by = 0, at = from, v = v, g = 9.8, dmg = b.attack.dmg, blow = b.attack})
+	_shoot({kind = b.attack.throws, from = b, by = 0, at = from, v = v, g = 9.8, dmg = b.attack.dmg, blow = b.attack})
+
+const SWARM := 5.0                   ## Speed of thrown insects: a run outpaces them, a walk does not.
+
+## The ground opens where each fighter stands, and where they are going.
+func _dig_at(b: Beast) -> void:
+	for f: Fighter in fighters.values():
+		if not f.alive() or f.pos.distance_to(b.pos) > 18.0:
+			continue
+		for i in 3 if b is Weaver and (b as Weaver).stage == 3 else 1:
+			var at := field.near(f.pos + f.vel * 0.55 * i + (Vector2.from_angle(rng.randf() * TAU) * 1.2 if i else Vector2.ZERO))
+			dig(b, at, 0.95 + 0.38 * i)
+
+func dig(b: Beast, at: Vector2, long: float) -> void:
+	long *= 1.15 if wind_scale > 1.0 else 1.0
+	_ids += 1
+	pits.append({id = _ids, at = at, r = 1.75, left = long, long = long, from = b, blow = b.spec.attacks.hukay})
+	tell("dig", at, {long = long})
+
+func _erupt() -> void:
+	for p: Dictionary in pits.duplicate():
+		p.left -= TICK
+		if p.left > 0.0:
+			continue
+		pits.erase(p)
+		tell("erupt", p.at, {r = p.r})
+		for f: Fighter in fighters.values():
+			if p.from and f.alive() and f.pos.distance_to(p.at) < p.r + Fighter.RADIUS * 0.5:
+				f.receive(p.from, p.blow, p.at.direction_to(f.pos) if p.at.distance_to(f.pos) > 0.05 else f.facing())
+
+## Fire that nobody threw.
+func spill(at: Vector2, r: float, life: float) -> void:
+	_ids += 1
+	fires.append({id = _ids, at = at, r = r, left = life, by = 0})
+	tell("fire", at, {r = r})
 
 # --- from the hands of a fighter
 
@@ -547,6 +602,11 @@ func _fly() -> void:
 		s.age += TICK
 		s.v.y -= s.g * TICK
 		var from: Vector3 = s.at
+		if s.has("seek"):
+			var to: Fighter = fighters.get(s.seek)
+			if to and to.alive() and s.age < 2.4:
+				var want := (to.eye() - Vector3(0, 0.35, 0) - from).normalized()
+				s.v = (s.v as Vector3).normalized().slerp(want, 1.0 - exp(-2.6 * TICK)) * SWARM if (s.v as Vector3).normalized().dot(want) > -0.98 else s.v
 		var step: Vector3 = s.v * TICK
 		var l := step.length()
 		var dir := step / l
@@ -580,8 +640,20 @@ func _fly() -> void:
 		else:
 			for f: Fighter in fighters.values():
 				if f.alive() and Vector2(from.x, from.z).distance_to(f.pos) < 0.5 and from.y > f.y and from.y < f.y + 1.8:
-					f.receive(s.from, s.blow, Vector2(dir.x, dir.z).normalized())
 					done = true
+					if s.from and f.receive(s.from, s.blow, Vector2(dir.x, dir.z).normalized()) == "parry" and s.from.hp > 0.0:
+						# Turned aside in time, it goes back to whoever sent it.
+						done = false
+						s.by = f.id
+						s.at = from
+						s.v = (s.from.center() - from).normalized() * 19.0
+						s.g = 0.0
+						s.age = 0.0
+						s.dmg = 34.0
+						s.poise = 70.0
+						s.erase("seek")
+						tell("returned", f.pos, {who = f.id})
+						step = Vector3.ZERO
 					break
 		if not done:
 			s.at = from + step

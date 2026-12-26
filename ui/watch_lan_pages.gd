@@ -59,7 +59,7 @@ func dialing(where: String) -> void:
 	ui.focus_first()
 
 ## `seat` true when this machine hosts.
-func lobby(mode: String, seat: bool, me: String, other: String, level: String, addresses: Array) -> void:
+func lobby(mode: String, seat: bool, me: String, other: String, level: String, which: int, addresses: Array, choice := false) -> void:
 	var v := ui.page(0.66, 760, true)
 	v.add_child(Look.label(name_of(mode), 54, Look.PAPER, "title"))
 	v.add_child(ui.para(Look.label(Lang.say("MODE_%s_SUB" % mode.to_upper()), 22, Look.DIM), 740))
@@ -70,10 +70,14 @@ func lobby(mode: String, seat: bool, me: String, other: String, level: String, a
 		v.add_child(ui.para(Look.label(Lang.say("LAN_ADDRESSES", {where = ("  %s  " % Lang.say("LAN_OR")).join(PackedStringArray(addresses))}), 21, Look.DIM), 740))
 	ui.gap(v, 4)
 	var name := Lang.say("LEVEL_" + level.to_upper())
+	var night := WatchPages.night_name(which)
 	if seat:
 		ui.button(v, Lang.say("LAN_START"), "lan_start", null, other != "")
+		if choice:
+			ui.button(v, Lang.say("LAN_NIGHT", {night = night}), "lan_night")
 		ui.button(v, Lang.say("LAN_LEVEL", {level = name}), "lan_level")
 	else:
+		v.add_child(Look.label(Lang.say("LAN_NIGHT_IS", {night = night}), 24))
 		v.add_child(Look.label(Lang.say("LAN_LEVEL_IS", {level = name}), 24))
 		v.add_child(Look.label(Lang.say("LAN_HOST_STARTS"), 22, Look.DIM))
 	ui.button(v, Lang.say("LAN_LEAVE"), "title")

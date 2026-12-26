@@ -50,6 +50,7 @@ func _page(id: String) -> void:
 	match id:
 		"title": _ui.title()
 		"play": _ui.watch.play(book)
+		"play2": book.won = ["una"]; book.night = 1; _ui.watch.play(book)
 		"how": _ui.watch.how("watch")
 		"charms": _ui.watch.charms(["ganti", "bitag", "ningas"])
 		"charms2": _ui.watch.charms(["tibay", "gaan", "santelmo"])
@@ -59,12 +60,13 @@ func _page(id: String) -> void:
 		"lost": _ui.watch.account(LOST, {best = false, before = 0}, true, false)
 		"legacy": _ui.legacy()
 		"lan": _ui.watch_lan.menu({"192.168.1.20": {name = "Ana", mode = "race", proto = Wire.PROTO, port = 1}, "192.168.1.31": {name = "Jun", mode = "watch", proto = 1, port = 1}}, "The connection was lost.")
-		"lobby": _ui.watch_lan.lobby("watch", true, "Apo", "", "tanod", ["192.168.1.20", "10.0.0.2"])
-		"joined": _ui.watch_lan.lobby("race", false, "Ana", "Apo", "bangungot", [])
+		"lobby": _ui.watch_lan.lobby("watch", true, "Apo", "", "tanod", 1, ["192.168.1.20", "10.0.0.2"], true)
+		"joined": _ui.watch_lan.lobby("race", false, "Ana", "Apo", "bangungot", 1, [])
 		"race": _ui.watch.account(_with(WON, {shared = true, host = true, race = {won = true, who = "Ana", nests = 2, lamp = 41}}), {best = false, before = 0}, false, false)
 		"raced": _ui.watch.account(_with(LOST, {shared = true, host = false, race = {won = false, who = "Apo", nests = 3, lamp = 88}}), {best = false, before = 0}, false, false)
 		"boards":
 			for i in 12: book.file_endless({level = "tanod" if i % 3 else "bangungot", score = 14250 - i * 811, nests = 16 - i, t = 1262.0 - i * 60})
+			book.best["dalawa/madali"] = {score = 6212, rank = "A", t = 343.0, lamp = 76}
 			book.best["una/tanod"] = {score = 7891, rank = "A", t = 522.0, lamp = 65}
 			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://shots_none.json")); _ui.watch.boards(book)
 		"endless": _ui.watch.account({won = false, endless = true, how = "dark", score = 8120, factor = 1.0, rank = "-", lines = [["nests", 11, 5500], ["bosses", 2, 3000], ["skill", 21, 420], ["falls", 4, -800]], t = 801.0, lamp = 0.0, level = "tanod", night = 0, nests = 11, lesson = "LESSON_WINDED"}, {best = true, before = 6400, place = 1}, false, true)
@@ -260,6 +262,64 @@ func s_balo_air() -> void:
 	b.take_events()
 	await _run(0.2)
 	var d: Vector2 = b.boss.pos - f.pos; night.eye.face(atan2(-d.x, -d.y), 0.35); await _run(0.3); _still()
+# --- the second night
+func s_santelmo() -> void: await _meet("santelmo", 4.0, 0.5, false)
+func s_santelmo_wind() -> void: await _winding("santelmo", 5.0, 0.5)
+func s_fireball() -> void: await _winding("santelmo", 8.0, 0.0); night.set_process(true); _still(); night.set_process(true); await _run(1.25); _still()
+func s_spill() -> void: _dark(); _at(0.0, -4.6, Vector3(-4, 0.4, -4.6)); b.spill(Vector2(-3.4, -4.6), 1.25, 6.0); await _run(1.0); _still()
+func s_torch() -> void: _dark(); f.stuff = {kahoy = 20, bakal = 20, asin = 20, gas = 20}; _at(0.0, -4.6, Vector3(-9, 1.2, -4.6)); b.raise_build(f, "sulo", Vector2(-2.6, -4.2), 0.0); await _run(1.2); _still()
+func s_burst() -> void: await _winding("santelmo", 2.0, 0.8)
+func _winding(kind: String, near: float, into: float) -> void:
+	await _second(); _at(0.0, -4.6, Vector3(-9, 1.2, -4.6)); var o := _beast(kind, -near, -4.6)
+	for i in 500:
+		await get_tree().process_frame
+		if o.state == "wind" and o.t > into: break
+	_still()
+func _second() -> void:
+	night.free(); b = Battle.new(1, "tanod", 100); f = b.fighters[1]; night = WatchNight.new(b)
+	night.eye.auto = func(_b: Battle) -> Intent:
+		_intent.yaw = night.eye._yaw
+		_intent.pitch = night.eye._pitch
+		var c := _intent
+		_intent = Intent.new()
+		_intent.bits = c.bits & Intent.TORCH
+		return c
+	add_child(night); await _go(6); _dark()
+func _barang(near := 4.6, torch := true) -> Weaver:
+	await _second(); b.call_boss(); _at(0.0, -4.6, Vector3(-6, 1.4, -4.6), torch); b.boss.pos = Vector2(-near, -4.6); return b.boss
+func s_barang() -> void: await _barang(3.4); await _run(0.5); _still()
+func s_barang_dark() -> void: await _barang(6.0, false); await _run(0.5); _still()
+func s_barang_blow(blow := "hukay", into := 0.5, stage := 1, near := 5.0) -> void:
+	var w := await _barang(near); w.stage = stage; w.set_meta("blow", blow); w.prey = f
+	if blow == "balik": await _run(0.3); w.start(blow)
+	for i in 900:
+		await get_tree().process_frame
+		if w.state == "wind" and w.t > into and w.blow == blow: break
+		if w.state in ["swarm", "travel"]: w.pos = Vector2(-near, -4.6)
+	_still()
+func s_barang_bugs() -> void: await s_barang_blow("kulisap", 0.55); night.set_process(true); await _run(0.7); _still()
+func s_barang_staff() -> void: await s_barang_blow("tungkod", 0.4, 1, 2.2)
+func s_pit() -> void:
+	var w := await _barang(6.0); w.prey = f; w.attack = w.spec.attacks.hukay; await _run(0.2); b._dig_at(w); await _run(0.55)
+	_at(b.pits[0].at.x + 3.2, b.pits[0].at.y, Vector3(b.pits[0].at.x, 0.1, b.pits[0].at.y), true); await _run(0.1); _still()
+func s_erupt() -> void: await s_pit(); night.set_process(true); await _run(0.31); _still()
+func s_erupt2() -> void: await s_pit(); night.set_process(true); await _run(0.38); _still()
+func s_barang_ready() -> void: var w := await _barang(2.6); w.dolls = 0; w.rest_left = 9.0; w.go("circle"); await _run(0.6); _still()
+func s_barang_back() -> void: await s_barang_blow("balik", 0.25, 1, 2.2)
+func s_dolls() -> void:
+	await _barang(9.0); await _run(0.3); var d: Beast
+	for o: Beast in b.beasts:
+		if o.kind == "manika": d = o; break
+	var from := b.field.near(d.pos + Vector2(1.6, 1.6)); _at(from.x, from.y, Vector3(d.pos.x, 1.0, d.pos.y), true); await _run(0.6); _still()
+func s_images() -> void:
+	var w := await _barang(5.5, false); await _run(0.2); w.dolls = 0; w.hp = w.most * 0.5; w.stage = 2; w._multiply(); w.go("circle"); w.pos = Vector2(-5.5, -4.6); var k := 0
+	for o: Beast in b.beasts:
+		if o.kind == "larawan": o.pos = Vector2(-5.0, -6.8 + 4.2 * k); k += 1
+	await _run(0.25); _still()
+func s_swarm_man() -> void: var w := await _barang(3.6); w.stage = 3; w.dolls = 0; await _run(0.6); _still()
+func s_drinks() -> void:
+	var w := await _barang(3.6); w.dolls = 0; w.stage = 3; await _run(0.2); w._then = "hinga"; w._to = b.field.near(Field.FRONT + Vector2(0, -0.6)); w._land()
+	_at(1.2, -4.8, Vector3(w.pos.x, 1.3, w.pos.y)); await _run(1.2); _still()
 func s_pack() -> void:
 	_dark(); _at(0.0, -4.6, Vector3(-9, 1.0, -4.6), true)
 	_beast("aso", -4.0, -5.8); _beast("aso", -5.2, -3.6); _beast("tiyanak", -3.6, -4.4); _beast("tikbalang", -8.0, -5.0); await _run(0.7); _still()

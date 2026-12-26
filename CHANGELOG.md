@@ -2,6 +2,25 @@
 
 Versions are numbered major.minor.patch. A version ending in `-beta` is for trying out and may still change.
 
+## 4.0.0-beta.3
+
+### New
+
+- **The second night.** Three new nests, mist, a new creature that throws fire, and a different last fight with its own rules. It opens when you win the first night, at any level.
+- Fire thrown at you can be parried back to where it came from.
+- In the endless night, two different last visitors now take turns, and the new creature can come too.
+- The host of a shared night can choose either night.
+- Records show the best result of each night.
+
+### Changed
+
+- Fire looks like fire: torches, fire bottles and burning ground have new flames.
+- The page behind Play is shorter and fits small screens.
+
+### Known limits
+
+- Both players need the same version. This one cannot join earlier betas.
+
 ## 4.0.0-beta.2
 
 ### New

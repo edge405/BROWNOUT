@@ -2,7 +2,7 @@ class_name BattleCast
 extends Node3D
 ## Bodies for everything alive in the battle, moved smoothly between ticks, with the sounds and warnings that belong to them.
 
-static var BODIES := {tiyanak = ImpBody, aso = HoundBody, tikbalang = HorseBody, multo = PhantomBody, kapre = GiantBody, balo = WidowBody, kalahati = HalfBody}
+static var BODIES := {tiyanak = ImpBody, aso = HoundBody, tikbalang = HorseBody, multo = PhantomBody, kapre = GiantBody, balo = WidowBody, kalahati = HalfBody, santelmo = FlameBody, barang = WeaverBody, larawan = WeaverBody, manika = DollBody}
 const FAR := 46.0
 const DEATH := 1.5
 const RIM := 1 << 7                  ## A layer only creatures are on, for the light that draws their edge.
@@ -51,7 +51,7 @@ func cool() -> void:
 			b.position.y = -30.0
 
 func _make(kind: String) -> TownBody:
-	var b: TownBody = BODIES[kind].new()
+	var b: TownBody = BODIES[kind].new() if kind != "larawan" else WeaverBody.new(true)
 	add_child(b)
 	b.watch = eye
 	for m in b.find_children("*", "GeometryInstance3D", true, false):
@@ -139,6 +139,9 @@ func _show(id: int, b: TownBody, a: Array, r: Array, alpha: float, delta: float)
 		(b as WidowBody).whole = r[17] == 1
 		if (b as WidowBody).beat > 0.0 and far < 44.0:
 			Sfx.at("wing", b.position, 4.0, randf_range(0.8, 1.0))
+	elif kind == "barang":
+		(b as WeaverBody).stage = r[16]
+		(b as WeaverBody).dolls = r[17]
 	elif b is GiantBody:
 		(b as GiantBody).friend = r[14] == 1
 	_warn(id, b, r)
@@ -182,7 +185,7 @@ func _voice(id: int, b: TownBody, r: Array, far: float, delta: float) -> void:
 	if far > 28.0:
 		return
 	_step[id] = float(_step.get(id, 0.0)) + r[11] * delta
-	var stride: float = {"aso": 1.5, "tiyanak": 0.8, "tikbalang": 1.35, "kapre": 1.5, "balo": 0.8}.get(r[1], 99.0)
+	var stride: float = {"aso": 1.5, "tiyanak": 0.8, "tikbalang": 1.35, "kapre": 1.5, "balo": 0.8, "barang": 0.9, "larawan": 0.9}.get(r[1], 99.0)
 	if _step[id] > stride and r[4] < 1.0 and r[6] != "lie":
 		_step[id] = 0.0
 		match r[1]:
@@ -191,6 +194,7 @@ func _voice(id: int, b: TownBody, r: Array, far: float, delta: float) -> void:
 			"tikbalang": Sfx.any("hoof", 2, b.position, 1.0)
 			"kapre": Sfx.at("thud", b.position, 0.0, randf_range(0.6, 0.7))
 			"balo": Sfx.any("mud", 3, b.position, -8.0)
+			"barang", "larawan": Sfx.at("knock", b.position, -12.0, randf_range(0.75, 0.85))
 	_next[id] = float(_next.get(id, randf_range(0.5, 4.0))) - delta
 	if _next[id] <= 0.0:
 		_next[id] = randf_range(2.6, 6.5)
@@ -206,6 +210,9 @@ func _voice(id: int, b: TownBody, r: Array, far: float, delta: float) -> void:
 			"multo": Sfx.at("weep", top, -2.0, randf_range(0.9, 1.05))
 			"kapre": Sfx.at("kapre_rumble", top, 0.0)
 			"balo": Sfx.at("hiss", top, 2.0, randf_range(0.8, 0.95))
+			"santelmo": Sfx.at("santelmo", top, 0.0, randf_range(0.9, 1.15))
+			"barang", "larawan": Sfx.at("kulisap", top, -2.0, randf_range(0.9, 1.05))
+			"manika": Sfx.at("creak", top, -10.0, randf_range(1.2, 1.5))
 
 func hit(id: int, from: Vector3, power: float) -> void:
 	if bodies.has(id) and bodies[id].has_method("struck"):

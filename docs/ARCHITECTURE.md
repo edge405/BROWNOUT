@@ -14,6 +14,7 @@ keys, mouse ──► WatchEye ──► Intent ──► Battle (60 ticks a sec
 
 - **`watch/sim/`** is the whole fight without nodes. `Battle` applies every rule, from one `Intent` per fighter per tick. The same seed and intents give the same night. Randomness comes only from `Battle.rng`.
 - `Fighter` is a player: stamina, blows, guard, tools. `Beast` is anything hostile, with one subclass per kind in `watch/sim/beasts/`. `Director` decides when raids set out and what they go for. `Field` answers questions about walls and paths. `Reckoning` turns the end into a score.
+- **A new night is data first.** Add it to `WatchNights.NIGHTS` with its nests, stock, creatures and boss. A new creature needs its numbers in `Bestiary`, a subclass in `Beast.make`, and a body in `BattleCast.BODIES`; `unit_watch` then checks that its blows give fair warning and that something works against it.
 - **Only so many creatures attack at once.** A creature needs a token from `Battle` to start a blow, and the level sets how many there are. The others circle, flank or wait.
 - **They adapt.** `Battle.memory` counts what the player leans on, and creatures change their distance, timing and choice of attack.
 - **`watch/data/`** holds the numbers: creatures, weapons, buildings, charms, nights and levels.

@@ -34,6 +34,7 @@ People may come to the window and trade supplies. Serving them is up to you.
 | Ghosts | Hard to hit in the dark. Shine the flashlight on them, or use salt |
 | The horse-headed one | Meet its charge with a spear, or stand in front of a wall and move |
 | The giant | Leave it alone, or bring it something it likes |
+| Living fire | Guard just before its fire lands and it flies back. Step away when it goes out |
 
 ### Nests
 
@@ -41,11 +42,15 @@ Orange marks at the top of the screen point to them. A nest is guarded, so clear
 
 From time to time a group sets out for the lamp or for you. The message on screen says which.
 
+### The nights
+
+Winning the first night, at any level, opens the second. It has its own nests, creatures and last visitor, so what worked before may not be enough. The message under the goal at the top of the screen always says what to do next.
+
 ### Levels and score
 
 **Gentle** slows attacks and lets only one creature strike at a time. **Watchman** is the normal night. **Nightmare** is faster and pays more.
 
-The score counts nests, the last fight, the light left, time and clean fighting. Killing more small creatures earns nothing, so there is no reason to wait and collect them. If you lose to the last visitor, you may start again from her arrival, but that run sets no record.
+The score counts nests, the last fight, the light left, time and clean fighting. Killing more small creatures earns nothing, so there is no reason to wait and collect them. If you lose to the last visitor, you may start again from that arrival, but that run sets no record.
 
 ### No morning
 
@@ -57,7 +62,7 @@ Both players need the same version of the game and the same local network.
 
 1. Choose **Play → Two players on a local network**.
 2. One player hosts and picks a mode. The other picks the game from the list. If it does not appear, type the address shown on the host's screen.
-3. The host chooses the level and starts.
+3. The host chooses the level and starts. A host who has opened the second night can choose that too.
 
 **Keep watch together.** One village and one lamp. Packs are bigger, each of you chooses your own charms, and every fall dims the light you share. The night does not stop for pages: choose a charm where it is safe.
 
@@ -66,12 +71,6 @@ Both players need the same version of the game and the same local network.
 A shared night cannot be paused, and is not a record. If a connection drops, the guest rejoins by itself for about twenty seconds.
 
 Windows may ask whether to allow the game on private networks; it has to be allowed. If the game is still not found, check that UDP ports 47985 and 47986 are not blocked. Nothing is sent outside your network.
-
-# How to play
-
-This guide avoids spoilers. [The night watch](#the-night-watch) is the game that starts when you press Play. [The earlier editions](#the-earlier-editions) come after it.
-
-![The title screen](screenshots/01-title.jpg)
 
 ## Settings
 

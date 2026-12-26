@@ -53,18 +53,24 @@ func think(b: Battle) -> Intent:
 
 func _threat(b: Battle, f: Fighter) -> Beast:
 	var best: Beast = null
+	var least := INF
+	var guarded := b.boss is Weaver and (b.boss as Weaver).dolls > 0
 	var near := 9.0 if plan != "kite" else 14.0
 	for o: Beast in b.beasts:
 		if o.hp <= 0.0 or o.ally or o.state == "lie" or o.kind == "kalahati" and b.boss and b.boss.y < 1.5:
 			continue
 		var d := o.pos.distance_to(f.pos)
-		var reach := 40.0 if o == b.boss else near
+		var reach := 40.0 if o == b.boss or o.kind in ["manika", "larawan"] else near
+		if o == b.boss and (guarded and not o.open() and d > 3.0 or b.boss is Weaver and (b.boss as Weaver).lies > 0 and d > 4.0):
+			d += 25.0
 		if o.kind == "kalahati":
 			d += 6.0
 		if o == b.boss and o.y > 2.0:
 			d += 3.0
-		if d < reach and (best == null or d < best.pos.distance_to(f.pos)) and (b.field.sight(f.pos, o.pos) or d < 3.0 or o == b.boss):
+		# The boss and the dolls are marked on the screen, wherever they stand.
+		if d < reach and d < least and (b.field.sight(f.pos, o.pos) or d < 3.0 or o == b.boss or o.kind == "manika"):
 			best = o
+			least = d
 	return best
 
 func _face(f: Fighter, at: Vector3, c: Intent, rate := 11.0) -> float:
@@ -88,7 +94,18 @@ func _fight(b: Battle, f: Fighter, foe: Beast, c: Intent) -> void:
 	var d := foe.pos.distance_to(f.pos)
 	var shaky := Vector3(sin(b.t * 2.3), sin(b.t * 3.1) * 0.5, cos(b.t * 1.9)) * float(skill.aim) * d
 	var off := _face(f, foe.center() + shaky, c)
-	c.bits |= Intent.TORCH if foe.kind in ["multo", "tiyanak"] else 0
+	c.bits |= Intent.TORCH if foe.kind in ["multo", "tiyanak", "larawan"] else 0
+	for p: Dictionary in b.pits:
+		if p.at.distance_to(f.pos) < p.r + 0.5 and p.long - p.left > skill.react and int(p.id * 37) % 100 < (skill.slip + 1.0) * 50.0 * (1.0 if plan != "spam" else 0.7):
+			c.move = (f.pos - p.at).normalized().rotated(c.yaw) if p.at.distance_to(f.pos) > 0.1 else Vector2(1, 0)
+			if p.left < 0.22 and rng.randf() < skill.slip:
+				_press(c, Intent.DODGE)
+			return
+	for s: Dictionary in b.shots:
+		if s.by == 0 and plan != "spam" and Vector2(s.at.x, s.at.z).distance_to(f.pos) < 2.6 and s.age > skill.react and int(s.id) % 100 < skill.block * 100.0:
+			_face(f, s.at, c, 24.0)
+			c.bits |= Intent.GUARD
+			return
 	# Watch the hands of whoever is winding up.
 	for o: Beast in b.beasts:
 		if o.state in ["wind", "strike"] and not o.ally and o.prey == f and o.hp > 0.0:
@@ -138,7 +155,7 @@ func _fight(b: Battle, f: Fighter, foe: Beast, c: Intent) -> void:
 		return
 	var air := foe.y > 1.6
 	var want := f.melee
-	if plan == "kite" or air or d > 7.0 and foe == b.boss:
+	if plan == "kite" or air or foe.kind == "santelmo" and d > 3.2 or d > 7.0 and foe == b.boss:
 		want = "sumpak" if "sumpak" in f.owned and d < 8.0 and int(f.stuff.bakal) > 0 else "tirador"
 	if plan == "spam":
 		want = f.melee

@@ -80,3 +80,11 @@ b = np.zeros(N(1.6)); [put(b, gong(scale[n], .5, 1.2), at, .8) for at, n in ((0.
 b = np.zeros(N(1.)); [put(b, gong(scale[n], .2, .6), at, .8) for at, n in ((0., 4), (.09, 6))]; save('goal', room(b), .4)
 b = np.zeros(N(.22)); put(b, mode(1320, .03, .2) + .6 * mode(1980, .03, .2), 0.); put(b, flt(noise(.05), 1000, 4000) * env(N(.05), .002, .01), 0., .5); save('pickup', b, .4)
 b = np.zeros(N(5.)); [put(b, gong(74, 1.8, 4.), a, 1.) for a in (0., .7, 1.4)]; put(b, voice(3.4, [90, 260, 420, 300, 120], [(760, 1), (1400, .8), (2700, .5)], .10, .4) * shape(3.4, [0, .2, .6, 1], [0, 1, .8, 0]), 1.2, 1.4); save('boss_in', room(dist(norm(b), 1.5)), .9)
+
+synth.rg = np.random.default_rng(4147); rg = synth.rg       # insects, a few hundred of them, turning as one
+s = 1.5; b = np.zeros(N(s))
+for k in range(26):
+    f = rg.uniform(150, 260); wob = 1 + .035 * np.sin(2 * np.pi * rg.uniform(3, 9) * t(s) + rg.uniform(0, 6.3)); ph = 2 * np.pi * np.cumsum(f * wob * shape(s, [0, .35, 1], [.9, 1.12, .82])) / SR
+    b += (np.sin(ph) + .6 * np.sin(2 * ph) + .45 * np.sin(3 * ph) + .3 * np.sin(5 * ph)) * (.5 + .5 * np.sin(2 * np.pi * rg.uniform(1.5, 5) * t(s) + rg.uniform(0, 6.3))) * rg.uniform(.3, 1)
+b += flt(noise(s), 2600, 7500) * 2.2 * (.5 + .5 * np.sin(2 * np.pi * 31 * t(s))) ** 2
+save('kulisap', dist(norm(b), 1.6) * shape(s, [0, .12, .45, 1], [0, 1, .75, 0]), .6)

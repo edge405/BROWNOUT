@@ -13,7 +13,7 @@ func ok(yes: bool, what: String) -> void:
 		printerr("FAILED: ", what)
 
 func _initialize() -> void:
-	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, endless, replay]:
+	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, endless, second, fire, book, replay]:
 		part.call()
 		if b: b.close(); b = null
 	Field.drop()
@@ -61,6 +61,7 @@ func warnings() -> void:
 			for n: String in Bestiary.ALL[kind].attacks:
 				var a: Dictionary = Bestiary.ALL[kind].attacks[n]
 				var warned: float = a.wind * WatchNights.LEVELS[level].wind
+				if a.get("throws", "") == "hukay": warned += 0.95        # the circle on the ground, tested in second()
 				var chained := false
 				for o: Dictionary in Bestiary.ALL[kind].attacks.values():
 					chained = chained or o.get("chain", "") == n
@@ -121,6 +122,7 @@ func hopping() -> void:
 
 func weakness() -> void:
 	for kind: String in Bestiary.ALL:
+		if kind == "larawan": continue                      # any blow or light undoes it
 		var weak: Dictionary = Bestiary.ALL[kind].weak
 		var best := 0.0
 		for w: String in weak: best = maxf(best, weak[w])
@@ -229,12 +231,95 @@ func endless() -> void:
 		for w: Rect2 in b.field.walls: room = minf(room, s.at.distance_to(s.at.clamp(w.position, w.end)))
 		ok(room > 1.2 and s.at.length() > 18.0, "room to fight at %s (%.1f)" % [s.id, room])
 	ok(b.tally.nests == 9 and fair, "nests can be broken without end"); ok(far, "each comes back elsewhere, away from the player"); ok(b.nests.any(func(n: Dictionary) -> bool: return n.most > 550.0), "and harder")
-	b.boss = null; b.phase = "night"; b.call_boss(); var x := b.boss; ok(x != null and b.over == "", "she comes"); b.slain(x, f, "talim"); ok(b.over == "" and b.phase == "night" and b.boss == null and b.lamp > 90.0, "her fall is not the end"); b.step({}); b.call_boss(); ok(b.boss != null and b.boss != x and b.boss.most > x.most * 0.99, "she comes back")
+	b.boss = null; b.phase = "night"; b.call_boss(); var x := b.boss; ok(x != null and b.over == "", "she comes"); b.slain(x, f, "talim"); ok(b.over == "" and b.phase == "night" and b.boss == null and b.lamp > 90.0, "her fall is not the end"); b.step({}); b.call_boss(); ok(b.boss is Weaver and x is Widow, "somebody else comes next"); x = b.boss; b.slain(x, f, "talim"); b.step({}); b.call_boss(); ok(b.boss is Widow, "then she comes back")
 	var early := b.press(); b.t += 600.0; ok(b.press() > early + 1.0, "the dark presses harder with time")
 	b.close(); b = Battle.new(0, "madali", 6, [1], WatchNights.ENDLESS); f = b.fighters[1]
 	while b.over == "" and b.t < 1500.0: f.hp = 100.0; b.step({}); b.events.clear()
 	var r := b.result(); ok(b.over == "dark" and r.score == 0, "waiting ends in the dark and earns nothing (%d s)" % b.t)
 	f.tally.parries = 5000; ok(b.result().score == 0, "parries alone earn nothing")
+
+## The second night's master: every guard he has can be taken from him.
+func boss2() -> Weaver:
+	fresh(); b.config = WatchNights.NIGHTS[1].duplicate(true); b.config.boss_at = 1.0e9; b.call_boss(); f.pos = b.field.near(Vector2(0.0, -4.7)); b.boss.pos = f.pos + Vector2(0, -6); b.take_events(); return b.boss
+
+func dolls_of(kind := "manika") -> Array:
+	return b.beasts.filter(func(x: Beast) -> bool: return x.kind == kind and x.hp > 0.0)
+
+func second() -> void:
+	var w := boss2(); w.rest_left = 1.0e9
+	ok(w is Weaver and dolls_of().size() == 3 and w.dolls == 3, "he comes with three dolls")
+	for d: Beast in dolls_of():
+		var room := b.field.path(f.pos, d.pos); ok(room.size() > 0 and d.pos.distance_to(w.pos) > 3.0, "a doll can be walked to")
+	var kept := w.soften(100.0, "talim"); ok(kept < 30.0, "a doll takes most of a wound (%d of 100 left)" % kept)
+	for d: Beast in dolls_of(): d.harm(9000.0, "talim", 0.0, f.pos, f)
+	ok(w.dolls == 0 and w.state == "stun" and is_equal_approx(w.soften(100.0, "talim"), 100.0), "without dolls he is stunned and bare")
+	w.rest_left = 1.0e9; w.go("circle"); w.turn_to(f.pos, 1.0e4); var whole := w.hp
+	var light := w.harm(10.0, "talim", 10.0, f.pos, f); var heavy := w.harm(10.0, "talim", 60.0, f.pos, f); var behind := w.harm(10.0, "talim", 10.0, w.pos * 2.0 - f.pos, f); w.go("rest"); var after := w.harm(10.0, "talim", 10.0, f.pos, f)
+	ok(light < heavy * 0.5 and is_equal_approx(behind, heavy) and is_equal_approx(after, heavy) and w.hp < whole, "his staff stops light blows from the front while he stands ready (%.0f, %.0f, %.0f, %.0f)" % [light, heavy, behind, after])
+	# At his second stage he multiplies; light undoes the false ones, and so does a blow.
+	w.hp = w.most * 0.55; w.go("circle"); w.rest_left = 0.0; var limit := b.t + 14.0
+	while dolls_of("larawan").is_empty() and b.t < limit: f.hp = 100.0; b.lamp = 100.0; b.step({}); b.take_events()
+	ok(w.stage == 2 and dolls_of("larawan").size() == 2 and w.lies == 2, "he has two false images")
+	var images := dolls_of("larawan")
+	if images.size() == 2:
+		var hp := w.hp; images[0].harm(5.0, "talim", 0.0, f.pos, f); ok(w.lies == 1 and w.hp == hp, "a blow scatters an image and costs him nothing")
+		for i in 60: images[1].lit = 0.2; images[1].step(Battle.TICK)
+		ok(w.lies == 0 and dolls_of("larawan").is_empty(), "a steady light undoes the other")
+	# In the third he goes for the lamp, and pain stops him.
+	w.hp = w.most * 0.25; w.go("circle"); b.step({}); ok(w.stage == 3, "the swarm takes him"); w._to = b.field.near(Field.FRONT); w._then = "hinga"; w._land(); var had := b.lamp
+	for i in 60: f.hp = 100.0; b.step({})
+	ok(w.state == "hinga" and b.lamp < had - 1.0 and b.lamp > had - 4.0, "he drinks the lamp slowly (%.1f)" % (had - b.lamp))
+	w.harm(Weaver.BREAK * 0.4, "talim", 0.0, f.pos, f); b.step({}); ok(w.state == "hinga", "a scratch does not stop him"); w.harm(Weaver.BREAK, "talim", 0.0, f.pos, f); b.step({}); ok(w.state == "stun", "real pain does")
+	var worst := 0.0; var w2 := boss2(); w2._to = b.field.near(Field.FRONT); w2._then = "hinga"; w2._land(); had = b.lamp
+	while w2.state == "hinga": f.hp = 100.0; b.step({})
+	worst = had - b.lamp; ok(worst < 26.0, "left alone, one drink is not the end (%.1f)" % worst)
+	w2.harm(1.0e6, "talim", 0.0, f.pos, f); for i in 10: w2.harm(1.0e6, "talim", 0.0, f.pos, f)
+	ok(b.over == "won" and dolls_of().is_empty(), "killing him ends the night")
+	# The ground says so before it opens, wherever one stands.
+	for level: String in WatchNights.LEVELS:
+		fresh(level); b.config = WatchNights.NIGHTS[1]; b.call_boss(); w = b.boss; w.pos = f.pos + Vector2(0, -5); w.stage = 3; w.rest_left = 1.0e9; w.go("circle"); w.attack = w.spec.attacks.hukay; b.pits.clear(); b._dig_at(w)
+		ok(b.pits.size() == 3 and b.pits.all(func(q: Dictionary) -> bool: return q.long >= 0.9), "%s: the ground gives warning" % level)
+	b.pits = b.pits.slice(0, 1); var hp2 := f.hp; f.pos = b.pits[0].at + Vector2(b.pits[0].r + 0.4, 0); w.go("still")
+	for i in 120: w.go("still"); b.step({}); b.shots.clear()
+	ok(b.pits.is_empty() and f.hp == hp2, "outside the circle it does nothing")
+
+## Fire can be sent home, insects can be cut down, and a santelmo that goes out is dangerous to stand by.
+func fire() -> void:
+	for blow: String in ["parry", "none"]:
+		var x := threaten("santelmo", "bola"); x.poise = 1.0e9; x.rest_left = 1.0e9; var hp := x.hp; var mine := f.hp; said.clear()
+		for i in 400:
+			var c := Intent.new(); c.yaw = f.yaw; c.pitch = f.pitch
+			var due := b.shots.any(func(q: Dictionary) -> bool: return q.by == 0 and Vector2(q.at.x, q.at.z).distance_to(f.pos) < 1.9)
+			if blow == "parry" and due: c.bits = Intent.GUARD
+			b.step({1: c})
+			for e in b.take_events(): said[e.k] = int(said.get(e.k, 0)) + 1
+			if x.state == "rest" and b.shots.is_empty() and i > 80: break
+		if blow == "parry": ok(said.has("returned") and x.hp < hp and f.hp == mine, "a ball turned aside flies home (%d to %d)" % [hp, x.hp])
+		else: ok(f.hp < mine and x.hp == hp, "a ball ignored burns")
+	var o := threaten("santelmo", "sabog"); f.pos = o.pos + Vector2(1.0, 0); o.harm(9000.0, "bato", 0.0, f.pos, f); ok(b.fires.size() == 1 and b.fires[0].at.distance_to(o.pos) < 0.5, "it spills when it goes out")
+	var w := boss2(); w.prey = f; w.attack = w.spec.attacks.kulisap; w.face = atan2(f.pos.x - w.pos.x, f.pos.y - w.pos.y); b.shots.clear(); b.hurl(w); ok(b.shots.size() == 3 and Battle.SWARM < Fighter.RUN and Battle.SWARM > Fighter.WALK, "three swarms, slower than a run")
+	f.yaw = atan2(-(w.pos - f.pos).x, -(w.pos - f.pos).y); w.rest_left = 1.0e9; said.clear(); var tap := false; var before := f.hp
+	for i in 300:
+		w.go("still"); var c := Intent.new(); c.yaw = f.yaw
+		var near := b.shots.any(func(q: Dictionary) -> bool: return Vector2(q.at.x, q.at.z).distance_to(f.pos) < 3.2)
+		tap = not tap; if near and tap: c.bits = Intent.HIT
+		b.step({1: c}); for e in b.take_events(): said[e.k] = int(said.get(e.k, 0)) + 1
+	ok(said.get("swat", 0) >= 1, "a blade clears insects from the air (%d of 3, %d hurt)" % [said.get("swat", 0), before - f.hp])
+	# A battle in the middle of all that survives being written down.
+	boss2(); w = b.boss; w.attack = w.spec.attacks.hukay; w.prey = f; b._dig_at(w); w.attack = w.spec.attacks.kulisap; b.hurl(w); var bytes := BattleState.capture(b); var c2 := Battle.new(1, "tanod", 3)
+	ok(BattleState.restore(c2, bytes) and BattleState.mark(c2) == BattleState.mark(b) and c2.pits.size() == b.pits.size() and c2.pits[0].from == c2.boss and c2.boss is Weaver and (c2.boss as Weaver).dolls == 3, "the second night can be handed over")
+	for i in 240: b.step({}); c2.step({})
+	ok(BattleState.mark(c2) == BattleState.mark(b), "and goes on the same in both places"); c2.close()
+
+func book() -> void:
+	var file := "user://unit_watch_book.json"; DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	var k := WatchBook.new(file); ok(k.is_open(0) and not k.is_open(1) and k.night == 0, "the second night starts locked")
+	k.file({won = false, night = 0, level = "madali", score = 900, rank = "-", t = 100.0, lamp = 0.0}); ok(not k.is_open(1), "losing opens nothing")
+	k.file({won = true, night = 0, level = "madali", score = 5000, rank = "B", t = 300.0, lamp = 40.0}); ok(k.is_open(1) and k.night == 1 and not k.is_open(2) and not k.is_open(-1), "winning at any level opens the next")
+	k.file({won = true, night = 1, level = "tanod", score = 7000, rank = "A", t = 350.0, lamp = 50.0}); k = WatchBook.new(file)
+	ok(k.is_open(1) and k.night == 1 and k.top(1, "tanod").score == 7000 and k.top(0, "tanod").is_empty() and k.top(0, "madali").score == 5000, "each night keeps its own record")
+	var h := FileAccess.open(file, FileAccess.WRITE); h.store_string('{"night": 7, "won": ["una", 4]}'); h.close(); k = WatchBook.new(file); ok(k.night == 0 and k.is_open(1), "a strange file does no harm")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 
 func replay() -> void:
 	var marks: Array = []

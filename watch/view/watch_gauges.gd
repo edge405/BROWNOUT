@@ -143,6 +143,8 @@ func _compass(f: Fighter, b: Battle) -> void:
 		var a := wrapf(TAU * i / 24.0 + hud.night.eye.yaw(), -PI, PI)
 		if absf(a) < SPAN:
 			draw_line(c + Vector2(a / SPAN * half, 7), c + Vector2(a / SPAN * half, 12 if i % 6 else 4), Color(1, 1, 1, 0.22 if i % 6 else 0.5), 1.5)
+	var used: Array[Vector2] = []                        # stretches of the line already taken, from and to
+	var says: Array[Array] = []
 	for m: Dictionary in hud.night.marks():
 		var d: Vector2 = m.at - f.pos
 		var a := wrapf(hud.night.eye.yaw() - atan2(-d.x, -d.y), -PI, PI)
@@ -150,8 +152,19 @@ func _compass(f: Fighter, b: Battle) -> void:
 		var at := c + Vector2(x, 0)
 		var dim := 1.0 if absf(a) < SPAN else 0.55
 		_symbol(m.kind, at, Color(m.color, dim), m.get("now", false))
+		used.append(Vector2(x - 11.0, x + 11.0))
 		if m.get("now", false) or absf(x) < 26.0:
-			draw_string(Look.font("strong"), at + Vector2(15 if x < 200.0 else -61, 5), "%d m" % int(d.length()), HORIZONTAL_ALIGNMENT_LEFT if x < 200.0 else HORIZONTAL_ALIGNMENT_RIGHT, 46, 15, Color(Look.PAPER, 0.85 * dim))
+			says.append([x, "%d m" % int(d.length()), dim, m.get("now", false)])
+	# A distance goes to the right of its mark, or to the left, or nowhere: never over another mark.
+	says.sort_custom(func(p: Array, q: Array) -> bool: return p[3] and not q[3])
+	for l: Array in says:
+		var wide := Look.font("strong").get_string_size(l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		for from: float in [l[0] + 15.0, l[0] - 15.0 - wide]:
+			var to := from + wide
+			if from > -half and to < half and used.all(func(u: Vector2) -> bool: return to < u.x or from > u.y):
+				draw_string(Look.font("strong"), c + Vector2(from, 5), l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Look.PAPER, 0.85 * l[2]))
+				used.append(Vector2(from - 4.0, to + 4.0))
+				break
 
 func _symbol(kind: String, at: Vector2, color: Color, now: bool) -> void:
 	if now:
@@ -249,7 +262,7 @@ func _threats(f: Fighter, b: Battle) -> void:
 func _beasts(_f: Fighter, b: Battle) -> void:
 	var cam: Camera3D = hud.night.eye.camera
 	for o: Beast in b.beasts:
-		if not _watch.has(o.id) or o == b.boss or o.ally:
+		if not _watch.has(o.id) or o == b.boss or o.ally or o.kind == "larawan":
 			continue
 		var at := hud.night.cast.head_of(o.id) + Vector3(0, 0.22, 0)
 		if cam.is_position_behind(at):
@@ -282,13 +295,14 @@ func _boss_bar(b: Battle, delta: float) -> void:
 		return
 	var v := b.boss.hp / b.boss.most
 	_boss = lerpf(_boss, v, 1.0 - exp(-18.0 * delta))
+	var shut := b.boss is Weaver and (b.boss as Weaver).dolls > 0
 	_boss_slow = maxf(v, move_toward(_boss_slow, v, delta * 0.12))
 	var w := 520.0
 	var r := Rect2(size.x * 0.5 - w * 0.5, 148, w, 14)
 	_plank(r)
 	draw_rect(Rect2(r.position, Vector2(w * _boss_slow, 14)), Color("e9dcc0", 0.7))
-	draw_rect(Rect2(r.position, Vector2(w * _boss, 14)), Color("a3201a"))
-	for cut: float in [Widow.TEAR, Widow.LAST]:
+	draw_rect(Rect2(r.position, Vector2(w * _boss, 14)), Color("a3201a") if not shut else Color("8d8478"))
+	for cut: float in [Widow.TEAR, Widow.LAST] if b.boss is Widow else [Weaver.SPLIT, Weaver.LAST]:
 		draw_rect(Rect2(r.position.x + w * cut - 1.5, r.position.y - 3, 3, 20), Color(0, 0, 0, 0.8))
 	if b.boss.open():
 		draw_rect(r.grow(4), Look.AMBER, false, 2.5)

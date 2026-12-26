@@ -3,7 +3,7 @@ extends RefCounted
 ## Two machines talking on a local network: ENet with small typed messages. Nothing received is trusted.
 ## Only plain data is ever decoded, never objects or code.
 
-const PROTO := 3             ## Raised whenever two versions could disagree about a night. 3: version 4.0.
+const PROTO := 4             ## Raised whenever two versions could disagree about a night. 4: the second night.
 const PORT := 47985
 const BEACON := 47986
 const MAX_PACKET := 200000

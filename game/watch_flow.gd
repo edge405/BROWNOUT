@@ -35,6 +35,9 @@ func chosen(action: String, data: Variant) -> void:
 		"watch_level":
 			book.level = data
 			ui.watch.play(book)
+		"watch_night":
+			book.night = data
+			ui.watch.play(book)
 		"watch_start":
 			_night = data
 			begin(_night, book.level)

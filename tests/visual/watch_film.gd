@@ -1,9 +1,9 @@
 extends Node
 ## A bot plays the watch for the camera, by the same intents a person gives.
-## Run with --write-movie build/watch.avi --fixed-fps 30 and --from=SECONDS --for=SECONDS --skill=expert --seed=3 --level=tanod --lang=en --boss
+## Run with --write-movie build/watch.avi --fixed-fps 30 and --from=SECONDS --for=SECONDS --skill=expert --seed=3 --level=tanod --night=1 --lang=en --boss
 
 func _ready() -> void:
-	var opt := {"from": "70", "for": "40", "skill": "expert", "seed": "3", "level": "tanod", "lang": "en", "until": ""}
+	var opt := {"from": "70", "for": "40", "skill": "expert", "seed": "3", "level": "tanod", "lang": "en", "until": "", "night": "0"}
 	var boss := false
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
@@ -12,7 +12,7 @@ func _ready() -> void:
 	Settings.values.language = opt.lang
 	Settings.values.hints = false
 	Settings.apply()
-	var b := Battle.new(0, opt.level, int(opt.seed))
+	var b := Battle.new(int(opt.night), opt.level, int(opt.seed))
 	var bot := WatchBot.new(1, opt.skill, 4)
 	while b.over == "" and (b.phase != "boss" if boss else b.t < float(opt.from)):
 		b.step({1: bot.think(b)})

@@ -259,7 +259,7 @@ func update(f: Fighter, b: Battle, delta: float) -> void:
 	_big_sub.offset_top = 172 + low
 	_big_sub.offset_bottom = 230 + low
 	if _boss.visible:
-		_boss.text = Lang.say("BEAST_BALO")
+		_boss.text = Lang.say("BEAST_" + b.boss.kind.to_upper())
 	_say_prompt(f, b)
 	_say_held(f, delta)
 	_say_build(f, b)

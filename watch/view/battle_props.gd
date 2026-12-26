@@ -14,6 +14,7 @@ var _piles: Array[Node3D] = []
 var _builds := {}
 var _shots := {}
 var _fires := {}
+var _pits := {}
 var _drops := {}
 var _tabako: Node3D
 var _ghost_kind := ""
@@ -233,6 +234,7 @@ func update(delta: float) -> void:
 	_sync_builds()
 	_sync_shots(delta)
 	_sync_fires(delta)
+	_sync_pits()
 	_sync_drops()
 
 func _show_nest(v: Dictionary, n: Dictionary, delta: float) -> void:
@@ -290,6 +292,24 @@ func _sync_builds() -> void:
 			var hurt: float = 1.0 - battle.builds[id].hp / battle.builds[id].most
 			_builds[id].rotation.x = -0.35 * hurt * hurt
 
+const CLOUD := 22
+func _cloud() -> MultiMeshInstance3D:
+	var c := MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = WeaverBody.insect(0.034)
+	mm.instance_count = CLOUD
+	c.multimesh = mm
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.custom_aabb = AABB(Vector3.ONE * -0.5, Vector3.ONE)
+	return c
+
+func _churn(c: MultiMeshInstance3D, seed_: int) -> void:
+	for i in CLOUD:
+		var a := _t * (7.0 + i % 5) * (1.0 if i % 2 else -1.0) + i * 2.4 + seed_
+		var at := Vector3(cos(a), sin(a * 0.7 + i), sin(a)) * (0.08 + 0.011 * i)
+		c.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.FORWARD, 0.8 * sin(_t * 50.0 + i)), at))
+
 func _sync_shots(_delta: float) -> void:
 	var live := {}
 	for s: Dictionary in battle.shots:
@@ -302,6 +322,41 @@ func _sync_shots(_delta: float) -> void:
 				n.add_child(f)
 				f.position.y = 0.16
 				f.scale = Vector3.ONE * 0.5
+			elif s.kind == "apoy":
+				n = Node3D.new()
+				var f := WatchFx.flames(0.05, 46)      # close together, so that the trail holds in flight
+				f.lifetime = 0.24
+				f.initial_velocity_min = 0.1
+				f.initial_velocity_max = 0.6
+				f.scale_amount_min = 0.35
+				f.scale_amount_max = 0.75
+				var core := MeshInstance3D.new()
+				var ball := SphereMesh.new()
+				ball.radius = 0.09
+				ball.height = 0.18
+				ball.radial_segments = 12
+				ball.rings = 6
+				var hot := StandardMaterial3D.new()
+				hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				hot.albedo_color = Color(2.2, 1.6, 0.8)
+				core.mesh = ball
+				core.material_override = hot
+				core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				n.add_child(core)
+				n.add_child(f)
+				var l := OmniLight3D.new()
+				l.light_color = Color("ff9040")
+				l.omni_range = 5.0
+				l.light_energy = 2.0
+				n.add_child(l)
+			elif s.kind == "kulisap":
+				n = Node3D.new()
+				n.add_child(_cloud())
+				var l := OmniLight3D.new()            # a sick glow, so that it can be seen coming in the dark
+				l.light_color = Color("b4d84a")
+				l.omni_range = 1.6
+				l.light_energy = 0.9
+				n.add_child(l)
 			else:
 				var m := MeshInstance3D.new()
 				var ball := SphereMesh.new()
@@ -320,12 +375,37 @@ func _sync_shots(_delta: float) -> void:
 			add_child(n)
 			_shots[s.id] = n
 		_shots[s.id].position = s.at
-		if s.kind != "bala":
+		if s.kind == "kulisap":
+			_churn(_shots[s.id].get_child(0), s.id)
+		elif not s.kind in ["bala", "apoy"]:
 			_shots[s.id].rotation += Vector3(0.17, 0.05, 0.02)
 	for id: int in _shots.keys():
 		if not live.has(id):
 			_shots[id].queue_free()
 			_shots.erase(id)
+
+## Where the ground is about to open: a red ring that fills. Drawn over the mud, so it reads in any light.
+func _sync_pits() -> void:
+	var live := {}
+	for p: Dictionary in battle.pits:
+		live[p.id] = true
+		if not _pits.has(p.id):
+			var m := MeshInstance3D.new()
+			var q := PlaneMesh.new()
+			q.size = Vector2.ONE * p.r * 2.0
+			var s := ShaderMaterial.new()
+			s.shader = preload("res://shaders/pit.gdshader")
+			m.mesh = q
+			m.material_override = s
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(m)
+			m.position = Vector3(p.at.x, 0.06, p.at.y)
+			_pits[p.id] = m
+		((_pits[p.id] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("fill", 1.0 - p.left / p.long)
+	for id: int in _pits.keys():
+		if not live.has(id):
+			_pits[id].queue_free()
+			_pits.erase(id)
 
 func _sync_fires(_delta: float) -> void:
 	var live := {}

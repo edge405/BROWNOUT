@@ -53,6 +53,33 @@ const ALL := {
 			"dila": {wind = 0.72, live = 0.16, rest = 0.80, from = 4.6, reach = 4.9, arc = 13.0, dmg = 20.0, dash = 0.0, red = false},
 			"huli": {wind = 0.60, live = 0.14, rest = 0.95, from = 2.8, reach = 2.7, arc = 60.0, dmg = 24.0, dash = 4.0, red = false},
 		}},
+	"santelmo": {
+		hp = 46.0, poise = 16.0, speed = 4.2, radius = 0.28, high = 0.65, sense = 18.0, token = 1, worth = 110,
+		weak = {bato = 1.8, asin = 1.6, latigo = 1.3, apoy = 0.0, bala = 1.2, tusok = 0.9},
+		attacks = {
+			"bola": {wind = 0.92, live = 0.10, rest = 1.00, from = 15.0, reach = 0.0, arc = 0.0, dmg = 15.0, dash = 0.0, red = false, throws = "apoy"},
+			"sabog": {wind = 1.10, live = 0.16, rest = 1.50, from = 2.3, reach = 2.7, arc = 180.0, dmg = 22.0, dash = 0.0, red = true},
+		}},
+	"barang": {
+		hp = 1450.0, poise = 130.0, speed = 3.3, radius = 0.40, high = 1.85, sense = 60.0, token = 2, worth = 1500, boss = true,
+		weak = {apoy = 1.4, asin = 1.2, bato = 1.1, bala = 0.9},
+		attacks = {
+			"tungkod": {wind = 0.60, live = 0.16, rest = 0.70, from = 2.5, reach = 2.7, arc = 62.0, dmg = 20.0, dash = 1.6, red = false, shove = 5.0, chain = "balik"},
+			"balik": {wind = 0.36, live = 0.14, rest = 0.95, from = 0.0, reach = 2.8, arc = 70.0, dmg = 18.0, dash = 1.4, red = false, shove = 5.0},
+			"kulisap": {wind = 0.78, live = 0.10, rest = 0.80, from = 15.0, reach = 0.0, arc = 0.0, dmg = 10.0, dash = 0.0, red = false, throws = "kulisap"},
+			"hukay": {wind = 0.70, live = 0.10, rest = 0.90, from = 16.0, reach = 0.0, arc = 0.0, dmg = 25.0, dash = 0.0, red = true, throws = "hukay"},
+			"sakmal": {wind = 0.68, live = 0.40, rest = 0.85, from = 6.0, reach = 1.35, arc = 55.0, dmg = 20.0, dash = 11.0, red = false},
+		}},
+	"larawan": {
+		hp = 40.0, poise = 99.0, speed = 3.0, radius = 0.36, high = 1.85, sense = 40.0, token = 1, worth = 0,
+		weak = {},
+		attacks = {
+			"kulisap": {wind = 0.95, live = 0.10, rest = 1.00, from = 15.0, reach = 0.0, arc = 0.0, dmg = 6.0, dash = 0.0, red = false, throws = "kulisap"},
+		}},
+	"manika": {
+		hp = 95.0, poise = 999.0, speed = 0.0, radius = 0.30, high = 1.6, sense = 0.0, token = 0, worth = 120, still = true,
+		weak = {apoy = 2.2, asin = 0.6, bato = 0.7},
+		attacks = {}},
 	"kalahati": {
 		hp = 170.0, poise = 999.0, speed = 0.0, radius = 0.32, high = 1.0, sense = 0.0, token = 0, worth = 300, still = true,
 		weak = {asin = 4.0, apoy = 1.6, talim = 0.6, tusok = 0.6, latigo = 0.7, bato = 0.25, bala = 0.4},
