@@ -37,6 +37,7 @@ Version 2.0.0. The original window game (story, daily, endless; eight endings) i
 - Balance, bots only. Campaign, 10 runs each: expert finishes 7, average and novice mostly fall on nights 3 to 5 and never finish. With May Gabay, novice and average each finish 2 of 5. Versus, 20 matches each: keeper wins 7 (novice), 15 (average), 9 (expert); a keeper who only hides wins none.
 - Frame rate in the barangay at 1280x720: Low 193, Medium 108, High 76. Medium in a 1080p window: 61. Longest frame 13 to 26 ms, down from 40 to 50 before people models were cached.
 - Window mode at 1280x720: Low 192, Medium 103, High 62.
+- Packaging: the build was launched from a fresh folder in barangay and window modes, rendered, and logged no errors. The source ZIP was unpacked elsewhere, imported from nothing and passed five test jobs. The executable is the local engine binary beside the exported pack.
 
 ## Unverified
 
