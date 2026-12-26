@@ -83,6 +83,9 @@ func rival(sim: TownSim, k: Keeper, dt: float) -> bool:
 	return false
 func danger(sim: TownSim, k: Keeper, dt: float) -> bool:
 	if sim.hunter and rival(sim, k, dt): return true
+	if aware("omen", sim.omen.passing() and absf(k.pos.y - Omen.LANE) < 13.0, dt):
+		light(k, false); doing = "respect"
+		if absf(k.pos.y - Omen.LANE) < 3.0 and absf(k.pos.x - sim.omen.pos.x) < 22.0: go(sim, k, Vector2(k.pos.x, -9.5 if k.pos.y < Omen.LANE else -0.9)); return true
 	for b in sim.beings:
 		var d := b.pos.distance_to(k.pos); var mine := b.prey == k.id
 		match b.kind:
@@ -134,7 +137,7 @@ func shelter(sim: TownSim, k: Keeper) -> void:
 func work(sim: TownSim, k: Keeper, dt: float) -> void:
 	var c := sim.counter; var near := k.pos.length() < 22.0
 	if k.hide >= 0: tap(Cmd.USE); return
-	light(k, not k.lit and not k.store or k.store and not k.lit and c.phase == TownCounter.Phase.WAITING)
+	if doing != "respect": light(k, not k.lit and not k.store or k.store and not k.lit and c.phase == TownCounter.Phase.WAITING)
 	if c.want_shut and near and c.timer <= 0.0 and c.phase != TownCounter.Phase.COMING: 
 		if go(sim, k, Vector2(0, 1.2)) or k.pos.y < 2.0 : use(sim, k, "window:")
 		return

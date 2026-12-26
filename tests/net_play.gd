@@ -36,11 +36,14 @@ func host() -> void:
 	var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--max-fps", "120", "--path", ProjectSettings.globalize_path("res://"), "--log-file", OS.get_user_data_dir().path_join("net_%s.log" % mode), "--script", "tests/harness.gd", "--", "--run=net_play", "--visitor", "--mode=" + mode, "--profile=visitor_" + mode])
 	ok(await until(func() -> bool: return main.lan.host.here(), 20.0), "the guest joins"); ok(main.lan.host.guest_name == "Bisita", "and gives a name")
 	Engine.time_scale = 4.0; main.lan.start(77); await get_tree().process_frame
-	var s: HostSession = main.lan.night.session; s.sim.config.length = 80.0; var hunter := NetBot.new(); var bot := TownBot.new(1, "average", 4)
+	var s: HostSession = main.lan.night.session; s.sim.config.length = 80.0; if mode == "coop": s.sim.config.omen = "prusisyon"; s.sim.omen = Omen.new(); s.sim.omen.setup(s.sim); s.sim.omen.at = 15.0
+	var hunter := NetBot.new(); var bot := TownBot.new(1, "average", 4)
 	main.lan.night.eye.auto = func(_x: Dictionary) -> Cmd: return hunter.think(s.now, s.own) if mode == "hunter" else Cmd.unpack(bot.think(s.sim))
-	var there := {}; var frames := 0; var away := 0.0; var t0 := Time.get_ticks_msec()
+	var there := {}; var frames := 0; var showed := {}; var tick := -1; var away := 0.0; var t0 := Time.get_ticks_msec()
 	while main.lan.night and s.sim.ending == "" and Time.get_ticks_msec() - t0 < 60000:
 		await get_tree().process_frame; frames += 1; away = maxf(away, s.guest_away)
+		if s.sim.ticks != tick:   # What the guest is allowed to see on this tick.
+			var v := Snapshot.make(s.sim, 2); tick = s.sim.ticks; showed[tick] = not v.players.is_empty() or not v.beings.is_empty()
 		if s.guest_away > 0.0: there.clear()   # Numbers start again after a drop-out.
 		var p: Vector2 = s.sim.keepers[2].pos if s.sim.keepers.has(2) else s.sim.hunter.pos
 		if not there.has(s._spent): there[s._spent] = p
@@ -58,11 +61,16 @@ func host() -> void:
 		if there.has(int(k)): off.append((there[int(k)] as Vector2).distance_to(Vector2(g.path[k][0], g.path[k][1])))
 	off.sort(); ok(off.size() > 100, "positions to compare: %d" % off.size())
 	if off.size() > 100: ok(off[off.size() / 2] < 0.05, "the guest sees itself where the host does: median %.3f m" % off[off.size() / 2])
-	ok(g.moved > 20.0, "the guest walked %.0f m" % g.moved); ok(g.others > 50, "and saw the other side in %d snapshots" % g.others)
+	ok(g.moved > 20.0, "the guest walked %.0f m" % g.moved)
+	var same := 0; var wrong := 0
+	for n: String in g.saw:
+		if showed.has(int(n)): same += int(g.saw[n] == showed[int(n)]); wrong += int(g.saw[n] != showed[int(n)])
+	ok(same > 300 and wrong == 0, "it sees the other side exactly when the host says it can: %d ticks agree, %d do not" % [same, wrong])
 	if mode in ["coop", "rough"]: ok(s.sim.run.log.any(func(e: Dictionary) -> bool: return e.k == "evidence" and int(e.get("by", 0)) == 2), "the guest found a paper, by the host's rules")
+	if mode == "coop": ok(g.omens > 100 and s.sim.omen.state == "done", "the guest saw the procession too, in %d snapshots" % g.omens)
 	if mode == "rough": ok(away > 0.0 and g.dropped and g.back, "dropped out and came back after %.1f s" % away); ok(s.guest_away == 0.0, "seat taken again")
 	if mode in ["versus", "hunter"]: ok(mine.stats != null and (s.sim.tally.harms > 0 or s.sim.ending == "dawn"), "the hunt matters")
-	print("INFO %s: %s in %.0f s real, guest received %.1f KB/s, sent %.1f KB/s (at 4x speed), offset median %.3f p95 %.3f m, largest correction %.2f m, resyncs %d, harms %d, score %d" % [mode, mine.ending, took, g.down, g.up, off[off.size() / 2], off[int(off.size() * 0.95)], g.corrections, g.stalls, s.sim.tally.harms, s.sim.run.score()])
+	print("INFO %s: %s in %.0f s real, guest received %.1f KB/s, sent %.1f KB/s (at 4x speed), offset median %.3f p95 %.3f m, largest correction %.2f m, resyncs %d, harms %d, score %d, others seen in %d of %d snapshots" % [mode, mine.ending, took, g.down, g.up, off[off.size() / 2], off[int(off.size() * 0.95)], g.corrections, g.stalls, s.sim.tally.harms, s.sim.run.score(), g.others, g.snaps])
 	# Nonsense on the wire.
 	if main.lan.host:
 		var h: NetHost = main.lan.host; var n := 0
@@ -82,12 +90,12 @@ func visit() -> void:
 	else: main.lan.chosen("lan_join", ["127.0.0.1", port])
 	if not await until(func() -> bool: return main.lan.night != null, 25.0): return
 	Engine.time_scale = 4.0
-	var n: TownNight = main.lan.night; var s: ClientSession = n.session; var bot := NetBot.new(); var out := {path = {}, snaps = 0, moved = 0.0, others = 0, dropped = false, back = false, seed = n.run.run_seed}
+	var n: TownNight = main.lan.night; var s: ClientSession = n.session; var bot := NetBot.new(); var out := {path = {}, snaps = 0, moved = 0.0, others = 0, omens = 0, saw = {}, dropped = false, back = false, seed = n.run.run_seed}
 	n.eye.auto = func(x: Dictionary) -> Cmd: return bot.think(x, s._pos)
 	var last := -1; var was := s.own; var t0 := Time.get_ticks_msec(); var wire0 := main.lan.guest.wire as Wire; var peak := [0, 0]
 	while main.lan.night and s._result.is_empty() and Time.get_ticks_msec() - t0 < 60000:
 		await get_tree().process_frame
-		if int(s._newest.n) != last: last = s._newest.n; out.snaps += 1; out.others += int(not s._newest.players.is_empty() or not s._newest.beings.is_empty())
+		if int(s._newest.n) != last: last = s._newest.n; out.snaps += 1; out.saw[str(last)] = not s._newest.players.is_empty() or not s._newest.beings.is_empty(); out.omens += int(not s._newest.omen.is_empty()); out.others += int(not s._newest.players.is_empty() or not s._newest.beings.is_empty())
 		if not main.lan.night: break
 		out.path[str(s._seq)] = [s._pos.x, s._pos.y]; out.moved += minf(1.0, was.distance_to(s.own)); was = s.own
 		if mode == "rough" and not out.dropped and s._newest.t > 25.0: out.dropped = true; main.lan.guest.host.peer_disconnect_now(); main.lan.guest.state = NetGuest.State.LOST; main.lan.guest._since = 0.0; out.path.clear()
@@ -96,5 +104,6 @@ func visit() -> void:
 	var real := (Time.get_ticks_msec() - t0) / 1000.0
 	out.merge({ending = s._result.get("ending", ""), score = s._result.get("score", -1), candles = s._result.get("candles", -1), corrections = s.corrections, stalls = s.stalls, down = wire0.received / 1024.0 / real, up = wire0.sent / 1024.0 / real})
 	await until(func() -> bool: return main.lan.night == null, 10.0)
-	var f := FileAccess.open(FILE % mode, FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
+	# Renamed into place, so the host can never read half a report.
+	var part := FILE % mode + ".part"; var f := FileAccess.open(part, FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close(); DirAccess.rename_absolute(part, FILE % mode)
 	await until(func() -> bool: return false, 2.0)

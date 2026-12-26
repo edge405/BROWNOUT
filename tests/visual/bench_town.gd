@@ -1,5 +1,5 @@
 extends Node
-## Frame times in the barangay while a bot walks a real night. Vsync off. Args: --quality=0..2 --night=N
+## Frame times in the barangay while a bot walks a real night. Vsync off. Args: --quality=0..2 --night=N --omen (the procession, watched from the counter)
 func _ready() -> void: go.call_deferred()
 func go() -> void:
 	var q := 1; var n := 5
@@ -13,6 +13,8 @@ func go() -> void:
 	var built := Time.get_ticks_msec() - t0
 	var bot := TownBot.new(1, "expert", 9)
 	night.eye.auto = func(_s: Dictionary) -> Cmd: return Cmd.unpack(bot.think(s.sim))
+	if "--omen" in OS.get_cmdline_user_args():
+		night.eye.auto = Callable(); s.sim.keepers[1].pos = Vector2(0, 1.0); s.sim.omen = Omen.new(); s.sim.config.omen = "prusisyon"; s.sim.omen.setup(s.sim); s.sim.omen.side = 1.0; s.sim.omen.state = "here"; s.sim.omen.pos = Vector2(-1, Omen.LANE)
 	var vp := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	await get_tree().create_timer(1.5).timeout

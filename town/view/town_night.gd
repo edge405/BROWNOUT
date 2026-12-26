@@ -19,6 +19,7 @@ var eye := TownEye.new()
 var cast := TownCast.new()
 var props := TownProps.new()
 var sounds := TownSounds.new()
+var omen := OmenView.new()
 var hud := TownHud.new()
 
 var _cctv := Camera3D.new()
@@ -51,6 +52,7 @@ func _ready() -> void:
 	add_child(cast)
 	add_child(props)
 	add_child(sounds)
+	add_child(omen)
 	add_child(_cctv)
 	_cctv.fov = 78
 	_cctv.far = 60.0
@@ -98,6 +100,7 @@ func _process(delta: float) -> void:
 	eye.follow(delta)
 	cast.update(session, delta)
 	props.update(s, eye.position, delta)
+	omen.update(session, eye.position, delta)
 	scape.apply_state(s)
 	scape.follow(eye.position, delta)
 	_lights(s, delta)

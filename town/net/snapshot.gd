@@ -23,7 +23,7 @@ static func make(sim: TownSim, who: int) -> Dictionary:
 		sites = sim.sites.keys(), cams = sim.cams_ok.duplicate(), delivery = sim.delivery.duplicate(), bell = sim.bell_left, quiet = snappedf(sim.quiet, 0.1),
 		cctv = sim.run.has("cctv"), stock = sim.run.stock.duplicate(), gear = sim.run.gear.duplicate(), ending = sim.ending,
 		run = [sim.run.score(), sim.run.acc.streak, sim.run.pesos, sim.run.candles, sim.earned, sim.config.quota, sim.run.lost.duplicate()],
-		folk = [], beings = [], players = [], me = {}, leaf = false,
+		folk = [], beings = [], players = [], me = {}, leaf = false, omen = [],
 	}
 	for i in sim.folk.size():
 		var f := sim.folk[i]
@@ -60,6 +60,7 @@ static func make(sim: TownSim, who: int) -> Dictionary:
 	var chased := false
 	for b in sim.beings:
 		chased = chased or b.hunting and b.prey == k.id and b.state in ["chase", "race", "dive", "shriek", "stomp"]
+	s.omen = sim.omen.view(k)
 	s.me = {
 		x = k.pos.x, z = k.pos.y, vx = k.vel.x, vz = k.vel.y, jump = k.jump, hide = k.hide, watch = k.watching, down = snappedf(k.down, 0.05), how = k.down_how,
 		safe = snappedf(k.safe, 0.1), polite = snappedf(k.polite, 0.1), shirt = snappedf(k.shirt, 0.1), calm = snappedf(k.calm_hold, 0.05), battery = snappedf(k.battery, 0.005), light = k.beam(),

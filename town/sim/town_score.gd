@@ -2,12 +2,12 @@ class_name TownScore
 extends RefCounted
 ## Points for the barangay. As in the story, the score is always a replay of the event log.
 
-const VERSION := 1
+const VERSION := 2         ## 2: omens.
 
 static func fresh() -> Dictionary:
 	return {score = 0.0, streak = 0, best_streak = 0}
 
-const FLAT := {"delivered": 220.0, "evidence": 160.0, "saved": 260.0, "repaired": 150.0, "banished": 220.0, "warded": 80.0, "faced": 120.0, "legs": 420.0, "offered": 120.0, "escaped": 90.0, "atang": 150.0}
+const FLAT := {"delivered": 220.0, "evidence": 160.0, "saved": 260.0, "repaired": 150.0, "banished": 220.0, "warded": 80.0, "faced": 120.0, "legs": 420.0, "offered": 120.0, "escaped": 90.0, "atang": 150.0, "omen": 300.0}
 
 static func step(acc: Dictionary, e: Dictionary) -> int:
 	var before: float = acc.score
@@ -67,7 +67,7 @@ static func skills(log: Array, stats: Dictionary, night: int) -> Dictionary:
 	var good := int(n.get("served", 0)) + int(n.get("caught_out", 0))
 	var bad := int(n.get("turned_away", 0)) + int(n.get("walked_off", 0)) + int(n.get("wrong_item", 0)) * 0.3 + int(stats.get("sold", 0))
 	var brave := 0
-	for k: String in ["delivered", "evidence", "saved", "repaired", "legs", "banished", "faced", "offered", "atang"]:
+	for k: String in ["delivered", "evidence", "saved", "repaired", "legs", "banished", "faced", "offered", "atang", "omen"]:
 		brave += int(n.get(k, 0))
 	return {
 		"Mata": good / maxf(1.0, good + bad),

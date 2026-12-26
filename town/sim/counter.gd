@@ -58,8 +58,8 @@ func tick(dt: float) -> void:
 			timer -= dt
 
 func _call() -> void:
-	if want_shut:
-		timer = 2.0   # Nobody walks to a closed store.
+	if want_shut or sim.omen.passing():
+		timer = 2.0   # Nobody walks to a closed store, or through the dead.
 		return
 	var v := plan(index)
 	index += 1

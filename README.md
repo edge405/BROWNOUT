@@ -36,6 +36,8 @@ Six nights in the barangay around the store. Serve the window, deliver to doors,
 
 They learn which hiding places you reuse and which clues you miss. The first time each one catches you in the campaign is only a warning. After that it costs a candle. Weather changes the rules: mist carries your footsteps, and a storm hides them but kills transformers.
 
+Some nights something rarer passes through. It cannot take a candle, and it rewards patience and a lamp that is off.
+
 Papers lead to three acts, and the acts decide the ending. There are 17.
 
 ## Two players on one network

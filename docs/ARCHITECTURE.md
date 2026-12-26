@@ -18,6 +18,8 @@ keys ──► TownEye ──► Cmd (8 bytes) ──► Session ──► TownS
 
 ## Beings
 
+`town/sim/omen.gd` holds the rare nightly events, chosen by their own seeded dice so they never change anything else about a night. `OmenView` draws them.
+
 Each file in `town/sim/beings/` extends `Being` and owns one creature's states. `TownSim.permit` limits how many hunt at once. Every catch is preceded by a cue the player can see or hear, and `unit_town` measures that gap. To add one: a `Being`, a row in `TownNights.BEINGS`, a body in `town/view/bodies/`, sounds in `TownSounds`, and lines in `TownWords`.
 
 The aswang adapts through `TownRun.habits`: the hiding places you reuse, the zones you walk, and the clues you miss.

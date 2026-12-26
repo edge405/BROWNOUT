@@ -9,10 +9,11 @@ func ok(v: bool, what: String) -> void:
 	checks += 1
 	if not v: failed += 1; printerr("FAILED: ", what)
 func _initialize() -> void:
-	for f: Callable in [geometry, commands, doors_and_hides, store, fairness, kapre, white, tiktik, tikbalang, manananggal, aswang, neighbours, mercy, economy, story, versus, partners, determinism]: f.call()
+	for f: Callable in [geometry, commands, doors_and_hides, store, fairness, kapre, white, tiktik, tikbalang, manananggal, aswang, neighbours, mercy, omens, economy, story, versus, partners, determinism]: f.call()
 	print("%s unit_town: %d checks, %d failed" % ["PASS" if failed == 0 else "FAIL", checks, failed]); quit(1 if failed else 0)
 func fresh(beings := {}, night := 0, extra := {}, players := [1]) -> void:
 	var r := TownRun.begin("town", 5); r.night = night; var c := TownNights.for_run(r);
+	c.omen = "off";
 	for how: String in ["sold", "waited", "kapre", "white", "aswang", "found", "tikbalang", "manananggal"]: r.flags["taught_" + how] = true   # The first warnings are behind us.
 	c.beings = beings; c.deliveries = 0; c.notes = []; c.merge(extra, true)
 	sim = TownSim.new(r, players, c); sim.auto_guests_off = true; k = sim.keepers[1]; got = {}
@@ -59,6 +60,28 @@ func commands() -> void:
 		var b := PackedByteArray(); for j in (8 if i % 7 else rng.randi_range(0, 12)): b.append(rng.randi_range(0, 255))
 		sim.step({1: b, 9: b})
 	ok(k.pos.is_finite() and k.pitch >= -1.5 and k.pitch <= 1.5 and k.bag.size() <= k.slots, "random bytes from a peer cannot break the night")
+func omens() -> void:
+	# The dead walk past. Watching in the dark is rewarded once, light is punished, and neither costs a candle.
+	fresh({aswang = 3}, 3, {omen = "prusisyon"}); ok(sim.omen.state == "coming", "a procession is due"); sim.t = sim.omen.at; k.pos = Vector2(0, 1.2); aim(Vector3(0, 1.3, -4.6)); play(1.0); ok(sim.omen.passing() and got.has("prusisyon") and sim.quiet > 0.0, "it comes, and everything else hides")
+	var before: float = sim.run.acc.score; var candles: int = sim.run.candles
+	ok(play(90.0, hold(0), "note"), "watching from the window is rewarded"); ok("o_prusisyon" in sim.run.notes and sim.packs.size() == 1 and sim.run.acc.score > before and sim.run.candles == candles, "a paper, a gift, points"); play(20.0); ok(sim.omen.state == "done" and got.note == 1, "only once")
+	fresh({}, 3, {omen = "prusisyon"}); sim.t = sim.omen.at; sim.grid = true; k.pos = Vector2(0, 1.2); aim(Vector3(0, 1.3, -4.6)); k.light = true; play(60.0, hold(0), "inagaw"); ok(got.has("napansin") and got.has("inagaw") and k.battery == 0.0 and not sim.grid, "a light on them is warned about, then taken"); play(60.0, hold(0)); ok(not got.has("note") and sim.run.candles == 3, "and earns nothing, but costs no candle")
+	fresh({}, 3, {omen = "prusisyon"}); sim.t = sim.omen.at; k.pos = Vector2(0, -4.6); play(40.0, null, "inagaw"); ok(got.has("inagaw"), "standing in the road is rude too")
+	fresh({}, 3, {omen = "prusisyon"}); sim.t = sim.omen.at; k.pos = Vector2(0, 3.0); aim(Vector3(0, 1.3, 6)); play(80.0); ok(sim.omen.state == "done" and not got.has("inagaw") and not got.has("note"), "ignoring it is safe")
+	# The blue fire leads the patient.
+	fresh({}, 3, {omen = "santelmo"}); sim.t = sim.omen.at; play(0.2); ok(sim.omen.state == "here", "a blue fire"); var cash := sim.earned; var far := 0.0
+	for i in 1500:
+		if sim.omen.state != "here": break
+		k.pos = sim.omen.pos + Vector2(0, 3.0); aim(Vector3(k.pos.x, 1.5, k.pos.y + 5.0)); var p := sim.omen.pos; play(0.1); far += p.distance_to(sim.omen.pos)
+	ok(got.has("note") and "o_santelmo" in sim.run.notes and sim.earned == cash + 40 and far > 10.0, "followed to the end (%.0f m)" % far); ok(sim.packs.size() == 1 and sim.map.walkable(sim.packs[0].pos), "it leaves something you can reach")
+	fresh({}, 3, {omen = "santelmo"}); sim.t = sim.omen.at; sim.grid = true; play(0.2); k.pos = sim.omen.pos + Vector2(0, 4.0); if not sim.sight(k.pos, sim.omen.pos): k.pos = sim.omen.pos + Vector2(2.0, 0)
+	aim(Vector3(sim.omen.pos.x, 1.1, sim.omen.pos.y)); k.light = true; play(0.5, hold(0)); ok(got.has("santelmo_flees") and not sim.grid and not got.has("note"), "a lamp frightens it, and the lane goes dark")
+	fresh({}, 3, {omen = "santelmo"}); sim.t = sim.omen.at; play(90.0); ok(got.has("santelmo_out"), "nobody comes, it goes out")
+	fresh({}, 0, {omen = ""}); ok(sim.omen.state == "none", "never on the first night")
+	var n := {}; for s in 200:
+		var r := TownRun.begin("town", s); r.night = 3; var q := TownSim.new(r, [1]); n[q.omen.kind] = int(n.get(q.omen.kind, 0)) + 1
+		if q.omen.kind == "santelmo" and (sim.map.path(q.omen.pos, q.omen.goal).is_empty() or q.omen.pos.distance_to(q.omen.goal) < 10.0): ok(false, "seed %d: the fire has nowhere to go" % s)
+	ok(n.get("", 0) > 40 and n.get("prusisyon", 0) > 30 and n.get("santelmo", 0) > 30, "some nights have one, some do not (%s)" % n)
 func doors_and_hides() -> void:
 	fresh(); k.pos = Vector2(1.9, 4.2); use("door:0"); ok(sim.open[0], "back door opens"); use("door:0"); ok(not sim.open[0], "and shuts"); k.give("tabla"); press(Cmd.APPLY); ok(sim.bars[0] == 3 and k.bag.is_empty(), "plank bars it")
 	aim(Vector3(1.9, 1.5, 9)); play(1.5, hold(0, Vector2(0, -1))); ok(k.pos.y < 5.0, "a shut door stops you"); use("door:0"); ok(sim.bars[0] == 0 and k.count("tabla") == 1, "take the plank back"); use("door:0"); aim(Vector3(1.9, 1.5, 9)); play(1.0, hold(0, Vector2(0, -1))); ok(k.pos.y > 5.2, "open door lets you through")

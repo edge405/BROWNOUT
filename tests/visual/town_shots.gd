@@ -207,3 +207,18 @@ class PoseBeing extends Being:
 		face(k.pos, 0.2)
 	func view(_s: TownSim, _k: Keeper) -> Array:
 		return [kind, pos.x, pos.y, h, yaw, state, moving] + ([1.0, 0.0, 1] if kind == "white" else [0.0, 0])
+
+func s_prusisyon() -> void:
+	await omen("prusisyon", Vector2(4.0, Omen.LANE))
+	await at(0.0, 1.0, Vector3(-1.0, 1.2, -4.6), false, 30)
+func s_prusisyon_near() -> void:
+	await omen("prusisyon", Vector2(3.0, Omen.LANE))
+	await at(-1.2, -1.7, Vector3(-3.6, 1.2, -4.6), false, 30)
+func s_prusisyon_stare() -> void:
+	await omen("prusisyon", Vector2(3.0, Omen.LANE))
+	await at(-1.2, -1.7, Vector3(-3.0, 1.2, -4.6), true, 75)
+func s_santelmo() -> void:
+	await omen("santelmo", Vector2(-1, -25))
+	await at(2.5, -20.5, Vector3(-1, 1.2, -25), false, 50)
+func omen(kind: String, where: Vector2) -> void:
+	sim.omen = Omen.new(); sim.config.omen = kind; sim.omen.setup(sim); sim.omen.side = 1.0; sim.omen.state = "here"; sim.omen.pos = where; sim.omen.left = 60.0; sim.omen.goal = where + Vector2(12, 0); sim.omen._walker.pos = where

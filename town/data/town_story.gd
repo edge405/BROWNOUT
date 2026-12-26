@@ -22,6 +22,8 @@ const NOTES := {
 	"kasunduan": {night = 4, kind = "pact", title = "Kasunduan", text = "“Ako ang magbabayad habang buhay ako. Pagkatapos, ang apo ko.”", en = "“I will pay while I live. After me, my grandchild.” Signed Lina. There are three handprints."},
 	"teyp": {night = 5, kind = "proof", title = "Teyp ng radyo", text = "Boses ng kapitan, lasing. “Itinulak ko lang siya. Madilim kasi.”", en = "The captain's voice, drunk, over the barangay radio. “I only pushed her. It was so dark.”"},
 	"paalam": {night = 5, kind = "pact", title = "Huling sulat ni Lola", text = "“Apo, hindi kita ibinenta. Natakot lang ako. Asinan mo ang balon.”", en = "“I never meant to sell you, apo. I was afraid. Salt the well, and it ends.”"},
+	"o_prusisyon": {night = -2, kind = "omen", title = "Ang prusisyon", text = "Siyam silang may kandila. Ang pinakahuli, basa ang buhok. Hindi siya umiiyak ngayong gabi.", en = "Nine of them, with candles. The last one has wet hair. Tonight she is not weeping."},
+	"o_santelmo": {night = -2, kind = "omen", title = "Santelmo", text = "Apoy na hindi nakakapaso. Itinuro nito ang ibinaon ng isang nalunod.", en = "A fire that does not burn. It showed you what a drowned man buried."},
 	"x1": {night = -1, kind = "lore", title = "Lumang litrato", text = "Baryo, bago nagkakuryente.", en = "The barangay before electricity. Nobody in it is looking at the camera."},
 	"x2": {night = -1, kind = "lore", title = "Rosaryo", text = "Kulang ng tatlong butil.", en = "A rosary, three beads short."},
 	"x3": {night = -1, kind = "lore", title = "Susi", text = "Walang nakakaalam kung para saan.", en = "A key. Nobody remembers the door."},

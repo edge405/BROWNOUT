@@ -18,10 +18,11 @@ const TABLE := {
 	kapre_gift = ["kapre_laugh", 3.0, 4.0, 0], kapre_helps = ["kapre_laugh", 6.0, 4.0, 0], ligaw = ["leaves", 2.0, -1.0, 0], wrong_turn = ["leaves", 0.0, -1.0, 0], stomp = ["hoof", 6.0, 0.2, 2], tikbalang_beaten = ["chime", -6.0, -1.0, 0],
 	tiktik_calls = ["screech", 2.0, 4.0, 0], tiktik_burned = ["flutter", 4.0, 4.5, 0], sever = ["shriek", -4.0, 2.0, 0], shriek = ["shriek", 6.0, 4.5, 0], shriek_far = ["shriek", 2.0, 6.0, 0], swoop = ["swoop", 4.0, 1.2, 0],
 	legs_salted = ["hiss", 4.0, 0.8, 0], roof_scratch = ["crawl", 7.0, 3.5, 0], driven_off = ["shriek", 0.0, 4.0, 0], tabi = ["tabi", -8.0, -1.0, 0], shirt = ["cloth", -4.0, -1.0, 0], winded = ["gasp", -4.0, -1.0, 0],
+	prusisyon = ["church_bell", -6.0, 3.0, 0], napansin = ["whisper", 0.0, -1.0, 0], inagaw = ["power_out", 0.0, -1.0, 0], santelmo = ["whisper", -4.0, 1.0, 0], santelmo_flees = ["fuse_blow", 0.0, 1.2, 0], santelmo_out = ["snuff", 0.0, 1.0, 0],
 	caught = ["sting", 0.0, -1.0, 0], wake = ["gasp", -2.0, -1.0, 0], revived = ["chime", -6.0, -1.0, 0],
 }
 ## Sounds that travel: unit size multiplied, so they are heard across the barangay.
-const FAR := ["howl", "church_bell", "shriek", "shriek_far", "fuse_blows", "folk_taken", "folk_scream", "delivery", "grid_on", "weep", "sever", "rosa_rests", "roof_scratch"]
+const FAR := ["howl", "church_bell", "shriek", "shriek_far", "fuse_blows", "folk_taken", "folk_scream", "delivery", "grid_on", "weep", "sever", "rosa_rests", "roof_scratch", "prusisyon", "santelmo", "santelmo_flees"]
 
 var wind := 0.0              ## Decibels, from the weather.
 var wet := 0.0

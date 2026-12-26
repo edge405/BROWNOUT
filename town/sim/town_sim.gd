@@ -48,6 +48,7 @@ var tally := {sold = 0, harms = 0}
 var tell_weights := {}
 var auto_guests_off := false
 var trails: Array = []       ## Positions once a second, for the morning map.
+var omen := Omen.new()
 var _next_delivery := 40.0
 var sky: Dictionary          ## A row of TownNights.WEATHER.
 var _storm := 0.0
@@ -78,6 +79,7 @@ func _init(state: TownRun, players: Array = [1], settings := {}) -> void:
 			var b: Being = kinds[kind].new()
 			beings.append(b)
 			b.setup(self, int(config.beings[kind]))
+	omen.setup(self)
 	gen.grid = false
 	gen.allowed = not "walang_kuryente" in run.mods
 	gen.fuel = 0.35
@@ -139,6 +141,7 @@ func step(cmds: Dictionary) -> void:
 			if folk[i] == counter.guest:
 				counter.lost_customer(folk[i])
 			folk.remove_at(i)
+	omen.tick(self, dt)
 	if quiet <= 0.0:
 		for b in beings:
 			b.tick(self, dt)
@@ -712,7 +715,7 @@ func batter(i: int) -> void:
 
 ## A short digest of the whole state. Two runs that agree here took the same path.
 func digest() -> int:
-	var parts: Array = [ticks, run.score(), run.candles, run.pesos, earned, rng.state]
+	var parts: Array = [ticks, run.score(), run.candles, run.pesos, earned, rng.state, omen.state, snappedf(omen.pos.x, 0.001), snappedf(omen.pos.y, 0.001)]
 	for k: Keeper in keepers.values():
 		parts.append_array([snappedf(k.pos.x, 0.001), snappedf(k.pos.y, 0.001), k.battery, k.bag])
 	for b in beings:

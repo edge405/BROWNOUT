@@ -60,4 +60,9 @@ wn=loopnoise(12.,lambda f: bp(330,.7)(f)+.4*bp(900,.5)(f)); lf_=norm(loopnoise(1
 hb=np.zeros(N(2.)); put(hb,mode(52,.07,.4)*2,0.); put(hb,mode(45,.08,.4)*1.5,.22); put(hb,mode(52,.07,.4)*2,1.); put(hb,mode(45,.08,.4)*1.5,1.22); save('heart_loop',hb,.6,True)
 ch=loopnoise(10.,lambda f: sum(np.exp(-((f-c)/2.2)**2)*g for c,g in ((49,1),(51.5,1),(73,.7),(98,.5),(155.5,.35),(164.8,.3))))+loopnoise(10.,bp(420,.3))*.10; pulse=np.abs(np.sin(np.pi*3.2*t(10.)))**6; save('chase',np.tanh(norm(ch)*1.5)*(.45+.55*pulse),.65,True)
 nl=loopnoise(2.,bp(2600,.35))*.4; cr=np.zeros(N(2.)); [put(cr,mode(4150+rg.uniform(-60,60),.02,.12)*(np.sin(2*np.pi*48*t(.12))>0),int(N(i*2/9)),rg.uniform(.6,1),True) for i in range(9)]; save('crickets',cr+nl*.1,.3,True)
+# omens: many voices praying under their breath, never in step; and a cold fire that sings
+ds=np.zeros(N(12.))
+for i in range(16): d=rg.uniform(.7,1.5); f0=rg.choice([98,110,123,147,196,220])*rg.uniform(.985,1.015); put(ds,voice(d,[f0,f0*1.03,f0*.97,f0*.9],[(rg.uniform(380,620),1),(rg.uniform(900,1300),.5)],.02,.45)*shape(d,[0,.15,.75,1],[0,1,.8,0]),i*12/16+rg.uniform(-.2,.2)+.2,rg.uniform(.5,1),True)
+ds2=np.roll(ds,N(3.7))*.7+np.roll(ds,N(7.9))*.5+ds; save('dasal',flt(np.tile(ds2,2),None,1500)[len(ds2):],.5,True)
+sf=loopnoise(6.,lambda f: sum(np.exp(-((f-c)/3.)**2)*g for c,g in ((523,1),(526,1),(784,.6),(1046,.35))))*(.6+.4*np.sin(2*np.pi*t(6.)*.5)**2); ck=np.zeros(N(6.)); [put(ck,flt(noise(.04),1800,9000)*env(N(.04),.0008,.008),float(a),rg.uniform(.2,.8),True) for a in rg.uniform(0,6.,46)]; save('santelmo',norm(sf)*.6+ck*.25,.4,True)
 print('ok')

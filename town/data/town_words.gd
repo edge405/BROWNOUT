@@ -3,7 +3,7 @@ extends RefCounted
 ## What the interface says when something happens. Tagalog first, English under it.
 
 const POINTS := {served = "SALAMAT", caught_out = "HINDI TAO", turned_away = "TAO SIYA", walked_off = "UMALIS", delivered = "NAIHATID", evidence = "NATUKLASAN", saved = "NAILIGTAS", repaired = "NAAYOS", banished = "NAITABOY",
-	warded = "NAPIGILAN", faced = "HINARAP", legs = "ANG KALAHATI", offered = "ALAY", escaped = "NAKAILAG", atang = "ATANG", harm = "NAMATAY ANG KANDILA", folk_lost = "MAY NAWALA", wrong_item = "MALI"}
+	warded = "NAPIGILAN", faced = "HINARAP", legs = "ANG KALAHATI", offered = "ALAY", escaped = "NAKAILAG", atang = "ATANG", omen = "KABABALAGHAN", harm = "NAMATAY ANG KANDILA", folk_lost = "MAY NAWALA", wrong_item = "MALI"}
 
 ## Small yellow hints.
 const HINTS := {
@@ -16,6 +16,8 @@ const HINTS := {
 	rosa_rests = ["Kumuha siya ng init.", "She holds her hands to the candle. The weeping stops."], shirt = ["Baligtad na ang damit mo.", "Shirt inside out. The road cannot fool you for a while."], tiktik_calls = ["Tinawag ka niya.", "It has called something to you. Get inside or hide."],
 	tiktik_burned = ["Lumipad palayo.", "Your light burned it. It flies off."], tool_breaks = ["Naputol ang buntot pagi.", "The whip frayed apart."], lure_sprung = ["HINDI SIYA TAO!", "That was not your neighbour. Run."], driven_off = ["Umalis siya sa bubong!", "You drove her off that roof. Now she wants you. Get under cover."],
 	legs_salted = ["Hindi na siya makakabalik.", "Salt on what she left behind. She will not come down again tonight."], sever = ["May nahati sa dilim.", "Somewhere out there, something left half of itself standing."], shutter_breaks = ["Bumigay ang bintana!", "The shutter gave way!"],
+	prusisyon = ["May prusisyon. Walang yabag.", "A procession, with no footsteps. Put out your light, keep off the road, and watch."], napansin = ["Lumilingon sila.", "They are turning to look. Light out. Step back."], inagaw = ["Kinuha nila ang ilaw mo.", "They took your light with them."],
+	prusisyon_ends = ["Wala na sila.", "They are gone. So is the quiet."], santelmo = ["May asul na apoy sa malayo.", "A blue fire, far off. Go to it slowly, without your light, and it may lead you."], santelmo_flees = ["Natakot ang apoy.", "The fire bursts and is gone, and the lane lights with it."], santelmo_out = ["Namatay ang asul na apoy.", "The blue fire went out."],
 	church_bell = ["Tahimik ang lahat.", "The bell. For a little while, nothing moves out there."], salted = ["", ""], delivery_late = ["Hindi na siya naghintay.", "They stopped waiting for that delivery."], revived = ["Kaya mo pa.", "Back on your feet."],
 }
 const NEED := {piyus = ["Kailangan ng piyus.", "It needs a fuse. They hang by the back door."], tabako = ["Kailangan ng tabako.", "He likes tobacco."], asin = ["Kailangan ng asin.", "You need salt, from the store shelf."]}

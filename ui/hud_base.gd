@@ -74,7 +74,7 @@ func _ready() -> void:
 	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_toast.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_toast.offset_right = -36
-	_toast.offset_top = -150
+	_toast.offset_top = -98      # Under the hint line, which may be long.
 	for l: Label in [_toast_a, _toast_b]:
 		l.custom_minimum_size.x = 330
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
