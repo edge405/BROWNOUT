@@ -101,7 +101,7 @@ func title() -> void:
 	v.add_child(Look.label("The Third Hand", 34, Look.AMBER, "hand"))
 	_gap(v, 14)
 	if Profile.data.run != null:
-		_button(v, "Ituloy   ·   Night %d" % (int(Profile.data.run.night) + 1), "continue")
+		_button(v, "Ituloy   ·   Night %d%s" % [int(Profile.data.run.night) + (2 if Profile.data.run.get("shop", false) else 1), "   (practice)" if Profile.data.run.get("practice", false) else ""], "continue")
 	_button(v, "Limang Gabi   ·   story, five nights", "setup", "story")
 	_button(v, "Hamon ng Araw   ·   daily seed", "setup", "daily")
 	_button(v, "Walang Umaga   ·   endless", "setup", "endless")
@@ -157,6 +157,7 @@ func pause() -> void:
 	_gap(v, 10)
 	_button(v, "Resume", "resume")
 	_button(v, "Restart this night", "restart")
+	v.add_child(Look.label("Replaying or leaving a night midway turns the run into practice: no records.", 18, Look.DIM))
 	_button(v, "Settings", "settings", "pause")
 	_button(v, "Quit to title", "title_confirm")
 	_focus_first()
@@ -290,8 +291,10 @@ func game_over(ending: String, r: Dictionary, run: RunState, filed: Dictionary) 
 	elif filed.previous > 0:
 		note = "%d short of your best, %d" % [int(filed.previous) - run.score(), filed.previous]
 	v.add_child(Look.label(note, 25, Look.GREEN if filed.new_best else Look.DIM, "strong"))
-	if run.mode == "daily":
-		v.add_child(Look.label("Official attempt for today." if filed.official else "Practice attempt. Today's official score stays %d." % Profile.daily_official(run.run_seed, run.mods), 21, Look.DIM))
+	if run.practice:
+		v.add_child(Look.label("Practice run. Not filed as a record.", 21, Look.DIM))
+	elif run.mode == "daily":
+		v.add_child(Look.label("Official attempt for today." if filed.official else ("Extra attempt. Today's official score: " + (str(Profile.daily_official(run.run_seed, run.mods)) if Profile.daily_official(run.run_seed, run.mods) >= 0 else "abandoned")), 21, Look.DIM))
 	v.add_child(Look.label("Longest streak %d    Night %d    %d:%02d on shift" % [run.acc.best_streak, run.night + 1, int(run.clock) / 60, int(run.clock) % 60], 22, Look.DIM))
 	_gap(v, 8)
 	_button(v, "Isa pa   ·   Again", "again")

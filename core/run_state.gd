@@ -14,6 +14,7 @@ var pesos := 0
 var lost: Array = []       ## Neighbours turned away. They never come back; their faces might.
 var boons: Array = []
 var log: Array = []
+var practice := false      ## Set once a night is replayed. Practice runs play on but set no records.
 var clock := 0.0           ## Seconds played across the run.
 var acc := Scoring.fresh()
 var fails := {}            ## tell -> mistakes, feeds the adaptive director.
@@ -94,7 +95,7 @@ func record(reached: String) -> Dictionary:
 	return r
 
 func to_dict() -> Dictionary:
-	return {mode = mode, seed = run_seed, mods = mods, night = night, candles = candles, pesos = pesos, lost = lost, boons = boons, log = log, clock = clock, fails = fails, reads = reads}
+	return {mode = mode, seed = run_seed, mods = mods, night = night, candles = candles, pesos = pesos, lost = lost, boons = boons, log = log, clock = clock, fails = fails, reads = reads, practice = practice}
 
 static func from_dict(d: Dictionary) -> RunState:
 	var r := RunState.begin(d.mode, int(d.seed), d.mods)
@@ -107,5 +108,6 @@ static func from_dict(d: Dictionary) -> RunState:
 	r.clock = float(d.clock)
 	r.fails = d.fails
 	r.reads = d.reads
+	r.practice = bool(d.get("practice", false))
 	r.acc = Scoring.replay(r.log)
 	return r

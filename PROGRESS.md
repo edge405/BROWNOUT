@@ -28,7 +28,8 @@ Complete and playable: story, daily and endless modes, eight endings, settings, 
 | High | 52 FPS, p99 22 ms | 30 FPS, p99 39 ms |
 
   Worst single frame when a customer spawns: 30 ms at 1080p Medium, 36 ms at 1080p High.
-- Bugs found by tests and fixed: night freed inside its own signal; HUD anchors collapsing; camping earned a bonus.
+- Bugs found by tests and fixed: night freed inside its own signal; HUD anchors collapsing; camping earned a bonus; daily openings and story nights could be rerolled for records.
+- Packaging: `release/package.py` tried a template export (none installed), then built the exported pack beside the local engine binary. That package was launched from a separate folder and rendered the title and the first customer. The source ZIP was unpacked elsewhere, imported cleanly and passed its tests.
 
 ## Unverified
 

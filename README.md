@@ -39,11 +39,11 @@ You have **three candles** for the whole run. Selling to an impostor, waiting to
 ## Modes and score
 
 - **Limang Gabi**: five nights, eight endings.
-- **Hamon ng Araw**: a daily seed. Same visitors for everyone (UTC date). Your first attempt is the official one.
+- **Hamon ng Araw**: a daily seed. Same visitors for everyone (UTC date). Your first start is the official one.
 - **Walang Umaga**: endless waves that keep tightening.
 - **Modifiers** raise the difficulty and multiply the score.
 
-Fast, correct decisions score more, and streaks multiply up to x5. A mistake resets the streak. Records are local. Each one stores its event log, which is replayed to validate the score. This catches corruption and casual edits; it is not protection against a determined cheater, and there is no online leaderboard.
+Fast, correct decisions score more, and streaks multiply up to x5. A mistake resets the streak. Replaying a story night, or leaving one midway, turns that run into practice, which sets no records. Records are local. Each one stores its event log, which is replayed to validate the score. This catches corruption and casual edits; it is not protection against a determined cheater, and there is no online leaderboard.
 
 ## Develop
 

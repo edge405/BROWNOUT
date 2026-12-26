@@ -18,7 +18,7 @@ const ACHIEVEMENTS := {
 	"hamon": ["Hamon ng Araw", "Finish a daily challenge."],
 }
 
-var data := {best = {}, daily = {}, achievements = [], endings = [], run = null, nights = 0}
+var data := {best = {}, daily = {}, achievements = [], endings = [], started = [], run = null}
 
 func _enter_tree() -> void:
 	load_file()
@@ -27,7 +27,7 @@ func path() -> String:
 	return "user://%sprofile.json" % Settings.profile
 
 func load_file() -> void:
-	data = {best = {}, daily = {}, achievements = [], endings = [], run = null, nights = 0}
+	data = {best = {}, daily = {}, achievements = [], endings = [], started = [], run = null}
 	if not FileAccess.file_exists(path()):
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path()))
@@ -36,7 +36,7 @@ func load_file() -> void:
 		DirAccess.copy_absolute(path(), path() + ".bad")
 		return
 	for key: String in data:
-		if parsed.has(key) and (key == "run" or typeof(parsed[key]) == typeof(data[key]) or key == "nights"):
+		if parsed.has(key) and (key == "run" or typeof(parsed[key]) == typeof(data[key])):
 			data[key] = parsed[key]
 	# Drop records that do not replay to their stated score.
 	for board: String in ["best", "daily"]:
@@ -63,14 +63,27 @@ static func board_key(mode: String, mods: Array) -> String:
 func best_score(mode: String, mods: Array = []) -> int:
 	return int(data.best.get(board_key(mode, mods), {}).get("score", 0))
 
-## Returns {new_best, previous, official}. A daily's first attempt is the official one.
-func submit(record: Dictionary) -> Dictionary:
+## A daily is official only on its first start, so an opening cannot be rerolled. Returns true that once.
+func start_daily(day_seed: int, mods: Array) -> bool:
+	var day := str(day_seed) + "/" + board_key("daily", mods)
+	if day in data.started:
+		return false
+	data.started.append(day)
+	while data.started.size() > 60:
+		data.started.pop_front()
+	save_file()
+	return true
+
+## Returns {new_best, previous, official}. Practice runs are never filed.
+func submit(record: Dictionary, official := false, practice := false) -> Dictionary:
+	if practice:
+		return {new_best = false, previous = best_score(record.mode, record.mods), official = false}
 	if Scoring.reject_reason(record) != "":
 		return {new_best = false, previous = 0, official = false}
 	var out := {new_best = false, previous = 0, official = false}
 	if record.mode == "daily":
 		var day := str(int(record.seed)) + "/" + board_key("daily", record.mods)
-		if not data.daily.has(day):
+		if official and not data.daily.has(day):
 			data.daily[day] = record
 			out.official = true
 			while data.daily.size() > 14:
@@ -98,6 +111,10 @@ func add_ending(id: String) -> void:
 		data.endings.append(id)
 		save_file()
 
-func checkpoint(run: RunState) -> void:
+## `mid_night` saves resume at the start of that night as practice. `shop` saves resume between nights.
+func checkpoint(run: RunState, mid_night := false, shop := false) -> void:
 	data.run = run.to_dict() if run else null
+	if run:
+		data.run.practice = run.practice or mid_night
+		data.run.shop = shop
 	save_file()

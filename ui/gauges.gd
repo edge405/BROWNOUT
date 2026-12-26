@@ -24,7 +24,7 @@ func _draw() -> void:
 	var m := night.power.model
 	# Crosshair opens up over something usable.
 	if p.focus:
-		draw_arc(c, 7.0, 0, TAU, 28, Look.AMBER, 2.0, true)
+		draw_arc(c, 5.0, 0, TAU, 24, Color(Look.AMBER, 0.85), 1.5, true)
 	else:
 		draw_circle(c, 2.0, Color(1, 1, 1, 0.55))
 	if p.refuse_progress > 0.0:
@@ -61,7 +61,7 @@ func _draw() -> void:
 	var w := night.window
 	if w.phase == WindowService.Phase.WAITING and not "tahimik" in night.run.mods:
 		var q := w.quality()
-		_bar(Vector2(c.x - 130, size.y - 34), 260, q, Look.RED if q < 0.3 else Look.AMBER, 4.0)
+		_bar(Vector2(c.x - 130, size.y - 30), 260, q, Look.RED if q < 0.3 else Look.AMBER, 4.0)
 	# Starter cord.
 	if m.pull >= 0.0:
 		var r := Rect2(c.x - 170, c.y + 70, 340, 18)

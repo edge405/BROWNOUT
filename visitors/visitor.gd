@@ -205,14 +205,14 @@ func grow_third(style: String) -> void:
 	_third_skin = _skin.duplicate()
 	if style == "wrong":
 		_third_skin.set_shader_parameter("pallor", 0.85)
-		third.position = Vector3(0.01, 1.20, 0.09)
+		third.position = Vector3(0.01, 1.19, -0.05)
 		_third_x = 0.03
 	else:
 		_third_skin.set_shader_parameter("pallor", 0.38)
-		third.position = Vector3(0.07, 1.21, 0.09)
+		third.position = Vector3(0.07, 1.20, -0.05)
 		_third_x = 0.105
 	third.setup("wrong" if style == "wrong" else String(person.arm), false, _third_skin, _coat)
-	third.pole = Vector3(0.5, 0.5, 0.0)
+	third.pole = Vector3(0.8, -0.4, 0.0)
 	third.speed = 2.6
 	third.target = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(_third_x * 0.5, 0.86, 0.10))
 	third.snap()

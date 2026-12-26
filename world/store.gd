@@ -13,7 +13,7 @@ const BAYS := {
 	"suka": [1, 0, 0], "toyo": [1, 1, 0], "sardinas": [1, 0, 1], "asin": [1, 1, 1],
 	"kandila": [2, 0, 0], "posporo": [2, 1, 0], "sabon": [2, 0, 1], "baterya": [2, 1, 1],
 }
-const WOODS := ["8a5a3e", "7d4f35", "95654a", "85583d", "744a33"]
+const WOODS := ["84664a", "775a40", "8e7052", "7e6246", "6d533b"]
 
 var shutter: Shutter
 var stock: Stock
@@ -64,7 +64,7 @@ func _shell(b: MeshBatch) -> void:
 	# Side walls: painted plywood over hollow blocks, with battens.
 	for side: float in [-1.0, 1.0]:
 		b.box("block", Vector3(side * 3.27, 0.5, 2.4), Vector3(0.14, 1.0, 5.3), Color("b9b4a8"), Basis.IDENTITY, 0.0)
-		b.box("paint", Vector3(side * 3.27, 1.96, 2.4), Vector3(0.12, 1.92, 5.3), Color("5f8f80"), Basis.IDENTITY, 0.0)
+		b.box("paint", Vector3(side * 3.27, 1.96, 2.4), Vector3(0.12, 1.92, 5.3), Color("64877b"), Basis.IDENTITY, 0.0)
 		for i in 5:
 			b.box("wood", Vector3(side * 3.19, 1.96, 0.25 + i * 1.18), Vector3(0.035, 1.92, 0.07), _wood())
 	# Back wall around the door.
@@ -77,10 +77,10 @@ func _shell(b: MeshBatch) -> void:
 	b.box("paint", Vector3(1.40, 1.05, 5.55), Vector3(0.045, 2.05, 0.90), Color("4c6e78"))
 	# Front wall around the window.
 	for side: float in [-1.0, 1.0]:
-		b.box("paint", Vector3(side * 2.27, 1.95, -0.05), Vector3(1.96, 1.96, 0.12), Color("5f8f80"), Basis.IDENTITY, 0.0)
+		b.box("paint", Vector3(side * 2.27, 1.95, -0.05), Vector3(1.96, 1.96, 0.12), Color("64877b"), Basis.IDENTITY, 0.0)
 		b.box("wood", Vector3(side * 1.31, 1.66, -0.04), Vector3(0.10, 1.40, 0.20), _wood(4))
 		b.box("block", Vector3(side * 2.4, 0.48, -0.30), Vector3(1.9, 0.96, 0.12), Color("a8a49a"), Basis.IDENTITY, 0.0)
-	b.box("paint", Vector3(0, 2.66, -0.05), Vector3(2.72, 0.56, 0.12), Color("5f8f80"), Basis.IDENTITY, 0.0)
+	b.box("paint", Vector3(0, 2.66, -0.05), Vector3(2.72, 0.56, 0.12), Color("64877b"), Basis.IDENTITY, 0.0)
 	b.box("wood", Vector3(0, 2.37, -0.04), Vector3(2.74, 0.10, 0.20), _wood(4))
 	b.box("block", Vector3(0, 0.48, -0.30), Vector3(3.0, 0.96, 0.10), Color("a8a49a"), Basis.IDENTITY, 0.0)
 	# Grille across the top of the opening, clear of faces and hands.
@@ -116,7 +116,7 @@ func _roof(b: MeshBatch, area: Rect2, y: float) -> void:
 func _counter(b: MeshBatch) -> void:
 	# Open underneath on our side: this is the hiding place.
 	for i in 4:
-		b.box("wood", Vector3(0, 0.968, -0.215 + i * 0.226), Vector3(6.4, 0.075, 0.222), Color("a06d47").lightened(_rng.randf() * 0.06), Basis.IDENTITY, 0.008)
+		b.box("wood", Vector3(0, 0.968, -0.215 + i * 0.226), Vector3(6.4, 0.075, 0.222), Color("96785a").lightened(_rng.randf() * 0.06), Basis.IDENTITY, 0.008)
 	b.box("wood", Vector3(0, 0.90, 0.55), Vector3(6.4, 0.07, 0.04), _wood(4))
 	for x: float in [-3.1, -1.45, 1.45, 3.1]:
 		b.box("wood", Vector3(x, 0.46, 0.50), Vector3(0.09, 0.93, 0.09), _wood(4))

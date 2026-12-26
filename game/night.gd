@@ -43,7 +43,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.night = self
 	add_child(hud)
-	player.place(SPAWN)
+	player.place(SPAWN, 0.0, -0.13)
 	if run.has("tsinelas"):
 		player.speed_scale = 1.18
 		player.quiet_steps = true

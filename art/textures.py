@@ -22,7 +22,7 @@ def surfaces():
     g=fbm(n,1.8,ax=.35,ay=9); fine=fbm(n,.8,ax=.10,ay=16); w=np.sin(g*3.2+fbm(n,3)*1.4); bl=fbm(n,2.4)
     v=.62+.16*w+.10*fine*.6+.10*bl
     alb=np.clip(v,0,1.2)[...,None]*np.array([1.,.93,.86]); wear=ss(1.0,2.2,fbm(n,1.8)); alb=mix(alb,[.88,.82,.74],wear*.35)
-    save('wood',alb*.86,w*.35+fine*.45,.8,.66+.08*fine-.12*wear)
+    save('wood',alb*.86,w*.30+fine*.30,.40,.66+.08*fine-.12*wear)
     # painted plywood, chipped to bare wood
     p=fbm(n,2.1); chip=ss(1.75,1.95,p+.35*fbm(n,.8,30)); drip=fbm(n,1.7,ax=12,ay=1)
     paint=(.80+.05*fbm(n,2.)+.05*drip)[...,None]*np.ones(3); paint=mix(paint,[.42,.33,.26],chip); paint=mix(paint,[.5,.46,.40],ss(.9,2.4,drip)*.5)

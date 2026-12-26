@@ -7,6 +7,7 @@ var screens := Screens.new()
 var _stage: Node3D
 var _snapshot := {}
 var _pending := {}
+var _official := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -59,6 +60,7 @@ func begin(mode: String, mods: Array, seed_value := 0) -> void:
 	if seed_value == 0:
 		seed_value = RunState.daily_seed() if mode == "daily" else randi_range(1, 0x3fffffff)
 	run = RunState.begin(mode, seed_value, mods)
+	_official = mode == "daily" and Profile.start_daily(seed_value, run.mods)
 	start_night()
 
 func start_night() -> void:
@@ -68,7 +70,7 @@ func start_night() -> void:
 		_stage = null
 	_snapshot = run.to_dict().duplicate(true)
 	if run.mode == "story":
-		Profile.checkpoint(run)
+		Profile.checkpoint(run, true)
 	screens.clear()
 	get_tree().paused = false
 	night = Night.new(run)
@@ -84,6 +86,8 @@ func _on_finished(r: Dictionary) -> void:
 	if r.failed != "" or run.mode == "daily" or (last and run.mode == "story"):
 		_close_run(r)
 	else:
+		if run.mode == "story":
+			Profile.checkpoint(run, false, true)
 		screens.results(r, run, last)
 
 func _is_last() -> bool:
@@ -96,7 +100,7 @@ func _close_run(r: Dictionary) -> void:
 	if Screens.ENDINGS.has(ending):
 		Profile.add_ending(ending)
 	Profile.checkpoint(null)
-	var filed := Profile.submit(run.record(ending if ending != "" else "dawn"))
+	var filed := Profile.submit(run.record(ending if ending != "" else "dawn"), _official, run.practice)
 	_drop_night()
 	_stage = TitleStage.new()
 	add_child(_stage)
@@ -139,8 +143,12 @@ func _on_chosen(action: String, data: Variant) -> void:
 			begin(data, screens.mods())
 		"continue":
 			if Profile.data.run != null:
-				run = RunState.from_dict((Profile.data.run as Dictionary).duplicate(true))
-				start_night()
+				var saved: Dictionary = (Profile.data.run as Dictionary).duplicate(true)
+				run = RunState.from_dict(saved)
+				if saved.get("shop", false):
+					_visit_shop()
+				else:
+					start_night()
 		"records":
 			screens.records()
 		"settings":
@@ -158,8 +166,7 @@ func _on_chosen(action: String, data: Variant) -> void:
 		"restart":
 			restart_night()
 		"after_results":
-			screens.boons(run)
-			run.night += 1
+			_visit_shop()
 		"buy":
 			_buy(data)
 		"again":
@@ -167,9 +174,18 @@ func _on_chosen(action: String, data: Variant) -> void:
 		"quit":
 			get_tree().quit()
 
-## Replays the same night from its opening state. In a daily the clock already ran, so it counts as a new attempt.
+func _visit_shop() -> void:
+	screens.boons(run)
+	run.night += 1
+
+## Replays the same night from its opening state. The run becomes practice, unless nobody had come yet.
+## A daily stays eligible for a personal best, but only its first start is official.
 func restart_night() -> void:
+	var untouched := night != null and night.window.index == 0
 	run = RunState.from_dict(_snapshot.duplicate(true))
+	if not untouched:
+		_official = false
+		run.practice = run.practice or run.mode != "daily"
 	start_night()
 
 func _buy(id: String) -> void:

@@ -11,7 +11,7 @@ var _score := Look.label("", 38, Look.PAPER, "strong")
 var _mult := Look.label("", 24, Look.AMBER, "strong")
 var _till := Look.label("", 22, Look.DIM)
 var _prompt := Look.label("", 24, Look.PAPER, "strong")
-var _prompt_en := Look.label("", 19, Look.DIM)
+var _hint_box := PanelContainer.new()
 var _name := Look.label("", 21, Look.AMBER, "strong")
 var _line := Look.label("", 30, Look.PAPER, "strong")
 var _line_en := Look.label("", 21, Look.DIM)
@@ -54,16 +54,19 @@ func _ready() -> void:
 	_right(_score, 22)
 	_right(_mult, 68)
 	_right(_till, 98)
-	_middle(_prompt, 0.68, -14)
-	_middle(_prompt_en, 0.68, 14)
-	_middle(_hint, 0.27, 0)
-	_middle(_name, 1.0, -152)
-	_middle(_line, 1.0, -128)
-	_middle(_line_en, 1.0, -88)
+	# One line, low on the counter: hands and faces must stay uncovered.
+	_middle(_prompt, 1.0, -168)
+	_middle(_name, 1.0, -136)
+	_middle(_line, 1.0, -114)
+	_middle(_line_en, 1.0, -75)
 	_middle(_alert, 0.28, 0)
 	_middle(_alert_en, 0.28, 108)
 	_middle(_card, 0.36, 0)
 	_middle(_card_en, 0.36, 116)
+	_box(_hint_box, [_hint], Look.AMBER)
+	_hint_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_hint_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint_box.offset_top = 190
 	_box(_lesson, [_lesson_a, _lesson_b], Look.RED)
 	_box(_toast, [_toast_from, _toast_a, _toast_b], Look.AMBER)
 	_lesson.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -168,11 +171,12 @@ func _process(delta: float) -> void:
 	var f := night.player.focus
 	var parts: PackedStringArray = (f.prompt.call() as String).split("|") if f and not night.ending else PackedStringArray(["", ""])
 	_prompt.text = ("E   " + parts[0]) if parts[0] != "" else ""
-	_prompt_en.text = parts[1] if parts.size() > 1 and english else ""
+	if parts.size() > 1 and parts[1] != "" and english:
+		_prompt.text += "   ·   " + parts[1]
 	_fade(_name, _t.speak)
 	_fade(_line, _t.speak)
 	_fade(_line_en, _t.speak if english else 0.0)
-	_fade(_hint, _t.hint if not quiet else 0.0)
+	_fade(_hint_box, _t.hint if not quiet else 0.0)
 	_fade(_alert, _t.alert)
 	_fade(_alert_en, _t.alert)
 	_alert.position.x = sin(night.clock * 60.0) * 2.0
@@ -207,6 +211,7 @@ func speak(who: String, line: String, en: String) -> void:
 
 func hint(line: String, en: String) -> void:
 	_hint.text = line + ("   " + en if Settings.values.english else "")
+	_hint_box.reset_size()
 	_t.hint = 7.0
 
 func lesson(line: String, en: String) -> void:
@@ -242,7 +247,7 @@ func hurt() -> void:
 func dawn(title: String) -> void:
 	_card.text = "UMAGA NA"
 	_card_en.text = "5:00 AM   ·   %s" % title
-	for l: Control in [_prompt, _prompt_en, _name, _line, _line_en, _hint]:
+	for l: Control in [_prompt, _name, _line, _line_en, _hint_box]:
 		l.visible = false
 	_t.speak = 0.0
 
