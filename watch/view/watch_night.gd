@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 		for f: Fighter in battle.fighters.values():
 			_was[f.id] = Vector3(f.pos.x, f.y, f.pos.y)
 		if link:
-			link.step(eye)
+			link.step(eye.sample)
 		else:
 			battle.step({my_id: eye.sample(battle, me)})
 		cast.tick()

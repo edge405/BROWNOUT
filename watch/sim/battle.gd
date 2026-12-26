@@ -289,6 +289,30 @@ func summon(by: Beast) -> void:
 		var b := spawn("tiyanak", field.near(by.pos + Vector2.from_angle(rng.randf() * TAU) * 4.0), "hunt", -1)
 		b.go("circle")
 
+# --- shared nights
+
+## Somebody's connection dropped: they stand aside, unhurt, until they return.
+func leave(id: int) -> Fighter:
+	var f: Fighter = fighters.get(id)
+	fighters.erase(id)
+	for b: Beast in beasts:
+		if b.prey == f:
+			release(b)
+			b.prey = null
+	return f
+
+func arrive(f: Fighter) -> void:
+	if not f:
+		return
+	fighters[f.id] = f
+	if f.down <= 0.0:
+		f.pos = HOME
+		f.vel = Vector2.ZERO
+
+## A race ends for the one still playing: "ahead" or "behind".
+func concede(how: String) -> void:
+	_end(how)
+
 func remove(b: Beast) -> void:
 	release(b)
 	beasts.erase(b)

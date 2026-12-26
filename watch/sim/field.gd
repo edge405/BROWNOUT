@@ -70,6 +70,20 @@ func barricade(id: int, r: Rect2, up: bool) -> void:
 		_weigh((barricades[id] as Rect2).grow(0.3), -16.0)
 		barricades.erase(id)
 
+func fears() -> Dictionary:
+	return _dread
+
+## Puts every barricade and every feared place back as another field had them.
+func recall(walls_: Dictionary, dread: Dictionary) -> void:
+	clear()
+	for id: Variant in walls_:
+		if id is int and walls_[id] is Rect2:
+			barricades[id] = walls_[id]
+	for c: Variant in dread:
+		if c is Vector2i and dread[c] is float and _nav.is_in_boundsv(c):
+			_dread[c] = dread[c]
+			_nav.set_point_weight_scale(c, 1.0 + maxf(0.0, dread[c]))
+
 ## The pack remembers where it bled.
 func fear(at: Vector2, by := 3.0) -> void:
 	_weigh(Rect2(at - Vector2.ONE * 0.9, Vector2.ONE * 1.8), by)

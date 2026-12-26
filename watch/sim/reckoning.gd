@@ -56,7 +56,7 @@ static func _endless(b: Battle, f: Dictionary, crew: int) -> Dictionary:
 static func lesson(b: Battle) -> String:
 	if b.over == "won":
 		return ""
-	var f: Fighter = b.fighters.values()[0]
+	var f: Fighter = b.fighters.get(b.get_meta("me", 1), b.fighters.values()[0])
 	if f.tally.falls >= 2:
 		var h := f.last_hurt
 		if h.get("red", false) and h.get("guard", false): return "LESSON_RED"

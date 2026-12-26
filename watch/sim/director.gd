@@ -6,6 +6,7 @@ extends RefCounted
 var battle: Battle
 var next := 14.0
 var raids := 0
+var sent := 0                        ## Packs a rival has sent over, still to come.
 var _last_nest := -1
 var _last_plan := ""
 
@@ -49,6 +50,8 @@ func step(dt: float) -> void:
 				battle.root(i)
 		elif not n.dead:
 			n.stock = minf(n.stock + dt / 28.0, 14.0)
+	if sent > 0:
+		next = minf(next, 1.5)
 	next -= dt
 	if next <= 0.0:
 		launch()
@@ -73,6 +76,11 @@ func launch() -> void:
 	var strength: float = (4.0 + battle.t / 130.0 + (0.6 if battle.config.get("endless", false) else 1.2) * battle.tally.nests) * (1.0 + 0.5 * (battle.fighters.size() - 1))
 	if battle.boss:
 		strength *= 0.6
+	if sent > 0:
+		sent -= 1
+		strength += 4.0
+		n.stock += 4.0
+		battle.tell("rival_pack", n.at)
 	strength = minf(strength, n.stock)
 	var pack := compose(strength, room)
 	if pack.is_empty():
