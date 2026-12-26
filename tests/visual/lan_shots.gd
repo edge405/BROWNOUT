@@ -36,7 +36,7 @@ func s_seen() -> void:
 var ui: Screens
 func menus() -> void:
 	if not ui: night = null; var m: Node = load("res://main.tscn").instantiate(); add_child(m); ui = m.screens
-func s_menu() -> void: menus(); ui.lan.menu({"192.168.1.20": {name = "Ana", mode = "coop", proto = 1, port = 47985}})
+func s_menu() -> void: menus(); ui.lan.menu({"192.168.1.20": {name = "Ana", mode = "coop", proto = Wire.PROTO, port = 47985}})
 func s_lobby() -> void: menus(); ui.lan.lobby("versus", true, "Apo", "Ana", false, ["192.168.1.20"], 0)
 func s_waiting() -> void: menus(); ui.lan.lobby("coop", true, "Apo", "", false, ["192.168.1.20"], 0)
 func s_won() -> void: menus(); ui.lan.result({ending = "dawn", earned = 180, quota = 130, score = 5400, candles = 2, length = 300.0, trails = []}, "versus", false, true, false)
