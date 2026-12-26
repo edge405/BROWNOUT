@@ -50,6 +50,27 @@ static func key(night: int, level_: String) -> String:
 func top(night: int, level_: String) -> Dictionary:
 	return best.get(key(night, level_), {})
 
+func endless_top(level_: String) -> int:
+	return int(endless[level_][0].score) if endless.get(level_, []).size() else 0
+
+## Files a night without a morning. Returns the same as `file`, and its place in the ten best, or 0.
+func file_endless(r: Dictionary) -> Dictionary:
+	tries += 1
+	var list: Array = endless.get(r.level, [])
+	var before := endless_top(r.level)
+	var row := {score = float(r.score), waves = float(r.nests), t = float(r.t)}
+	var place := 1
+	for o: Dictionary in list:
+		if o.score >= row.score:
+			place += 1
+	if r.score > 0 and place <= TOP:
+		list.insert(place - 1, row)
+		endless[r.level] = list.slice(0, TOP)
+	else:
+		place = 0
+	save()
+	return {best = r.score > before, before = before, place = place}
+
 ## Files a finished night. Returns {best: is it the best so far, before: the best until now}.
 func file(r: Dictionary) -> Dictionary:
 	tries += 1

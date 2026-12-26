@@ -73,6 +73,13 @@ func _ready() -> void:
 		duel = u.lan.lobby.bind("versus", true, "Apo", "", false, ["192.168.100.200", "10.0.0.2"], 0), pair = u.lan.lobby.bind("coop", false, "Apo", "Ana", false, [], 1),
 		duel_over = u.lan.result.bind({ending = "dawn", earned = 1, quota = 130}, "versus", false, true, false), pair_over = u.lan.result.bind({ending = "aswang"}, "coop", false, false, false), cut_off = u.lan.result.bind({}, "coop", false, false, false),
 		title = u.title, pause = u.pause, live = u.pause.bind(true), how = u.watch.how.bind("title")}
+	var book := WatchBook.new("user://no_such_book.json"); book.best["una/tanod"] = {score = 7891, rank = "A", t = 522.0, lamp = 65}; book.endless = {"tanod": range(10).map(func(i: int) -> Dictionary: return {score = 19135.0 - i, waves = 20.0, t = 1470.0})}
+	var night := {won = false, how = "dark", score = 18120, factor = 1.0, rank = "-", lines = [["nests", 11, 5500], ["bosses", 2, 3000], ["skill", 21, 420], ["falls", 4, -800]], t = 801.0, lamp = 0.0, level = "bangungot", night = 0, nests = 11, lesson = "LESSON_TIKBALANG"}
+	var dawn := night.duplicate(); dawn.merge({won = true, rank = "S", lines = [["nests", 3, 2700], ["boss", 1, 2500], ["lamp", 65, 1170], ["time", 522, 1032], ["clean", 188, 448], ["skill", 14, 391], ["falls", 1, -350]]}, true)
+	var ever := night.duplicate(); ever.endless = true
+	var fight := Battle.new(0, "tanod", 3)
+	pages.merge({watch_play = u.watch.play.bind(book), watch_boards = u.watch.boards.bind(book), watch_lost = u.watch.account.bind(night, {best = false, before = 0}, true, false), watch_won = u.watch.account.bind(dawn, {best = true, before = 0}, false, true), watch_ever = u.watch.account.bind(ever, {best = true, before = 0, place = 1}, false, true),
+		watch_bench = u.watch.bench.bind(fight.fighters[1], fight), watch_pause = u.watch.pause.bind(true), watch_charms1 = u.watch.charms.bind(["ganti", "bitag", "ningas"]), watch_charms2 = u.watch.charms.bind(["tibay", "gaan", "santelmo"])})
 	for tab: String in Screens.TABS: pages["settings " + tab] = u.settings.bind("title", tab)
 	for e: String in Screens.ENDINGS: pages["ending " + e] = u.game_over.bind(e, lost if e == "taken" else r, story, filed)
 	for e: String in TownStory.ENDINGS: pages["finale " + e] = t.finale.bind(e, run, e == "putol")
@@ -94,6 +101,7 @@ func _ready() -> void:
 		_town("town"); _town("versus")
 		await get_tree().process_frame
 	Settings.put("language", "en")
+	fight.close()
 	main.free()
 	print("%s flow_language: %d checks, %d failed" % ["PASS" if bad == 0 else "FAIL", checks, bad])
 	get_tree().quit(1 if bad else 0)

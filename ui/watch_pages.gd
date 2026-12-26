@@ -30,6 +30,7 @@ func play(book: WatchBook) -> void:
 	v.add_child(Look.label(Lang.say("BEST_NONE") if top.is_empty() else Lang.say("BEST_LINE", {score = top.score, rank = top.rank, time = clock(top.t)}), 21, Look.AMBER, "strong"))
 	ui.gap(v, 8)
 	var start := ui.button(v, Lang.say("WATCH_START"), "watch_start", 0)
+	ui.button(v, Lang.say("WATCH_ENDLESS"), "watch_endless")
 	ui.button(v, Lang.say("HOW_TITLE"), "watch_how", "watch")
 	ui.button(v, Lang.say("BACK"), "title")
 	start.grab_focus.call_deferred()
@@ -114,6 +115,7 @@ func pause(live: bool) -> void:
 	ui.point_first()
 
 func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: bool) -> void:
+	var endless: bool = r.get("endless", false)
 	var v := ui.page(0.74, 820)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 34)
@@ -122,7 +124,7 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 	a.custom_minimum_size.x = 330
 	h.add_child(a)
 	a.add_child(Look.label(Lang.say("WON" if r.won else "LOST"), 50, Look.PAPER if r.won else Look.RED, "title"))
-	a.add_child(Look.label("%s   ·   %s" % [Lang.say("NIGHT_%d" % (r.night + 1)), Lang.say("LEVEL_" + String(r.level).to_upper())], 21, Look.DIM))
+	a.add_child(Look.label("%s   ·   %s" % [Lang.say("MODE_ENDLESS") if endless else Lang.say("NIGHT_%d" % (r.night + 1)), Lang.say("LEVEL_" + String(r.level).to_upper())], 21, Look.DIM))
 	if r.won:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 22)
@@ -135,6 +137,10 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 		s.add_child(Look.label(Lang.say("BEST_NEW") if filed.best else Lang.say("BEST_WAS", {score = filed.before}), 21, Look.GREEN if filed.best else Look.DIM, "strong"))
 	else:
 		a.add_child(Look.label(Lang.say("LOST_HOW", {time = clock(r.t), n = r.nests}), 21, Look.DIM))
+		if endless:
+			a.add_child(Look.label(Lang.say("BEST_NEW") if filed.best else Lang.say("BEST_WAS", {score = filed.before}), 25, Look.GREEN if filed.best else Look.DIM, "strong"))
+			if filed.get("place", 0) > 0:
+				a.add_child(Look.label(Lang.say("ENDLESS_PLACE", {n = filed.place}), 21, Look.PAPER))
 		ui.gap(a, 4)
 		a.add_child(Look.label(Lang.say("LESSON_TITLE"), 23, Look.AMBER, "strong"))
 		a.add_child(ui.para(Look.label(Lang.say(r.lesson), 23), 330))
@@ -157,10 +163,40 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 	_right(g, str(r.score), Look.AMBER, 26)
 	ui.gap(v, 6)
 	var again := ui.button(v, Lang.say("AGAIN"), "watch_again")
+	if endless:
+		ui.button(v, Lang.say("BOARDS_TITLE"), "watch_boards")
 	if can_retry_boss:
 		ui.button(v, Lang.say("AGAIN_BOSS"), "watch_boss")
 	ui.button(v, Lang.say("TO_TITLE"), "title")
 	again.grab_focus.call_deferred()
+
+## The best of the watch: the first night, and the ten longest nights without a morning, at each level.
+func boards(book: WatchBook) -> void:
+	var v := ui.page(0.74, 900)
+	v.add_child(Look.label(Lang.say("BOARDS_TITLE"), 54, Look.PAPER, "title"))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 34)
+	v.add_child(h)
+	for id: String in WatchNights.LEVEL_ORDER:
+		var a := VBoxContainer.new()
+		a.custom_minimum_size.x = 276
+		a.add_theme_constant_override("separation", 2)
+		h.add_child(a)
+		a.add_child(Look.label(Lang.say("LEVEL_" + id.to_upper()), 29, Look.AMBER, "strong"))
+		a.add_child(Look.label(Lang.say("NIGHT_1"), 21, Look.DIM, "strong"))
+		var top := book.top(0, id)
+		a.add_child(Look.label("-" if top.is_empty() else "%d   %s   %s" % [top.score, top.rank, clock(top.t)], 24))
+		ui.gap(a, 6)
+		a.add_child(Look.label(Lang.say("MODE_ENDLESS"), 21, Look.DIM, "strong"))
+		var list: Array = book.endless.get(id, [])
+		if list.is_empty():
+			a.add_child(Look.label("-", 24))
+		for i in list.size():
+			a.add_child(Look.label("%d.  %d   ·   %s" % [i + 1, int(list[i].score), Lang.say("BOARDS_ROW", {n = int(list[i].waves), time = clock(list[i].t)})], 21))
+	ui.gap(v, 8)
+	ui.button(v, Lang.say("RECORDS_EARLIER"), "records")
+	ui.button(v, Lang.say("BACK"), "title")
+	ui.focus_first()
 
 func _right(to: Container, text: String, color: Color, px := 22) -> void:
 	var l := Look.label(text, px, color, "strong")

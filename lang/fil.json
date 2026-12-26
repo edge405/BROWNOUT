@@ -320,5 +320,18 @@
 	"ITEM_BATERYA": "baterya",
 	"LEARNED_MASH": "Wasiwas ka nang wasiwas. Aatras sila, saka aatake.",
 	"LOADING": "Naglo-load…",
-	"LOADING_FIRST": "Mas matagal ang unang bukas habang inihahanda ng computer ang graphics."
+	"LOADING_FIRST": "Mas matagal ang unang bukas habang inihahanda ng computer ang graphics.",
+	"WATCH_ENDLESS": "Walang umaga: hanggang kailan ka tatagal?",
+	"ENDLESS_START": "Tumutubo sa ibang lugar ang nasirang pugad. Panatilihing may sindi ang lampara hangga't kaya mo.",
+	"GOAL_ENDLESS": "Pugad na nasira: {n}",
+	"GOAL_ENDLESS_SUB": "Bawat isa ay nagpapaliwanag sa lampara. Pabilis nang pabilis ang pagkaubos nito.",
+	"NEST_DEAD_ENDLESS": "Lumiwanag ang lampara. May tutubong panibago.",
+	"TOAST_NEST_NEW": "May bagong pugad na tumubo",
+	"BOSS_DEAD": "BUMAGSAK SIYA, SA NGAYON",
+	"BOSS_DEAD_SUB": "Lumiyab ang lampara. Babalik siya.",
+	"ENDLESS_PLACE": "Ika-{n} sa listahan mo",
+	"LINE_BOSSES": "Beses siyang bumagsak: {n}",
+	"BOARDS_TITLE": "Pinakamahusay na gabi",
+	"BOARDS_ROW": "{n} pugad, {time}",
+	"RECORDS_EARLIER": "Mga rekord ng mga naunang edisyon"
 }

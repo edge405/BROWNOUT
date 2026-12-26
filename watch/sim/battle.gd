@@ -43,7 +43,7 @@ var hurt_scale := 1.0
 var wind_scale := 1.0
 var tokens := 2
 var recall_time := 5.0
-var tally := {nests = 0, lamp_low = LAMP, sales = 0, killed = {}, dusk = 0.0, boss_t = 0.0, half = false, friend = false}
+var tally := {nests = 0, lamp_low = LAMP, sales = 0, killed = {}, dusk = 0.0, boss_t = 0.0, half = false, friend = false, bosses = 0}
 var _ids := 0
 var _claims := {}                    ## Beast id to the fighter whose attention it has.
 var _next_blow := 0.0
@@ -117,7 +117,7 @@ func step(intents: Dictionary) -> void:
 			if t >= config.dusk:
 				fall_dark()
 		_:
-			dim(config.drain * TICK, null)
+			dim(config.drain * press() * TICK, null)
 	director.step(TICK)
 	for id: int in builds.keys():
 		var b: Dictionary = builds[id]
@@ -125,6 +125,10 @@ func step(intents: Dictionary) -> void:
 			b.life -= TICK
 			if b.life <= 0.0:
 				_unbuild(b)
+
+## In the night without a morning the dark leans on the lamp a little harder with every minute and every nest.
+func press() -> float:
+	return 1.0 + 0.11 * (t - tally.dusk) / 60.0 + 0.055 * tally.nests if config.get("endless", false) else 1.0
 
 func fall_dark() -> void:
 	if phase != "dusk":
@@ -142,6 +146,8 @@ func call_boss(rung := false) -> void:
 	phase = "boss"
 	boss = spawn(config.boss, Field.PLAZA, "hunt", -1)
 	var living := living_nests()
+	if config.get("endless", false):
+		boss.most *= minf(0.50 + 0.14 * tally.bosses, 1.2)
 	boss.most *= (1.0 + 0.10 * living) * (1.0 + 0.55 * (fighters.size() - 1))
 	boss.hp = boss.most
 	tally.boss_t = t
@@ -157,7 +163,7 @@ func dim(by: float, from: Beast) -> void:
 			return
 		tell("dim", Field.LAMP, {n = by, kind = from.kind})
 	lamp -= by
-	tally.lamp_low = minf(tally.lamp_low, lamp)
+	tally.lamp_low = clampf(lamp, 0.0, tally.lamp_low)
 	if lamp <= 0.0:
 		lamp = 0.0
 		_end("dark")
@@ -362,6 +368,19 @@ func slain(b: Beast, by: Fighter, type: String) -> void:
 		tally.half = true
 		if boss is Widow:
 			(boss as Widow).half_dead()
+		return
+	if b == boss and config.get("endless", false):
+		boss = null
+		phase = "night"
+		tally.bosses += 1
+		for o: Beast in beasts.duplicate():
+			if o.kind == "kalahati":
+				remove(o)
+		brighten(30.0)
+		for g: Fighter in fighters.values():
+			g.flasks = Armory.MAX_FLASKS
+			deal_charms(g)
+		tell("boss_dead", b.pos)
 		return
 	if b == boss:
 		for o: Beast in beasts.duplicate():
@@ -841,6 +860,29 @@ func _nests() -> void:
 			for f: Fighter in fighters.values():
 				if f.alive() and f.pos.distance_to(n.at) < 6.5 and field.sight(f.pos, n.at, [], 0.8):
 					_wake(n)
+
+## A broken nest comes back in another place, out of sight, and the heaps nearby fill up again.
+func root(i: int) -> void:
+	var sites: Array = Field.NESTS.filter(func(s: Dictionary) -> bool:
+		return nests.all(func(n: Dictionary) -> bool: return n.id != s.id) and fighters.values().all(func(f: Fighter) -> bool: return f.pos.distance_to(s.at) > 12.0))
+	if sites.is_empty():
+		nests[i].rest = 3.0
+		return
+	var s: Dictionary = sites[rng.randi() % sites.size()]
+	var hard: int = tally.nests
+	var most: float = 380.0 * minf(1.0 + 0.07 * (hard - 1), 1.9)
+	for b: Beast in beasts:
+		if b.nest == i:
+			b.nest = -1
+			if b.role == "guard":
+				b.role = "hunt"
+				b.go("travel")
+	nests[i] = {id = s.id, at = field.near(s.at), hp = most, most = most, broods = 0, stock = minf(7.0 + 0.7 * hard, 14.0), wards = WatchNights.WARDS[mini(hard - 1, WatchNights.WARDS.size() - 1)].duplicate(), keeper = "", woken = false, dead = false, calm = 0.0}
+	var empty: Array = piles.filter(func(p: Dictionary) -> bool: return p.taken)
+	for k in mini(4, empty.size()):
+		var p: Dictionary = empty.pop_at(rng.randi() % empty.size())
+		p.taken = false
+	tell("nest_new", nests[i].at, {id = s.id, i = i})
 
 # --- things on the ground, and things to do
 

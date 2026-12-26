@@ -11,7 +11,20 @@ const NIGHTS: Array[Dictionary] = [
 			{id = "sagingan", stock = 11, wards = ["tikbalang", "aso"]}]},
 ]
 
-## How much of a nest's stock each one uses up.
+## The night without a morning: a broken nest comes back somewhere else, stronger, while the lamp burns down faster
+## and faster. Standing still always loses, and so in the end does everyone; the question is how much you broke.
+const ENDLESS := {id = "walang_umaga", endless = true, weather = "bagyo", dusk = 60.0, boss = "balo", boss_at = 1.0e9, calls = 2, drain = 0.085,
+	gap = [56.0, 74.0], pool = ["aso", "tiyanak", "multo", "tikbalang"], most = 6,
+	nests = [
+		{id = "balete", stock = 8, wards = ["aso"]},
+		{id = "bahay", stock = 8, wards = ["tiyanak", "tiyanak"]},
+		{id = "sagingan", stock = 8, wards = ["tiyanak", "aso"]}]}
+const REST := 32.0                   ## Seconds before a broken nest takes root elsewhere.
+const EVERY := 4                     ## The widow comes after this many nests.
+## Who guards a nest that has come back, from the first to the last kind.
+const WARDS: Array[Array] = [["tiyanak", "tiyanak"], ["aso", "tiyanak"], ["aso", "aso"], ["multo", "tiyanak"], ["tikbalang"], ["aso", "multo"], ["tikbalang", "aso"], ["kapre"], ["tikbalang", "multo"], ["kapre", "aso"]]
+
+## How a nest's stock is spent.
 const PRICE := {"tiyanak": 1, "aso": 2, "multo": 3, "tikbalang": 4, "kapre": 6}
 
 const LEVELS := {

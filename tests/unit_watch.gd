@@ -13,7 +13,7 @@ func ok(yes: bool, what: String) -> void:
 		printerr("FAILED: ", what)
 
 func _initialize() -> void:
-	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, replay]:
+	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, endless, replay]:
 		part.call()
 		if b: b.close(); b = null
 	Field.drop()
@@ -210,6 +210,31 @@ func checkpoint() -> void:
 	var c := Battle.new(0, "tanod", 99); c.resume(saved); var g: Fighter = c.fighters[1]
 	ok(g.stuff.kahoy == 11 and g.charms == ["ganti"] and "sibat" in g.owned and c.nests[0].dead and c.tally.nests == 1 and c.boss != null and c.tally.dusk == b.tally.dusk, "trying the widow again keeps what was earned")
 	c.close()
+
+func endless() -> void:
+	if b: b.close()
+	b = Battle.new(0, "tanod", 5, [1], WatchNights.ENDLESS); f = b.fighters[1]; b.fall_dark(); var last := ""; var fair := true; var far := true
+	for i in 9:
+		b.lamp = 100.0; f.pos = b.field.near(Vector2(0.0, -4.7)); f.hp = 100.0; b.beasts.clear()
+		if b.boss: b.boss = null; b.phase = "night"; b.tally.bosses += 1
+		var k := 0
+		for j in 3:
+			if not b.nests[j].dead: k = j
+		last = b.nests[k].id; var broods: int = b.nests[k].broods; b.nests[k].broods = 2; b.gnaw(b.nests[k], 9000.0, f, "apoy"); fair = fair and b.nests[k].dead and broods == 0
+		var limit := b.t + 40.0
+		while b.nests[k].dead and b.t < limit: b.lamp = 100.0; f.hp = 100.0; b.step({}); b.events.clear()
+		far = far and not b.nests[k].dead and b.nests[k].at.distance_to(f.pos) > 12.0 and b.nests[k].id != last and b.nests.map(func(n: Dictionary) -> String: return n.id).all(func(id: String) -> bool: return b.nests.filter(func(n: Dictionary) -> bool: return n.id == id).size() == 1)
+	for s in Field.NESTS.slice(3):
+		var room := 9.0
+		for w: Rect2 in b.field.walls: room = minf(room, s.at.distance_to(s.at.clamp(w.position, w.end)))
+		ok(room > 1.2 and s.at.length() > 18.0, "room to fight at %s (%.1f)" % [s.id, room])
+	ok(b.tally.nests == 9 and fair, "nests can be broken without end"); ok(far, "each comes back elsewhere, away from the player"); ok(b.nests.any(func(n: Dictionary) -> bool: return n.most > 550.0), "and harder")
+	b.boss = null; b.phase = "night"; b.call_boss(); var x := b.boss; ok(x != null and b.over == "", "she comes"); b.slain(x, f, "talim"); ok(b.over == "" and b.phase == "night" and b.boss == null and b.lamp > 90.0, "her fall is not the end"); b.step({}); b.call_boss(); ok(b.boss != null and b.boss != x and b.boss.most > x.most * 0.99, "she comes back")
+	var early := b.press(); b.t += 600.0; ok(b.press() > early + 1.0, "the dark presses harder with time")
+	b.close(); b = Battle.new(0, "madali", 6, [1], WatchNights.ENDLESS); f = b.fighters[1]
+	while b.over == "" and b.t < 1500.0: f.hp = 100.0; b.step({}); b.events.clear()
+	var r := b.result(); ok(b.over == "dark" and r.score == 0, "waiting ends in the dark and earns nothing (%d s)" % b.t)
+	f.tally.parries = 5000; ok(b.result().score == 0, "parries alone earn nothing")
 
 func replay() -> void:
 	var marks: Array = []

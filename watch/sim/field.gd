@@ -13,6 +13,11 @@ const NESTS: Array[Dictionary] = [
 	{id = "balete", at = Vector2(-23.2, -22.6)},
 	{id = "bahay", at = Vector2(18.2, 19.4)},
 	{id = "sagingan", at = Vector2(-22.6, 21.2)},
+	{id = "sulok", at = Vector2(29.0, -30.0)},
+	{id = "plasa", at = Vector2(2.0, -30.6)},
+	{id = "silangan", at = Vector2(24.0, -6.0)},
+	{id = "kanluran", at = Vector2(-29.0, 0.0)},
+	{id = "timog", at = Vector2(-3.0, 21.6)},
 ]
 
 static var _field: Field

@@ -14,6 +14,14 @@ func begin(b: Battle) -> void:
 
 func nest_fell() -> void:
 	next = maxf(next, 16.0)
+	if battle.config.get("endless", false):
+		for n: Dictionary in battle.nests:
+			if n.dead and not n.has("rest"):
+				n.rest = WatchNights.REST
+		if battle.tally.nests % WatchNights.EVERY == 0 and not battle.boss and _boss_in < 0.0:
+			_boss_in = 14.0
+			battle.tell("boss_soon", Field.PLAZA)
+		return
 	if battle.living_nests() == 0 and not battle.boss:
 		_boss_in = 14.0
 		battle.tell("boss_soon", Field.PLAZA)
@@ -33,8 +41,13 @@ func step(dt: float) -> void:
 			battle.call_boss()
 	elif not battle.boss and battle.t > battle.config.boss_at:
 		battle.call_boss()
-	for n: Dictionary in battle.nests:
-		if not n.dead:
+	for i in battle.nests.size():
+		var n: Dictionary = battle.nests[i]
+		if n.dead and n.has("rest"):
+			n.rest -= dt
+			if n.rest <= 0.0:
+				battle.root(i)
+		elif not n.dead:
 			n.stock = minf(n.stock + dt / 28.0, 14.0)
 	next -= dt
 	if next <= 0.0:
@@ -57,7 +70,7 @@ func launch() -> void:
 		return
 	var n: Dictionary = battle.nests[from]
 	# Strength grows with the hour and with every nest you break.
-	var strength: float = (4.0 + battle.t / 130.0 + 1.2 * battle.tally.nests) * (1.0 + 0.5 * (battle.fighters.size() - 1))
+	var strength: float = (4.0 + battle.t / 130.0 + (0.6 if battle.config.get("endless", false) else 1.2) * battle.tally.nests) * (1.0 + 0.5 * (battle.fighters.size() - 1))
 	if battle.boss:
 		strength *= 0.6
 	strength = minf(strength, n.stock)

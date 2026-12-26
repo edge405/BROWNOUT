@@ -58,6 +58,11 @@ func _page(id: String) -> void:
 		"won": _ui.watch.account(WON, {best = true, before = 6100}, false, true)
 		"lost": _ui.watch.account(LOST, {best = false, before = 0}, true, false)
 		"legacy": _ui.legacy()
+		"boards":
+			for i in 12: book.file_endless({level = "tanod" if i % 3 else "bangungot", score = 14250 - i * 811, nests = 16 - i, t = 1262.0 - i * 60})
+			book.best["una/tanod"] = {score = 7891, rank = "A", t = 522.0, lamp = 65}
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://shots_none.json")); _ui.watch.boards(book)
+		"endless": _ui.watch.account({won = false, endless = true, how = "dark", score = 8120, factor = 1.0, rank = "-", lines = [["nests", 11, 5500], ["bosses", 2, 3000], ["skill", 21, 420], ["falls", 4, -800]], t = 801.0, lamp = 0.0, level = "tanod", night = 0, nests = 11, lesson = "LESSON_WINDED"}, {best = true, before = 6400, place = 1}, false, true)
 		_: _ui.settings("title", id.to_upper())
 	battle.close()
 	await _go(12)
@@ -129,6 +134,18 @@ func s_dusk_street() -> void: _at(0.0, -2.2, Vector3(-8, 1.6, -6.0)); await _run
 func s_bench() -> void: _at(1.3, 7.4, Vector3(2.55, 0.8, 5.95)); await _run(1.0)
 func s_night_store() -> void: _dark(); _at(1.6, 5.4, Vector3(0, 1.0, 2.75)); await _run(1.6)
 func s_night_street() -> void: _dark(); _at(0.0, -2.2, Vector3(-8, 1.4, -6.0), true); await _run(1.6)
+func s_site3() -> void: await _site(3)
+func s_site4() -> void: await _site(4)
+func s_site5() -> void: await _site(5)
+func s_site6() -> void: await _site(6)
+func s_site7() -> void: await _site(7)
+func _site(i: int) -> void:
+	_dark(); var at := b.field.near(Field.NESTS[i].at); b.nests[0].at = at; b.nests[0].woken = true; night.props.replant(0)
+	var from := at
+	for k in 16:
+		var p := b.field.near(at + Vector2.from_angle(TAU * k / 16.0) * 5.0)
+		if p.distance_to(at) > 4.0 and p.distance_to(at) < 6.0 and b.field.sight(p, at) and (from == at or p.length() < from.length()): from = p
+	_at(from.x, from.y, Vector3(at.x, 0.8, at.y), true); await _run(1.0)
 func s_nest_balete() -> void: _dark(); _at(b.nests[0].at.x + 3.5, b.nests[0].at.y + 3.0, Vector3(b.nests[0].at.x, 1.0, b.nests[0].at.y), true); await _run(1.2)
 func s_nest_house() -> void: _dark(); _at(b.nests[1].at.x - 2.2, b.nests[1].at.y - 1.8, Vector3(b.nests[1].at.x, 1.0, b.nests[1].at.y), true); await _run(1.2)
 func s_nest_grove() -> void: _dark(); _at(b.nests[2].at.x + 3.0, b.nests[2].at.y - 2.6, Vector3(b.nests[2].at.x, 1.0, b.nests[2].at.y), true); await _run(1.2)

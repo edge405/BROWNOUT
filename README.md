@@ -35,6 +35,7 @@ The first start takes longer than later ones, while your computer prepares the g
 - **A store worth defending.** Barricades, spikes, salt lines and torches. Trade at the window if you need supplies.
 - **Your own way to win.** Five weapons, a workbench, and a charm to choose for each nest you break.
 - **A last visitor.** She has more than one way of fighting.
+- **No morning.** An endless night where broken nests grow back elsewhere and the dark presses harder. Your ten best are kept for each level.
 - **Every loss explained.** The morning account says what went wrong, line by line, and one thing to try next.
 
 | | |
@@ -115,6 +116,6 @@ Anything else: [open an issue](https://github.com/edge405/BROWNOUT/issues). Plea
 **Players:** [How to play](docs/PLAYING.md) · [What changed](CHANGELOG.md) · [All releases](https://github.com/edge405/BROWNOUT/releases)<br>
 **Developers:** [Run from source](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Art and audio](docs/ART.md) · [Credits and licences](ASSETS.md)
 
-This is a beta. One night of the new game is finished; more nights, endless play and shared nights are planned.
+This is a beta. The first night and the endless night are finished; more nights and shared nights are planned.
 
 <div align="center"><br><em>Tabi-tabi po.</em></div>

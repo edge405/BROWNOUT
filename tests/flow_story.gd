@@ -2,7 +2,7 @@ extends "res://tests/autobot.gd"
 ## The whole game through the menus: pause, restart mid-transition, five nights, ending, record.
 func run() -> void:
 	await boot()
-	ok(main.screens.open() and main.night == null, "title shows"); await pick("legacy"); await pick("setup"); await pick("title"); await pick("records"); await pick("title"); await pick("settings"); await pick("settings_back")
+	ok(main.screens.open() and main.night == null, "title shows"); await pick("legacy"); await pick("setup"); await pick("title"); await pick("watch_boards"); await pick("records"); await pick("title"); await pick("settings"); await pick("settings_back")
 	await pick("legacy"); await pick("setup"); await pick("start"); var n: Night = main.night; ok(n != null and n.run.mode == "story", "story starts"); await wait(1.0); n.window.timer = 0.0; await wait(1.0); ok(n.window.phase == WindowService.Phase.COMING, "someone is walking up")
 	await tap("pause"); var t := n.clock; var x := n.window.visitor.position; await wait(1.5); ok(get_tree().paused and n.clock == t and n.window.visitor.position == x, "pause freezes a transition"); await tap("pause"); await wait(0.3); ok(not get_tree().paused and n.clock > t, "resume")
 	n.window.waited = 3.0; n.player.give("kape"); n.power.model.light_on = true; await tap("pause"); await pick("restart"); var n2: Night = main.night; ok(n2 != n and not is_instance_valid(n) and n2.window.visitor == null and n2.player.held.is_empty() and n2.clock < 0.2 and n2.window.phase == 0 and not n2.power.model.light_on and n2.run.log.is_empty(), "restart inherits nothing")

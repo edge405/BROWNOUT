@@ -225,8 +225,8 @@ func update(delta: float) -> void:
 	for i in _nests.size():
 		_show_nest(_nests[i], battle.nests[i], delta)
 	for i in _piles.size():
-		if battle.piles[i].taken and _piles[i].visible:
-			_piles[i].visible = false
+		if battle.piles[i].taken == _piles[i].visible:
+			_piles[i].visible = not battle.piles[i].taken
 		elif _piles[i].visible:
 			_piles[i].get_node("glint").scale = Vector3.ONE * (0.75 + 0.35 * sin(_t * 2.6 + i))
 	_tabako.visible = battle.tabako_left
@@ -249,6 +249,11 @@ func _show_nest(v: Dictionary, n: Dictionary, delta: float) -> void:
 	v.light.light_energy = 0.9 + 1.1 * beat + 2.0 * v.hurt
 	v.mat.set_shader_parameter("beat", beat)
 	v.mat.set_shader_parameter("hurt", v.hurt)
+
+## A nest has come back in another place.
+func replant(i: int) -> void:
+	_nests[i].root.queue_free()
+	_nests[i] = _nest(battle.nests[i], i + battle.tally.nests * 3)
 
 func nest_hurt(i: int) -> void:
 	_nests[i].hurt = 1.0

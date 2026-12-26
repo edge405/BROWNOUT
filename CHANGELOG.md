@@ -14,6 +14,7 @@ The first beta of a new game: BROWNOUT is now a first-person survival action nig
 - Creatures with different weaknesses that flank, retreat and get used to your habits, and one large fight at the end.
 - Searching houses, trading at the window, a workbench, four things to build, and a charm to choose for every nest you break.
 - Three levels, a score that explains itself, and advice after a defeat. You can try the last fight again without replaying the night.
+- **No morning:** an endless night. Broken nests grow back somewhere else and the lamp burns faster and faster. The ten best are kept for each level.
 - Lessons that appear when you need them.
 - **Three languages:** English, Filipino and Hiligaynon, switched at any time from the title screen or Settings. The earlier editions have English and Filipino.
 - **A Windows download.** Unpack and play, with nothing to install.
@@ -27,7 +28,7 @@ The first beta of a new game: BROWNOUT is now a first-person survival action nig
 
 ### Known limits
 
-- One night so far. The night watch is for one player; two players on a local network are in the earlier editions.
+- One night and the endless night so far. The night watch is for one player; two players on a local network are in the earlier editions.
 - The Filipino and Hiligaynon texts still need checking by native speakers.
 - Tested on one computer, with Windows 11 and Intel Iris Xe graphics. No gamepad support.
 - The program is not signed, so Windows asks before the first start.

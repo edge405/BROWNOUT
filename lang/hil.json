@@ -320,5 +320,18 @@
 	"ITEM_BATERYA": "baterya",
 	"LEARNED_MASH": "Hampas ka lang sing hampas. Mapauli sila, dayon masalakay.",
 	"LOADING": "Nagaload…",
-	"LOADING_FIRST": "Mas madugay ang una nga bukas samtang ginahanda sang computer ang graphics."
+	"LOADING_FIRST": "Mas madugay ang una nga bukas samtang ginahanda sang computer ang graphics.",
+	"WATCH_ENDLESS": "Wala sing aga: asta san-o ka makasarang?",
+	"ENDLESS_START": "Nagatubo sa iban nga lugar ang naguba nga pugad. Pabilina nga may siga ang lampara asta masarangan mo.",
+	"GOAL_ENDLESS": "Pugad nga naguba: {n}",
+	"GOAL_ENDLESS_SUB": "Ang kada isa nagapabaskog sang lampara. Nagadasig pirme ang pagkaubos sini.",
+	"NEST_DEAD_ENDLESS": "Nagbaskog ang lampara. May matubo nga bag-o.",
+	"TOAST_NEST_NEW": "May bag-o nga pugad nga nagtubo",
+	"BOSS_DEAD": "NATUMBA SIYA, SA SUBONG",
+	"BOSS_DEAD_SUB": "Nagdabdab ang lampara. Mabalik siya.",
+	"ENDLESS_PLACE": "Ika-{n} sa imo listahan",
+	"LINE_BOSSES": "Beses siya natumba: {n}",
+	"BOARDS_TITLE": "Pinakamaayo nga gab-i",
+	"BOARDS_ROW": "{n} ka pugad, {time}",
+	"RECORDS_EARLIER": "Mga rekord sang mga nauna nga edisyon"
 }

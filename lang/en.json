@@ -320,5 +320,18 @@
 	"ITEM_BATERYA": "batteries",
 	"LEARNED_MASH": "You swing without looking. They will hop back, then strike.",
 	"LOADING": "Loading…",
-	"LOADING_FIRST": "The first start takes longer while your computer prepares the graphics."
+	"LOADING_FIRST": "The first start takes longer while your computer prepares the graphics.",
+	"WATCH_ENDLESS": "No morning: how long can you last?",
+	"ENDLESS_START": "Broken nests grow back somewhere else. Keep the lamp burning as long as you can.",
+	"GOAL_ENDLESS": "Nests broken: {n}",
+	"GOAL_ENDLESS_SUB": "Each one brightens the lamp. It burns faster all the time.",
+	"NEST_DEAD_ENDLESS": "The lamp burns brighter. Another will take root.",
+	"TOAST_NEST_NEW": "A new nest has taken root",
+	"BOSS_DEAD": "SHE FALLS, FOR NOW",
+	"BOSS_DEAD_SUB": "The lamp flares up. She will be back.",
+	"ENDLESS_PLACE": "Number {n} on your list",
+	"LINE_BOSSES": "Times she fell: {n}",
+	"BOARDS_TITLE": "Best nights",
+	"BOARDS_ROW": "{n} nests, {time}",
+	"RECORDS_EARLIER": "Records of the earlier editions"
 }

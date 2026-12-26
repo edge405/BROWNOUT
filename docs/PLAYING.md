@@ -47,6 +47,10 @@ From time to time a group sets out for the lamp or for you. The message on scree
 
 The score counts nests, the last fight, the light left, time and clean fighting. Killing more small creatures earns nothing, so there is no reason to wait and collect them. If you lose to the last visitor, you may start again from her arrival, but that run sets no record.
 
+### No morning
+
+The endless night. When you break a nest, another takes root somewhere else after half a minute, and searched piles fill up again. The lamp burns faster with every minute and every nest, so in the end it always goes out. Your score is what you broke before that, and waiting earns nothing. Your ten best at each level are under **Records**.
+
 ## Settings
 
 **Esc** pauses and opens Settings. Most keys and mouse buttons can be changed on the Controls tab. You can also set the language, text size, brightness, field of view and graphics level, turn camera shake and head bob off, and show important sounds on the screen.

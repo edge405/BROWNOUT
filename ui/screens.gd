@@ -198,7 +198,7 @@ func title() -> void:
 	var play := button(v, Lang.say("PLAY"), "watch")
 	play.add_theme_font_size_override("font_size", 32)
 	button(v, Lang.say("LEGACY"), "legacy")
-	button(v, Lang.say("RECORDS"), "records")
+	button(v, Lang.say("RECORDS"), "watch_boards")
 	button(v, Lang.say("SETTINGS"), "settings", "title")
 	button(v, Lang.say("QUIT"), "quit")
 	gap(all, 10)

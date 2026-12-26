@@ -14,6 +14,8 @@ static func of(b: Battle) -> Dictionary:
 			f[k] += g.tally[k]
 	var crew := b.fighters.size()
 	var won := b.over == "won"
+	if b.config.get("endless", false):
+		return _endless(b, f, crew)
 	var lines: Array = []
 	lines.append(["nests", b.tally.nests, b.tally.nests * 900])
 	if won:
@@ -36,6 +38,18 @@ static func of(b: Battle) -> Dictionary:
 				rank = r[0]
 				break
 	return {won = won, how = b.over, score = score, factor = factor, rank = rank, lines = lines, t = b.t, lamp = b.lamp, level = b.level, night = b.night,
+		nests = b.tally.nests, tally = f, killed = b.tally.killed, half = b.tally.half, friend = b.tally.friend, rules = RULES, crew = crew, lesson = lesson(b)}
+
+## Without a morning only what was broken counts. Skill is paid per nest, so waiting around for parries earns nothing.
+static func _endless(b: Battle, f: Dictionary, crew: int) -> Dictionary:
+	var lines: Array = [["nests", b.tally.nests, b.tally.nests * 500], ["bosses", b.tally.bosses, b.tally.bosses * 1500], ["skill", f.parries + f.slips, mini(f.parries * 25 + f.slips * 20, 120 * b.tally.nests)]]
+	if f.falls > 0:
+		lines.append(["falls", f.falls, -f.falls * 200])
+	var sum := 0
+	for l: Array in lines:
+		sum += l[2]
+	var factor: float = WatchNights.LEVELS[b.level].factor
+	return {won = false, endless = true, how = b.over, score = maxi(0, int(round(sum * factor))), factor = factor, rank = "-", lines = lines, t = b.t, lamp = 0.0, level = b.level, night = b.night,
 		nests = b.tally.nests, tally = f, killed = b.tally.killed, half = b.tally.half, friend = b.tally.friend, rules = RULES, crew = crew, lesson = lesson(b)}
 
 ## The one thing most worth knowing after a loss, as a text key.

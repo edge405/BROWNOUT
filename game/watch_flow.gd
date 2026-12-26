@@ -6,6 +6,7 @@ var ui: Screens
 var night: WatchNight
 var book: WatchBook
 var choosing := ""             ## "charms" or "bench" while such a page is open over the night.
+const ENDLESS := -1            ## Stands for the night without a morning wherever a night is numbered.
 var _night := 0
 var _seed := 0
 var _from_boss := false
@@ -34,6 +35,10 @@ func chosen(action: String, data: Variant) -> void:
 		"watch_start":
 			_night = data
 			begin(_night, book.level)
+		"watch_endless":
+			_night = ENDLESS
+			begin(_night, book.level)
+		"watch_boards": ui.watch.boards(book)
 		"watch_again": begin(_night, book.level)
 		"watch_boss": begin(_night, book.level, 0, true)
 		"watch_how": ui.watch.how(data)
@@ -56,7 +61,7 @@ func begin(which: int, level: String, seed_value := 0, from_boss := false) -> vo
 	_seed = seed_value if seed_value else randi_range(1, 0x3fffffff)
 	if not _from_boss:
 		_saved = {}
-	var b := Battle.new(which, level, _seed)
+	var b := Battle.new(which, level, _seed) if which != ENDLESS else Battle.new(0, level, _seed, [1], WatchNights.ENDLESS)
 	if _from_boss:
 		b.resume(_saved)
 	open(WatchNight.new(b))
@@ -110,7 +115,7 @@ func close() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _process(_d: float) -> void:
-	if night and night.battle.phase == "boss" and _saved.is_empty() and not night.link and night.battle.over == "":
+	if night and _night != ENDLESS and night.battle.phase == "boss" and _saved.is_empty() and not night.link and night.battle.over == "":
 		_saved = night.battle.remember()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -128,8 +133,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_finished(r: Dictionary) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var endless: bool = r.get("endless", false)
 	var filed := {best = false, before = int(book.top(r.night, r.level).get("score", 0))}
-	if not _from_boss:
+	if endless:
+		filed = book.file_endless(r)
+	elif not _from_boss:
 		filed = book.file(r)
 	if r.won:
 		_saved = {}

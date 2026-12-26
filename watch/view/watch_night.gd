@@ -66,7 +66,7 @@ func _ready() -> void:
 	eye.face(PI if me.pos.y < 0.0 else 0.0)
 	scape.apply_state(scape.ready_state())
 	Sfx.occluder = _walled
-	hud.headline(Lang.say("NIGHT_%d" % (battle.night + 1)) if not battle.config.get("endless", false) else Lang.say("MODE_ENDLESS"), Lang.say("START_SUB"), 4.2)
+	hud.headline(Lang.say("NIGHT_%d" % (battle.night + 1)) if not battle.config.get("endless", false) else Lang.say("MODE_ENDLESS"), Lang.say("START_SUB" if not battle.config.get("endless", false) else "ENDLESS_START"), 4.2)
 	_view(0.0)
 
 func _process(delta: float) -> void:
@@ -177,6 +177,8 @@ func _goal() -> Array:
 	if battle.boss:
 		return [Lang.say("GOAL_BOSS"), Lang.say("GOAL_BOSS_SUB_%d" % (battle.boss as Widow).stage if battle.boss is Widow else "GOAL_BOSS_SUB")]
 	var dead: int = battle.nests.size() - battle.living_nests()
+	if battle.config.get("endless", false):
+		return [Lang.say("GOAL_ENDLESS", {n = battle.tally.nests}), Lang.say("GOAL_ENDLESS_SUB")]
 	if battle.living_nests() == 0:
 		return [Lang.say("GOAL_WAIT"), Lang.say("GOAL_WAIT_SUB")]
 	return [Lang.say("GOAL_NESTS", {n = dead, of = battle.nests.size()}), Lang.say("GOAL_NESTS_SUB")]
@@ -382,8 +384,16 @@ func _on_event(e: Dictionary) -> void:
 			eye.jar(1.0)
 			_hold(0.12)
 			Sfx.play("win", -10.0, 1.25)
-			hud.headline(Lang.say("NEST_DEAD"), Lang.say("NEST_DEAD_SUB", {n = d.left}) if d.left > 0 else Lang.say("NEST_LAST_SUB"), 3.4, Look.AMBER)
+			hud.headline(Lang.say("NEST_DEAD"), Lang.say("NEST_DEAD_ENDLESS") if battle.config.get("endless", false) else Lang.say("NEST_DEAD_SUB", {n = d.left}) if d.left > 0 else Lang.say("NEST_LAST_SUB"), 3.4, Look.AMBER)
 			props.flare = 1.0
+		"nest_new":
+			props.replant(d.i)
+			Sfx.play("howl", -12.0, 0.75)
+			hud.toast(Lang.say("TOAST_NEST_NEW"), Look.RED)
+		"boss_dead":
+			Sfx.play("win", -4.0)
+			hud.headline(Lang.say("BOSS_DEAD"), Lang.say("BOSS_DEAD_SUB"), 4.0, Look.AMBER)
+			props.flare = 1.4
 		"charms": if mine and not eye.auto.is_valid(): page_wanted.emit("charms")
 		"charm":
 			if mine:
