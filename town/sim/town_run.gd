@@ -1,0 +1,145 @@
+class_name TownRun
+extends RefCounted
+## What a barangay run remembers between nights: money, stock, people, evidence, and what the dark has learned.
+
+const VERSION := 1
+const MAX_CANDLES := 3
+const MAX_LOST := 4
+const DEBT_LIMIT := 250
+
+var mode := "town"           ## town, nightmare, seeded, coop, versus
+var run_seed := 1
+var mods: Array = []
+var custom := {}             ## Nightmare settings.
+var night := 0
+var candles := MAX_CANDLES
+var pesos := 60
+var debt := 0
+var stock := {}
+var gear := {"piyus": 1, "tabla": 2, "tabako": 1, "pagi": 0}
+var upgrades: Array = []
+var lost: Array = []
+var trust := {}
+var notes: Array = []
+var flags := {}
+var log: Array = []
+var clock := 0.0
+var practice := false
+var acc := TownScore.fresh()
+## Adaptive memory: where you hide, how you move, what you rely on.
+var habits := {hides = {}, light = 0.0, run = 0.0, zones = {}}
+
+static func begin(run_mode: String, seed_value: int, modifiers: Array = [], nightmare := {}) -> TownRun:
+	var r := TownRun.new()
+	r.mode = run_mode
+	r.run_seed = seed_value
+	r.mods = modifiers.duplicate()
+	r.mods.sort()
+	r.custom = nightmare.duplicate(true)
+	if "isang_kandila" in r.mods:
+		r.candles = 1
+	for id: String in Items.ALL:
+		r.stock[id] = 4
+	for id in People.NEIGHBOURS:
+		r.trust[id] = 0
+	if run_mode != "town":
+		r.gear = {"piyus": 2, "tabla": 3, "tabako": 1, "pagi": 1}
+		r.upgrades = ["cctv"]
+		r.pesos = 0
+	return r
+
+func has(upgrade: String) -> bool:
+	return upgrade in upgrades
+
+func add(kind: String, extra := {}) -> int:
+	var e := {k = kind, t = snappedf(clock, 0.01), night = night}
+	e.merge(extra)
+	log.append(e)
+	return TownScore.step(acc, e)
+
+func score() -> int:
+	return int(round(acc.score * factor()))
+
+func factor() -> float:
+	return Modifiers.factor(mods) * (TownNights.custom_factor(custom) if mode == "nightmare" else 1.0)
+
+func earn(amount: int) -> void:
+	pesos = maxi(0, pesos + amount)
+
+func trust_add(id: String, n: int) -> void:
+	if trust.has(id):
+		trust[id] = clampi(int(trust[id]) + n, -5, 5)
+
+func lose(id: String) -> bool:
+	if not id in lost and id != People.LOLA:
+		lost.append(id)
+	return lost.size() >= MAX_LOST
+
+## Morning accounts. What cannot be paid becomes debt, and debt has a limit.
+func pay(bills: int) -> int:
+	debt += bills
+	var paid := mini(pesos, debt)
+	pesos -= paid
+	debt -= paid
+	return paid
+
+func buy(id: String) -> bool:
+	var cost := price(id)
+	if cost <= 0 or pesos < cost:
+		return false
+	if Gear.UPGRADES.has(id):
+		if has(id):
+			return false
+		upgrades.append(id)
+	elif Gear.TOOLS.has(id):
+		gear[id] = int(gear.get(id, 0)) + 1
+	elif Items.ALL.has(id):
+		if int(stock[id]) >= Items.ALL[id].stock:
+			return false
+		stock[id] = Items.ALL[id].stock
+	elif id == "dasal":
+		if candles >= MAX_CANDLES:
+			return false
+		candles += 1
+	else:
+		return false
+	pesos -= cost
+	return true
+
+## Restocking refills one product at wholesale. A friendly Aling Nena knocks a fifth off.
+func price(id: String) -> int:
+	if Gear.UPGRADES.has(id):
+		return Gear.UPGRADES[id].cost
+	if Gear.TOOLS.has(id):
+		var c: int = Gear.TOOLS[id].cost
+		return c * 7 / 10 if id == "tabla" and int(trust.get("berto", 0)) >= 2 else c
+	if Items.ALL.has(id):
+		var missing: int = Items.ALL[id].stock - int(stock[id])
+		return int(ceil(missing * Items.ALL[id].price * (0.44 if int(trust.get("nena", 0)) >= 2 else 0.55)))
+	return 130 if id == "dasal" else 0
+
+func to_dict() -> Dictionary:
+	return {version = VERSION, mode = mode, seed = run_seed, mods = mods, custom = custom, night = night, candles = candles, pesos = pesos, debt = debt, stock = stock, gear = gear,
+		upgrades = upgrades, lost = lost, trust = trust, notes = notes, flags = flags, log = log, clock = clock, practice = practice, habits = habits}
+
+## Unknown keys are ignored and missing ones keep defaults, so older saves keep loading.
+static func from_dict(d: Dictionary) -> TownRun:
+	d = d.duplicate(true)
+	var r := begin(String(d.get("mode", "town")), int(d.get("seed", 1)), d.get("mods", []), d.get("custom", {}))
+	r.night = int(d.get("night", 0))
+	r.candles = clampi(int(d.get("candles", 3)), 1, MAX_CANDLES)
+	r.pesos = maxi(0, int(d.get("pesos", 0)))
+	r.debt = maxi(0, int(d.get("debt", 0)))
+	for key: String in ["stock", "gear", "trust"]:
+		var mine: Dictionary = r.get(key)
+		for id: String in d.get(key, {}):
+			if mine.has(id):
+				mine[id] = int(d[key][id])
+	r.upgrades = (d.get("upgrades", r.upgrades) as Array).filter(func(u: Variant) -> bool: return Gear.UPGRADES.has(u))
+	for key: String in ["lost", "notes", "log", "flags"]:
+		r.set(key, d.get(key, r.get(key)))
+	r.clock = float(d.get("clock", 0.0))
+	r.practice = bool(d.get("practice", false))
+	r.habits.merge(d.get("habits", {}), true)
+	r.acc = TownScore.replay(r.log)
+	return r
