@@ -8,7 +8,7 @@ GODOT=os.environ.get('GODOT',r'C:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-s
 BAD=('SCRIPT ERROR','Parse Error','Compile Error','SHADER ERROR','FAILED:')
 DEAD=('Parse Error','Compile Error','Failed to load script')
 SPLIT={'flow_shift':(0,2,3,4),'flow_town':range(6),'net_play':('coop','versus','hunter','rough')}
-LONG=('unit_tape','flow_shift','flow_town','unit_town','net_')      # start these first
+LONG=('flow_story','flow_replay','net_','unit_tape','unit_town','flow_menu','flow_keys','flow_shift','flow_town')      # longest first, so none is left running alone at the end
 def run(job,limit=170):
     t=time.time(); name,_,night=job.partition('@')
     live=name.startswith('net_')      # two real processes talking: real time, not fixed steps
@@ -28,7 +28,7 @@ def run(job,limit=170):
 def jobs():
     names=sorted(os.path.basename(f)[:-3] for f in glob.glob(ROOT+'/tests/*_*.gd') if not f.endswith('_bot.gd'))
     js=[j for n in names for j in ([f'{n}@{k}' for k in SPLIT[n]] if n in SPLIT else [n])]
-    return sorted(js,key=lambda j: not j.startswith(LONG))
+    return sorted(js,key=lambda j: next((i for i,l in enumerate(LONG) if j.startswith(l)),99))
 if __name__=='__main__':
     bad=[]; t=time.time()
     with ThreadPoolExecutor(6) as ex:

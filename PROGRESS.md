@@ -4,40 +4,44 @@ Run started 2026-12-26 13:09 (UTC+8). Deadline 2026-12-27 13:09. Branch `feature
 
 ## State
 
-Complete and playable: story, daily and endless modes, eight endings, settings, records, achievements, checkpoints.
+Version 2.0.0. The original window game (story, daily, endless; eight endings) is unchanged in play. **Ang Baryo** adds the barangay around it: a five-night campaign with 17 endings, weekly and custom nightmares, evening shop, papers, boards, replays, cosmetics, and two-player local network play (co-op, or storekeeper versus aswang).
+
+## Roadmap
+
+| Area | Built | Left |
+| --- | --- | --- |
+| World | Streets, hall, chapel, old house, court, grove, doors, hiding places, fuse box, generator, three weathers, neighbours with routines, 16 paper sites | More one-off secret events |
+| Creatures | Kapre, White Lady, Tiktik, Tikbalang, Manananggal, Aswang, each with its own warning and answer | Tuning from real players |
+| Survival | Bag, durability, deliveries, bills, repairs, planks, CCTV, store upgrades | - |
+| Competition | Skill review, modifiers, seeds, replay-verified scores, boards, exchange files, achievements | Online boards need a server, which needs approval |
+| Multiplayer | Co-op and versus over LAN, authoritative host, prediction, rejoin | Test on two real computers |
+| Story | Papers, trust, acts, 17 endings | Native review of the Filipino |
 
 ## Decisions
 
-- Baseline weakness: serving was one keypress, so nothing made you look away, and the flashlight lit the counter instead of the customer. Fetching goods now turns your back on the window.
-- Forward+ replaced Compatibility after measuring headroom on the Iris Xe.
-- CCTV was left out: in a five-metre store, turning around is the mechanic. Online play was left out until the core is proven.
-- Difficulty adapts to tells you miss, within bounds. It is off in daily runs so they stay comparable.
+- One deterministic simulation (30 Hz, seeded, 8-byte commands) serves solo, host, bots, replays and score checks. Views only read snapshots. See `docs/ARCHITECTURE.md`.
+- The campaign was too harsh for average play. The first catch by each danger now only warns, dawn relights a candle, and May Gabay eases it further.
+- CCTV, rejected for the five-metre store, earns its place now that threats approach from outside.
+- Scores are proven by replaying the recorded commands, not by trusting the saved number.
 
 ## Evidence (i5-1135G7, Iris Xe, Windows 11, Godot 4.8)
 
-- `tests/run.py`: 11 jobs pass. Covers rules, reach and facing, wrong items, refusal while holding, every tell, both patience outcomes, Tiktik counters, generator, pause and restart mid-transition, five nights to an ending, loss, replay, daily determinism, damaged saves, forged scores.
-- `flow_shift` plays nights 1, 3, 4 and 5 with keys only at 0.55 s reaction delays, and wins.
-- Six consecutive restarts: no added nodes, no memory growth.
-- Balance model, 400 runs each: novice 0% finish (typically ends night 3 or 4), average 29%, expert 97%. Serving everyone, refusing everyone and camping all fail and score nothing useful. The skill figures are assumptions, not player data.
-- Frame times, busiest scene, vsync off:
-
-| Setting | 1280x720 | 1920x1080 window |
-| --- | --- | --- |
-| Low | 176 FPS, p99 7 ms | 100 FPS, p99 12 ms |
-| Medium (default) | 94 FPS, p99 13 ms | 54 FPS, p99 21 ms |
-| High | 52 FPS, p99 22 ms | 30 FPS, p99 39 ms |
-
-  Worst single frame when a customer spawns: 30 ms at 1080p Medium, 36 ms at 1080p High.
-- Bugs found by tests and fixed: night freed inside its own signal; HUD anchors collapsing; camping earned a bonus; daily openings and story nights could be rerolled for records.
-- Packaging: `release/package.py` tried a template export (none installed), then built the exported pack beside the local engine binary. That package was launched from a separate folder and rendered the title and the first customer. The source ZIP was unpacked elsewhere, imported cleanly and passed its tests.
+- `python tests/run.py`: 25 jobs, all pass. Barangay rules 261 checks, tapes 33, menus 42, keyboard-only play 60.
+- `flow_keys` drives the barangay with real key events: shelves, wrong item, sale, refusal, bag, doors, planks, hiding, generator timing, fuse, CCTV, running, pause mid-stride, repeated restarts. It also checks that fixed things can be aimed at from where a player can stand (shelves, doors, hiding places, homes, papers, rites, cameras).
+- Bug it found: each barangay night without CCTV left one unused monitor mesh in memory. Fixed; 12 restarts now add no nodes.
+- Network: two game processes on one computer at 4x speed. Median prediction error 0.000 m, p95 at most 0.07 m. A line with delay, jitter and 6% loss, a drop-out and a rejoin also pass.
+- Balance, bots only. Campaign, 10 runs each: expert finishes 5, average reaches nights 5 to 6 without finishing, novice nights 2 to 5. With May Gabay, novice and average each finish 2 of 5. Versus, 20 matches each: keeper wins 7 (novice), 15 (average), 9 (expert); a keeper who only hides wins none.
+- Frame rate in the barangay at 1280x720: Low 193, Medium 108, High 76. Medium in a 1080p window: 61. Longest frame 13 to 26 ms, down from 40 to 50 before people models were cached.
+- Window mode at 1280x720: Low 192, Medium 103, High 62.
 
 ## Unverified
 
-- Nobody has played it by hand yet. Feel, fear, fairness and real difficulty need people.
-- Audio was checked for clipping, loop seams and that cues fire, not by ear.
-- Filipino lines were written without review by a native speaker.
+- Nobody has played it by hand. Feel, fear and real difficulty need people; bot skill levels are assumptions.
+- Audio was checked for clipping, loop seams and cues firing, not by ear.
+- Filipino lines have had no native review.
+- Network play between two separate computers, and through a real Wi-Fi network or firewall.
 - A template-based Windows export: no export templates are installed.
 
 ## Next
 
-Hand playtest of night 1, then tune patience and audio mix. Install Godot 4.8 export templates and rerun `release/package.py` for a small, standard executable.
+Rebuild and test the package, then more secret events and campaign pacing for average players.

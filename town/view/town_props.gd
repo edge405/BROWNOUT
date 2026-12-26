@@ -10,7 +10,7 @@ var _pegs := {}
 var _money := MoneyProp.new()
 var _laid := false
 var _leaf := false
-var _screen := MeshInstance3D.new()
+var _screen: MeshInstance3D    ## Only made when there is a CCTV.
 var _shake := 0.0
 
 func setup(to: Store, s: Dictionary) -> void:
@@ -57,6 +57,7 @@ func _monitor(at: Vector3) -> void:
 	b.commit(self)
 	var q := QuadMesh.new()
 	q.size = Vector2(0.33, 0.25)
+	_screen = MeshInstance3D.new()
 	_screen.mesh = q
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/monitor.gdshader")
@@ -86,7 +87,7 @@ func update(s: Dictionary, eye: Vector3, delta: float) -> void:
 	store.generator.set_cans(s.gen[2])
 	store.generator.pull(maxf(0.0, s.gen[3]))
 	store.altar.set_lit(s.run[3])
-	if _screen.mesh:
+	if _screen:
 		(_screen.material_override as ShaderMaterial).set_shader_parameter("on", 1.0 if s.lit else 0.0)
 	var waiting: bool = s.phase == TownCounter.Phase.WAITING and s.shut < 0.5
 	if waiting != _laid:
