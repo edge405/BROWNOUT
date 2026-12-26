@@ -21,7 +21,7 @@ FIGURES = dict(
  ising = dict(shape=dict(fem=.9, hollow=.95, bags=1., jowl=.75, hood=.9, nose_w=.35, nose_tip=-.5, lip=-.7, sock=.4, ear=.5, stoop=1., girth=-.5, slope=.8),
               skin=dict(age=1.15, brow=.55, lips=(.86,.66,.62), hairline=1.622, browc=(.42,.40,.38), hairc=(.62,.60,.58)), hair='bun', wear='duster', shawl=True, fit=dict(hem=.32)),
  boyet = dict(shape=dict(jaw=.1, chin=.1, cheek=-.1, hollow=.25, nose_w=.5, lip=.5, brow=.2, hood=.5, girth=-.2, wide=.05),
-              skin=dict(age=.05, tired=.6, stubble=.35, brow=1.15, moles=((-.040,1.548,.0013),)), hair='fringe', wear='hoodie', fit=dict(hem=.82, bend=3., ease=.020, extra=.012, flare=.02)),
+              skin=dict(age=.05, tired=.6, stubble=.35, brow=1.15, moles=((-.040,1.548,.0013),)), hair='fringe', wear='hoodie', fit=dict(hem=.80, bend=1.2, ease=.036, extra=.055, flare=.05)),
  tess  = dict(shape=dict(fem=1., wide=.15, fat=.3, cheek=.55, nose_w=.1, nose_tip=.35, lip=.7, tilt=.3, girth=.5, belly=.3, hood=.2),
               skin=dict(age=.25, brow=.6, arch=1.1, lips=(1.0,.44,.44), moles=((-.024,1.488,.0016),)), hair='bob', wear='duster', fit=dict(hem=.50)),
  kap   = dict(shape=dict(wide=.6, fat=.9, jaw=.7, jowl=.5, nose_w=.6, bags=.5, neck=.9, belly=1.6, girth=1.2, brow=.3, hood=.3),

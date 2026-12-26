@@ -259,3 +259,8 @@ func s_hud() -> void:
 func s_mapa() -> void:
 	Input.action_press("notes")
 	await frames_pass(20)
+func s_boyet() -> void:
+	sim.grid = false
+	call_guest("boyet")
+	await at(0, 1.3, Vector3(0, 1.25, -0.8), true, 130)
+	night.hud._t.hint = 0.0

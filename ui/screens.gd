@@ -16,6 +16,8 @@ const ENDINGS := {
 	"quota": ["SARADO", "No sales, no fuel, no candles. The dark does not need to break in."],
 }
 
+const HIDDEN := 1.24         ## Shade that leaves nothing of the scene to study.
+
 var _root := Control.new()
 var _shade := ColorRect.new()
 var _page: Control
@@ -195,7 +197,8 @@ func mods() -> Array:
 	return _mods.duplicate()
 
 func pause(live := false) -> void:
-	var v := page(0.72, 420)
+	# A stopped clock must not be free time to count hands, so the window goes dark.
+	var v := page(0.72 if live else HIDDEN, 420)
 	if live:
 		v.add_child(Look.label("SANDALI LANG", 72, Look.PAPER, "title"))
 		v.add_child(Look.label("The night goes on without you. It is shared.", 23, Look.RED))
@@ -217,7 +220,7 @@ func pause(live := false) -> void:
 
 func settings(back: String) -> void:
 	_back = back
-	var v := page(0.80, 660)
+	var v := page(HIDDEN if back == "pause" else 0.80, 660)
 	v.add_child(Look.label("SETTINGS", 54, Look.PAPER, "title"))
 	var grid := GridContainer.new()
 	grid.columns = 2

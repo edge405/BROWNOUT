@@ -8,6 +8,8 @@ const SPEED := {"anino": 3.4, "tao": 1.9, "aso": 3.6}
 const DASH := {"anino": 3.4, "tao": 2.7, "aso": 4.7}
 const COST := {"tao": 18.0, "aso": 12.0, "pounce": 38.0, "howl": 14.0, "cut": 24.0, "claw": 7.0, "climb": 22.0}
 const WIND_UP := 0.75
+const LOCK := 0.30           ## The leap cannot be steered this close to landing: time to step aside.
+const SWING := 1.2           ## Radians a second it can still turn before that.
 const RADIUS := 0.26
 
 var id := 2
@@ -22,6 +24,7 @@ var lakas := 60.0
 var stun := 0.0
 var cool := {howl = 0.0, pounce = 0.0, cut = 0.0, claw = 0.0}
 var wind := -1.0             ## Counts down before a pounce lands.
+var leap := 0.0              ## Where the pounce will go. Follows the eyes slowly, then not at all.
 var jump := 0
 var body: Folk
 var gone := false
@@ -64,6 +67,8 @@ func tick(sim: TownSim, c: Cmd, dt: float) -> void:
 		lakas = maxf(0.0, lakas - dt * (9.0 if form == "aso" else 3.0))
 	if wind >= 0.0:
 		wind -= dt
+		if wind > LOCK:
+			leap = rotate_toward(leap, yaw, SWING * dt)
 		vel = vel.lerp(Vector2.ZERO, 0.2)
 		if wind < 0.0:
 			wind = -1.0   # Never a rounded zero: viewers read that as still winding up.
@@ -179,6 +184,7 @@ func _use(sim: TownSim, target: int) -> void:
 				return
 			cool.pounce = 9.0
 			wind = WIND_UP
+			leap = yaw
 			sim.tell("howl", pos)
 			return
 		for f in sim.folk:
@@ -225,10 +231,10 @@ func _near_keeper(sim: TownSim, reach: float) -> Keeper:
 
 ## The leap covers ground, but only where you aimed it. A keeper who saw the wind-up can step aside.
 func _land(sim: TownSim) -> void:
-	var ahead := Vector2(-sin(yaw), -cos(yaw))
+	var ahead := Vector2(-sin(leap), -cos(leap))
 	for i in 6:
 		pos = sim.map.slide(pos, ahead * 0.3, RADIUS, sim.shut)
-		var k := _near_keeper(sim, 1.0)
+		var k := _near_keeper(sim, 0.85)
 		if k:
 			sim.hurt(k, "aswang", null, id)
 			_drop_body()

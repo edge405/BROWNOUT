@@ -24,10 +24,10 @@ var _alert_en := Look.label("", 28, Look.PAPER, "strong")
 var _lesson := Sheet.new(Sheet.Kind.CARD, Vector2(28, 14))
 var _lesson_a := Look.label("", 27, Look.RED, "strong")
 var _lesson_b := Look.label("", 21, Look.DIM)
-var _toast := Sheet.new(Sheet.Kind.PHONE, Vector2(20, 14))
-var _toast_from := Look.label("", 19, Look.AMBER, "strong")
-var _toast_a := Look.label("", 23, Look.PAPER, "strong")
-var _toast_b := Look.label("", 19, Look.DIM)
+var _toast := Sheet.new(Sheet.Kind.PHONE, Vector2(15, 9))
+var _toast_from := Look.label("", 17, Look.AMBER, "strong")
+var _toast_a := Look.label("", 20, Look.PAPER, "strong")
+var _toast_b := Look.label("", 17, Look.DIM)
 var _notes := Sheet.new(Sheet.Kind.LEDGER, Vector2(32, 26)).aged(6.3).ruled(27.0, 17.0)
 var _veil := ColorRect.new()
 var _black := ColorRect.new()
@@ -89,9 +89,9 @@ func _ready() -> void:
 	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_toast.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_toast.offset_right = -36
-	_toast.offset_top = -98
+	_toast.offset_top = -150     # above the line of sight, below the points
 	for l: Label in [_toast_a, _toast_b]:
-		l.custom_minimum_size.x = 330
+		l.custom_minimum_size.x = 268
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_feed.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_feed.grow_horizontal = Control.GROW_DIRECTION_BEGIN

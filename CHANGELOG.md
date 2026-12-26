@@ -14,6 +14,9 @@
 - Fixed: the price list showed the wrong price for matches.
 - Fixed: a freeze when the first customer arrived.
 - Changed: shared nights, seeded nights and the last night of a campaign now need sales. Waiting for morning no longer wins.
+- Changed: repeating one defence in a night pays less each time.
+- Changed: in versus, a leap can no longer be steered at the last moment, so stepping aside works.
+- Changed: pausing hides the scene.
 - Fixed: a run limited to one candle could gain more.
 - Fixed: weekly boards were lost too early.
 - Fixed: memory use grew with each barangay night.

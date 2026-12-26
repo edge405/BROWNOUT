@@ -32,9 +32,9 @@ func think(sim: TownSim) -> PackedByteArray:
 	was = k.pos
 	if stuck > 1.0: goal = Vector2.INF; cmd.move = Vector2(rng.randf_range(-1, 1), 1).sign(); 
 	return cmd.pack()
-func aware(key: String, yes: bool, dt: float) -> bool:
+func aware(key: String, yes: bool, dt: float, haste := 1.0) -> bool:
 	if not yes: seen.erase(key); return false
-	if not seen.has(key): seen[key] = -s.react * rng.randf_range(0.7, 1.5) if rng.randf() < s.know else -9.0
+	if not seen.has(key): seen[key] = -s.react * haste * rng.randf_range(0.7, 1.5) if rng.randf() < s.know else -9.0
 	seen[key] += dt; return seen[key] > 0.0
 func look(k: Keeper, p: Vector3) -> float:
 	var d := (p - k.eye()).normalized(); cmd.yaw = lerp_angle(cmd.yaw, atan2(-d.x, -d.z), 0.35); cmd.pitch = lerpf(cmd.pitch, asin(clampf(d.y, -1, 1)), 0.35); return k.angle_to(p)
@@ -72,13 +72,18 @@ func select(k: Keeper, item: String) -> bool:
 ## The other player, as far as this keeper can really see them.
 func rival(sim: TownSim, k: Keeper, dt: float) -> bool:
 	var row := Snapshot._hunter_row(sim, k); var h := Vector2(row[1], row[2]) if not row.is_empty() else Vector2.INF; var d := h.distance_to(k.pos)
-	if aware("leap", not row.is_empty() and row[5] == "howl" and d < 5.0, dt):
+	if aware("leap", not row.is_empty() and row[5] == "howl" and d < 5.0, dt, 0.5):
 		if d < 3.8 and select(k, "asin") or d < 2.7 and select(k, "pagi"): look(k, Vector3(h.x, 0.8, h.y)); tap(Cmd.APPLY); return true
 		look(k, Vector3(h.x, 0.8, h.y)); cmd.move = Vector2(1, 0); cmd.buttons |= Cmd.RUN; doing = "sidestep"; return true
 	if aware("rival", not row.is_empty() and row[0] == "aswang" and row[5] != "stun" and d < 12.0, dt):
 		if d < 3.6 and select(k, "asin") or d < 2.6 and select(k, "pagi"): look(k, Vector3(h.x, 0.8, h.y)); tap(Cmd.APPLY); return true
 		if k.pos.distance_to(h) < 11.0 and k.battery > 0.1: light(k, true)
 		if not k.store: home(sim, k); return true
+		# Something at the sill: shut the window on it and keep it shut.
+		if not sim.counter.want_shut and sim.counter.phase == TownCounter.Phase.QUIET and h.distance_to(TownMap.WINDOW_OUT) < 7.0 and rng.randf() < s.know:
+			if k.pos.distance_to(Vector2(0, 1.4)) > 0.8: go(sim, k, Vector2(0, 1.4), true)
+			elif look(k, Vector3(0, 1.4, -0.4)) < 40.0: cmd.buttons |= Cmd.REFUSE
+			doing = "shut"; return true
 		look(k, Vector3(h.x, 0.9, h.y)); doing = "burn"; return d < 6.0
 	return false
 func danger(sim: TownSim, k: Keeper, dt: float) -> bool:

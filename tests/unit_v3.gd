@@ -11,6 +11,8 @@ func _initialize() -> void:
 	one_candle()
 	leaks()
 	weeks()
+	tricks()
+	leaps()
 	print("%s unit_v3: %d checks, %d failed" % ["PASS" if failed == 0 else "FAIL", checks, failed])
 	quit(1 if failed else 0)
 
@@ -114,3 +116,42 @@ func weeks() -> void:
 	r.rules = 99
 	ok(TownTape.malformed(r, true) != "", "but not ones from the future")
 	DirAccess.remove_absolute(path)
+
+## One trick repeated all night is worth little and builds no streak.
+func tricks() -> void:
+	for kind: String in TownScore.TRICKS:
+		var acc := TownScore.fresh()
+		var paid: Array = []
+		for i in 12: paid.append(TownScore.step(acc, {k = kind, night = 0}))
+		ok(paid[2] >= paid[0] and paid[3] < paid[0] and paid[4] < paid[3] and paid.slice(5).all(func(p: int) -> bool: return p == 0), "%s tires: %s" % [kind, paid])
+		ok(acc.streak == 3, "and stops feeding the streak (%d)" % acc.streak)
+		ok(TownScore.step(acc, {k = kind, night = 1}) >= paid[0], "but the next night it is new again")
+	var acc := TownScore.fresh()
+	for i in 6: TownScore.step(acc, {k = "delivered", night = 0})
+	ok(acc.streak == 6, "errands outside never tire")
+
+## A hunter who tracks perfectly still misses a keeper who steps aside at the end, and hits one who stands.
+func leaps() -> void:
+	for dodge: bool in [false, true]:
+		var s := TownSim.new(TownRun.begin("versus", 5), [1])
+		s.hunter = AswangPlayer.new()
+		s.hunter.id = 2
+		s.auto_guests_off = true
+		var h := s.hunter
+		var k: Keeper = s.keepers[1]
+		k.pos = Vector2(-1, -4.6)
+		k.safe = 0.0
+		h.pos = Vector2(-3.2, -4.6)
+		h.form = "aso"
+		h.lakas = 100.0
+		var hunt := Cmd.new()
+		var keep := Cmd.new()
+		for i in 30:
+			var d := k.pos - h.pos
+			hunt.yaw = atan2(-d.x, -d.y)
+			hunt.buttons = Cmd.USE if i == 0 else 0
+			keep.yaw = 0.0
+			keep.move = Vector2(0, -1) if dodge and h.wind >= 0.0 and h.wind < 0.36 else Vector2.ZERO
+			keep.buttons = Cmd.RUN if dodge else 0
+			s.step({1: keep.pack(), 2: hunt.pack()})
+		ok((k.down > 0.0) != dodge, "a leap %s (down %.1f, keeper %s, hunter %s)" % ["misses a keeper who steps aside" if dodge else "catches one who stands still", k.down, k.pos, h.pos])

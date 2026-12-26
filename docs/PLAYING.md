@@ -24,7 +24,7 @@ Windows may ask whether to allow the game on private networks; it has to be allo
 
 ## Scores and records
 
-Quick, correct decisions score more, and streaks multiply. A mistake ends the streak. Modifiers make a run harder and raise its multiplier.
+Quick, correct decisions score more, and streaks multiply. A mistake ends the streak. Using the same defence again and again in one night pays less each time. Modifiers make a run harder and raise its multiplier.
 
 Replaying a finished story night, or leaving one halfway, turns the run into practice, which sets no records. Shared nights on the network set none either. In **Hamon ng Araw**, your first start of the day is the official one.
 

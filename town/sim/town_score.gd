@@ -5,9 +5,13 @@ extends RefCounted
 const VERSION := 3         ## 2: omens. 3: a night must be paid for.
 
 static func fresh() -> Dictionary:
-	return {score = 0.0, streak = 0, best_streak = 0}
+	return {score = 0.0, streak = 0, best_streak = 0, tricks = {}}
 
 const FLAT := {"delivered": 220.0, "evidence": 160.0, "saved": 260.0, "repaired": 150.0, "banished": 220.0, "warded": 80.0, "faced": 120.0, "legs": 420.0, "offered": 120.0, "escaped": 90.0, "atang": 150.0, "omen": 300.0}
+
+## Defences that can be repeated. The first three of a kind in a night pay in full; after that the trick is old.
+const TRICKS := ["warded", "escaped", "faced"]
+const WORN := [1.0, 1.0, 1.0, 0.5, 0.25]
 
 static func step(acc: Dictionary, e: Dictionary) -> int:
 	var before: float = acc.score
@@ -40,8 +44,15 @@ static func step(acc: Dictionary, e: Dictionary) -> int:
 				acc.score += 600.0
 		_:
 			if FLAT.has(e.k):
-				acc.score += FLAT[e.k] * m
-				acc.streak += 1
+				var worth := 1.0
+				if e.k in TRICKS:
+					var key := "%d %s" % [int(e.get("night", 0)), e.k]
+					var n: int = acc.tricks.get(key, 0)
+					acc.tricks[key] = n + 1
+					worth = WORN[n] if n < WORN.size() else 0.0
+				acc.score += FLAT[e.k] * m * worth
+				if worth == 1.0:
+					acc.streak += 1
 	acc.score = maxf(acc.score, 0.0)
 	acc.best_streak = maxi(acc.best_streak, acc.streak)
 	return int(round(acc.score - before))

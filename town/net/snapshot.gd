@@ -89,7 +89,7 @@ static func _hunter_row(sim: TownSim, k: Keeper) -> Array:
 	if not plain and d > 2.0 or h.form == "anino" and d > 7.0 and not spotted and not sim.is_lit(h.pos) and k.watching < 0:
 		return []
 	var state := "stun" if h.stun > 0.0 else ("howl" if h.wind >= 0.0 else ("chase" if h.vel.length() > 3.8 else "prowl"))
-	return ["aswang" if h.form == "aso" else "shadow", snappedf(h.pos.x, 0.01), snappedf(h.pos.y, 0.01), 0.0, snappedf(h.yaw, 0.01), state, snappedf(h.vel.length(), 0.1)]
+	return ["aswang" if h.form == "aso" else "shadow", snappedf(h.pos.x, 0.01), snappedf(h.pos.y, 0.01), 0.0, snappedf(h.leap if h.wind >= 0.0 else h.yaw, 0.01), state, snappedf(h.vel.length(), 0.1)]
 
 static func _hunter_me(sim: TownSim) -> Dictionary:
 	var h := sim.hunter
