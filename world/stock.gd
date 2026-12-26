@@ -53,6 +53,11 @@ func put_back(id: String) -> void:
 	left[id] = mini(left[id] + 1, Items.ALL[id].stock)
 	_draw_units(id)
 
+func set_count(id: String, n: int) -> void:
+	if left[id] != n:
+		left[id] = n
+		_draw_units(id)
+
 ## If an order asks for something sold out, step to the next product that is not.
 func available(id: String, needed := 1) -> String:
 	var ids := Items.ALL.keys()

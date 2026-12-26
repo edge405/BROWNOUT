@@ -137,11 +137,11 @@ def town():
     k=fbm(n,1.7,ax=5,ay=.8); cr=ss(.55,1.,1-np.abs(k)*.9); g=fbm(n,.9,12)
     save('bark',mix((.55+.07*g+.06*fbm(n,2.))[...,None]*np.array([1.,.92,.80]),[.17,.14,.11],cr*.7),-cr*3+g*.5,1.3,.93+0*k)
     im=Image.new('RGBA',(n,n),(70,92,52,0)); d=ImageDraw.Draw(im)
-    for i in range(520):
-        x,y=rg.uniform(0,n,2); L=rg.uniform(26,54); w=L*rg.uniform(.26,.40); t=rg.uniform(0,6.28); c=rg.uniform(.55,1.25); col=(int(118*c),int(150*c),int(84*c),255); u=np.array([np.cos(t),np.sin(t)]); v=np.array([-u[1],u[0]])
+    for i in range(430):   # one spray of leaves, thinning toward its edge
+        a0,rr=rg.uniform(0,6.283),225*rg.uniform(0,1)**.62; x,y=256+rr*np.cos(a0)*(1+.12*np.sin(a0*3)),256+rr*np.sin(a0); L=rg.uniform(30,58); w=L*rg.uniform(.26,.40); t=rg.uniform(0,6.28); c=rg.uniform(.55,1.25); col=(int(118*c),int(150*c),int(84*c),255); u=np.array([np.cos(t),np.sin(t)]); v=np.array([-u[1],u[0]])
         pts=[np.array([x,y])+u*L*(q-.5)+v*w*.5*np.sin(np.pi*q**.8)*sg for sg,qs in ((1,np.linspace(0,1,8)),(-1,np.linspace(1,0,8))) for q in qs]
-        for ox in (-n,0,n):
-            for oy in (-n,0,n):
+        for ox in (0,):
+            for oy in (0,):
                 if -60<x+ox<n+60 and -60<y+oy<n+60: d.polygon([(a_[0]+ox,a_[1]+oy) for a_ in pts],fill=col); e=u*L*.45; d.line((x+ox-e[0],y+oy-e[1],x+ox+e[0],y+oy+e[1]),fill=tuple(int(q*.72) for q in col[:3])+(255,),width=2)
     im.save(T+'leaf_a.png'); lum=np.asarray(im.convert('L'),float)/255; img(nrm(lum*3,1.)).save(T+'leaf_n.png'); img(.62+0*lum).save(T+'leaf_r.png')
 def signs():

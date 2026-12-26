@@ -206,6 +206,14 @@ func _restart_move() -> void:
 func say(seconds: float) -> void:
 	_talk = seconds
 
+## Water gathers where wet sleeves rest. A dry visitor leaves none.
+func at_counter(on: bool) -> void:
+	if _puddle:
+		_puddle.visible = on
+
+func recolor(coat: Color) -> void:
+	_coat.set_shader_parameter("tint", coat)
+
 func place_hands() -> void:
 	hands = Hands.COUNTER
 

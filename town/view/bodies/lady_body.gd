@@ -31,7 +31,8 @@ func _ready() -> void:
 	for i in 2:
 		var arm := VisitorArm.new()
 		add_child(arm)
-		arm.position = Vector3(-0.150 if i == 0 else 0.150, 1.235, 0.0)
+		arm.position = Vector3(-0.118 if i == 0 else 0.118, 1.232, -0.006)
+		arm.scale = Vector3.ONE * 0.92
 		arm.setup("bare", i == 1, flesh, flesh)
 		arm.pole = Vector3(-0.6 if i == 0 else 0.6, -1.0, -0.4)
 		_arms.append(arm)

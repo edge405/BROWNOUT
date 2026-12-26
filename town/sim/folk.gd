@@ -6,6 +6,7 @@ extends Walker
 const PACE := 1.75
 
 var person := ""
+var uid := randi() & 0xffffff   ## Lets views follow a body. Random, so it never hints at who is false.
 var home := 0
 var state := "home"          ## home, going, staying, errand, window, back, fleeing, taken
 var plans: Array = []        ## [seconds into the night, place, stay seconds]

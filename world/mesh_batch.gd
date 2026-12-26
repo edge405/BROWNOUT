@@ -92,6 +92,49 @@ func rod(material: String, a: Vector3, b: Vector3, radius: float, color := Color
 	var x := y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.UP).normalized()
 	tube(material, (a + b) * 0.5, radius, a.distance_to(b), color, Basis(x, y, x.cross(y)), segments)
 
+## A leaf or strap: `points` along its length, `widths` at each, bending around `side`. Seen from both faces.
+func ribbon(material: String, points: Array[Vector3], widths: Array[float], side: Vector3, color := Color.WHITE, fold := 0.0) -> void:
+	var st := _tool(material)
+	st.set_color(color)
+	for i in points.size() - 1:
+		var up := side.cross(points[i + 1] - points[i]).normalized()
+		if up.y < 0.0:
+			up = -up
+		for half: float in [-1.0, 1.0]:
+			var a := points[i]
+			var b := points[i + 1]
+			var c := b + side * half * widths[i + 1] + up * widths[i + 1] * fold
+			var d := a + side * half * widths[i] + up * widths[i] * fold
+			var n := (up - side * half * fold).normalized()
+			for face: Array in [[a, b, c, a, c, d, 1.0], [a, c, b, a, d, c, -1.0]]:
+				for k in 6:
+					st.set_normal(n * face[6])
+					st.set_uv(Vector2(float(i) / points.size(), 0.5 + half * 0.4 * float(k % 3)))
+					st.add_vertex(face[k])
+
+## Flat card carrying a whole texture once, for sprays of leaves.
+func card(material: String, at: Vector3, size: float, turn: Basis, color := Color.WHITE) -> void:
+	var st := _tool(material)
+	st.set_color(color)
+	var h := size * 0.5
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		var uv: Vector2 = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)][k]
+		st.set_normal(turn.y)
+		st.set_uv(uv)
+		st.add_vertex(at + turn * Vector3((uv.x - 0.5) * size, h * 0.12 * (1.0 if k == 0 or k == 2 else -1.0), (uv.y - 0.5) * size))
+
+## Triangular wall under a pitched roof, facing along Z.
+func gable(material: String, at: Vector3, width: float, rise: float, thick: float, color := Color.WHITE) -> void:
+	var st := _tool(material)
+	st.set_color(color)
+	for s: float in [-1.0, 1.0]:
+		var z := Vector3(0, 0, s * thick * 0.5)
+		var v: Array[Vector3] = [at + z + Vector3(-width * 0.5, 0, 0), at + z + Vector3(width * 0.5, 0, 0), at + z + Vector3(0, rise, 0)]
+		for k: int in ([0, 2, 1] if s > 0.0 else [0, 1, 2]):
+			st.set_normal(Vector3(0, 0, s))
+			st.set_uv(Vector2(v[k].x, v[k].y) / TILE)
+			st.add_vertex(v[k])
+
 func commit(parent: Node3D, shadows := true) -> void:
 	for id: String in _tools:
 		var st: SurfaceTool = _tools[id]

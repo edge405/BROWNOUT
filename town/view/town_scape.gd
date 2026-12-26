@@ -2,8 +2,6 @@ class_name TownScape
 extends Street
 ## The barangay drawn from TownMap. Inherits the storm, the sky and the dawn from the story's street.
 
-const HEDGE := Color("22331f")
-
 var lamps: Array[OmniLight3D] = []
 var doors: Array[Node3D] = []
 var _lamp_glass: Array[MeshInstance3D] = []
@@ -18,6 +16,7 @@ var _map := TownMap.shared()
 var _spark := 0.0
 var _spark_light := OmniLight3D.new()
 var _follow: Array[GPUParticles3D] = []
+var _flames: Array[OmniLight3D] = []
 
 func _build_lane(b: MeshBatch) -> void:
 	_ground(b)
@@ -48,7 +47,7 @@ func _ground(b: MeshBatch) -> void:
 			var r := Rect2(-33 + x * 6, -35 + z * 6, 6, 6)
 			var c := r.get_center()
 			var lane := c.y > -9.0 and c.y < 0.0
-			_slab(b, "asphalt" if lane else "mud", r, -0.075, 0.1, Color("aab0b8") if lane else Color("8d8577").lerp(Color("6f7a5e"), 0.5 + 0.5 * sin(x * 2.1 + z * 1.3)))
+			_slab(b, "asphalt" if lane else "mud", r, -0.075, 0.1, Color("aab0b8") if lane else Color("cfc3ac").lerp(Color("a9b48f"), 0.5 + 0.5 * sin(x * 2.1 + z * 1.3)))
 	_slab(b, "asphalt", Rect2(-33, -7.7, 66, 6.2), -0.035, 0.06, Color("b4b8bf"))
 	for z: float in [-7.85, -1.35]:
 		_slab(b, "cement", Rect2(-33, z - 0.15, 66, 0.3), -0.01, 0.07, Color("8b8b85"))
@@ -117,11 +116,16 @@ func _home(b: MeshBatch, h: Dictionary, i: int) -> void:
 	b.lathe("plastic", Vector3(r.position.x + 0.45, 0, z - f * (r.size.y + 0.45)), [[0.28, 0.0], [0.30, 0.04], [0.30, 0.85], [0.27, 0.87], [0.0, 0.80]], Color("28527a").lerp(Color("6a3a2a"), float(i % 3) * 0.4), 14)
 
 func _fern(b: MeshBatch, at: Vector3, size: float, salt: int) -> void:
-	for k in 7:
-		var turn := Basis(Vector3.UP, k * 0.9 + salt)
-		for s in 3:
-			var t := (s + 0.5) / 3.0
-			b.box("matte", at + turn * Vector3(0, size * (0.75 * sin(t * 2.4)), size * t * 0.75), Vector3(0.07 * (1.2 - t), 0.006, size * 0.36), Color("35552f").darkened(t * 0.25 + 0.05 * (k % 3)), turn * Basis(Vector3.RIGHT, t * 1.7 - 1.0), 0.0)
+	for k in 9:
+		var turn := Basis(Vector3.UP, k * 0.72 + salt)
+		var pts: Array[Vector3] = []
+		var wide: Array[float] = []
+		var long := size * (0.75 + 0.35 * absf(sin(k * 2.7 + salt)))
+		for q in 6:
+			var t := q / 5.0
+			pts.append(at + turn * Vector3(0, long * (sin(t * 2.3) * 0.85), long * t * 0.85))
+			wide.append(size * 0.075 * sin((t * 0.88 + 0.10) * PI))
+		b.ribbon("matte", pts, wide, turn * Vector3.RIGHT, Color("45693a").darkened(0.10 * (k % 4)), 0.35)
 
 func _hall(b: MeshBatch, h: Dictionary) -> void:
 	var r: Rect2 = h.rect
@@ -155,12 +159,8 @@ func _hall(b: MeshBatch, h: Dictionary) -> void:
 		var half := r.size.x * 0.5 + 0.55
 		var broken: bool = h.id == "mansion" and s > 0.0
 		b.box("gi", Vector3(c.x + s * half * 0.5, high + half * 0.5 * tan(rise), c.y - (1.6 if broken else 0.0)), Vector3(half / cos(rise) + 0.05, 0.03, r.size.y + 1.0 - (3.2 if broken else 0.0)), Color("7a6d62") if h.id != "chapel" else Color("74504a"), Basis(Vector3.BACK, -s * rise), 0.0)
-	for s: float in [-1.0, 1.0]:   # gables
-		var steps := 9
-		for k in steps:
-			var w := r.size.x * (1.0 - (k + 0.5) / steps)
-			var hh := r.size.x * 0.5 * tan(rise) / steps
-			b.box(h.wall, Vector3(c.x, high + hh * (k + 0.5), c.y + s * (r.size.y * 0.5 - 0.07)), Vector3(w, hh + 0.01, 0.13), tint, Basis.IDENTITY, 0.0)
+	for s: float in [-1.0, 1.0]:
+		b.gable(h.wall, Vector3(c.x, high - 0.01, c.y + s * (r.size.y * 0.5 - 0.07)), r.size.x, r.size.x * 0.5 * tan(rise), 0.13, tint)
 
 func _wall_run(b: MeshBatch, h: Dictionary, side: String, from: float, to: float, low: float, high: float, tint: Color) -> void:
 	var r: Rect2 = h.rect
@@ -187,6 +187,26 @@ func _chapel(b: MeshBatch) -> void:
 			b.box("wood", at + Vector3(0, 0.75, 0.18), Vector3(2.2, 0.42, 0.04), Color("5e4230"), Basis(Vector3.RIGHT, 0.12))
 			for s: float in [-1.0, 1.0]:
 				b.box("wood", at + Vector3(s * 1.06, 0.42, 0.04), Vector3(0.05, 0.84, 0.40), Color("4b3426"))
+	# Someone always keeps two flames going here.
+	for x: float in [-0.9, 0.9]:
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffa552")
+		l.omni_range = 6.5
+		l.light_energy = 0.9
+		l.light_specular = 0.3
+		add_child(l)
+		l.position = Vector3(c.x + x, 1.55, c.y - 0.2)
+		_flames.append(l)
+		var f := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.034, 0.07)
+		f.mesh = q
+		var fm := ShaderMaterial.new()
+		fm.shader = preload("res://shaders/flame.gdshader")
+		f.material_override = fm
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(f)
+		f.position = Vector3(c.x + x, 1.335, c.y - 0.3)
 	# Confessional, bell rope and bell.
 	b.box("wood", Vector3(13.75, 1.15, -29.0), Vector3(1.1, 2.3, 1.4), Color("4a3225"))
 	b.box("dark", Vector3(14.31, 1.05, -29.0), Vector3(0.02, 1.8, 0.9), Color("1a1210"))
@@ -315,7 +335,7 @@ func _poles(b: MeshBatch) -> void:
 	var t := TownMap.FUSE
 	b.rod("cement", Vector3(t.x - 0.5, 0, t.y), Vector3(t.x - 0.5, 6.6, t.y), 0.13, Color("8c8a84"), 10)
 	b.lathe("metal", Vector3(t.x - 0.1, 4.1, t.y), [[0.0, 0.0], [0.28, 0.02], [0.30, 0.9], [0.24, 1.0], [0.0, 1.02]], Color("6d7673"), 16)
-	b.box("metal", Vector3(t.x - 0.32, 1.40, t.y), Vector3(0.28, 0.62, 0.44), Color("7d8a84"))
+	b.box("metal", Vector3(t.x - 0.32, 1.40, t.y), Vector3(0.28, 0.62, 0.44), Color("4d5a55"))
 	b.box("matte", Vector3(t.x - 0.17, 1.46, t.y), Vector3(0.012, 0.36, 0.28), Color("c9a62f"))
 	b.rod("dark", Vector3(t.x - 0.32, 1.7, t.y), Vector3(t.x - 0.2, 4.2, t.y), 0.022, Color("1a1b1c"), 6)
 	_spark_light.light_color = Color("a8d0ff")
@@ -347,7 +367,7 @@ func _poles(b: MeshBatch) -> void:
 		_cams.append(n)
 		_cam_leds.append(led)
 
-func _trunk(b: MeshBatch, at: Vector2, r: float, tall: float, salt: int, crown: float) -> void:
+func _trunk(b: MeshBatch, at: Vector2, r: float, tall: float, salt: int, crown: float, side: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = salt
 	# Many stems grown together, roots spilling out, branches that hold a canopy.
@@ -361,6 +381,8 @@ func _trunk(b: MeshBatch, at: Vector2, r: float, tall: float, salt: int, crown: 
 			b.rod("bark", last, next, r * lerpf(0.42, 0.26, t), Color("6d6152").darkened(rng.randf() * 0.2), 9)
 			last = next
 		b.rod("bark", Vector3(at.x, 0.45, at.y) + o * 0.9, Vector3(at.x, -0.05, at.y) + o.normalized() * r * rng.randf_range(1.5, 2.1), r * 0.15, Color("5f5547"), 7)
+		if absf(cos(a + 0.3)) < 0.45 and signf(sin(a + 0.3)) == side:
+			continue
 		var tip := last + Vector3(cos(a + 0.3) * crown * 0.72, rng.randf_range(0.6, 1.7), sin(a + 0.3) * crown * 0.72)
 		b.rod("bark", last - Vector3(0, 0.4, 0), tip, r * 0.13, Color("5f5547"), 7)
 		if r > 1.0 and i % 2 == 0:   # hanging roots
@@ -368,15 +390,17 @@ func _trunk(b: MeshBatch, at: Vector2, r: float, tall: float, salt: int, crown: 
 				var h := last.lerp(tip, 0.3 + k * 0.2)
 				b.rod("bark", h, Vector3(h.x + rng.randf_range(-0.2, 0.2), rng.randf_range(0.8, 2.4), h.z + rng.randf_range(-0.2, 0.2)), 0.016, Color("6a5f4e"), 4)
 	# The low branch the smoker favours.
-	b.rod("bark", Vector3(at.x, 3.1, at.y), Vector3(at.x, 3.15, at.y + r + 1.1), 0.26, Color("5f5547"), 9)
-	for i in 150:
-		var p := Vector3(at.x, tall + 1.2, at.y) + Vector3(rng.randfn() * crown * 0.42, rng.randfn() * 0.85, rng.randfn() * crown * 0.42)
-		b.box("leaf", p, Vector3(rng.randf_range(0.9, 1.7), 0.02, rng.randf_range(0.9, 1.7)), HEDGE.lightened(rng.randf() * 0.14), Basis.from_euler(Vector3(rng.randf_range(-0.7, 0.7), rng.randf() * TAU, rng.randf_range(-0.7, 0.7))), 0.0)
+	var limb: Array[Vector3] = [Vector3(at.x, 2.75, at.y), Vector3(at.x + 0.1, 3.05, at.y + (r + 0.5) * side), Vector3(at.x - 0.15, 3.35, at.y + (r + 1.5) * side), Vector3(at.x + 0.5, 4.1, at.y + (r + 2.4) * side)]
+	for i in 3:
+		b.rod("bark", limb[i], limb[i + 1], [0.27, 0.19, 0.10][i], Color("5f5547"), 9)
+	for i in int(46 * crown):
+		var p := Vector3(at.x, tall + 1.3, at.y) + Vector3(rng.randfn() * crown * 0.42, rng.randfn() * 0.8, rng.randfn() * crown * 0.42)
+		b.card("leaf", p, rng.randf_range(1.5, 2.6), Basis.from_euler(Vector3(rng.randf_range(-0.9, 0.9), rng.randf() * TAU, rng.randf_range(-0.9, 0.9))), Color("8fa582").darkened(rng.randf() * 0.35))
 
 func _trees(b: MeshBatch) -> void:
-	_trunk(b, TownMap.TREES[0], TownMap.TREE_R[0], 4.6, 3, 4.6)
-	_trunk(b, TownMap.TREES[1], TownMap.TREE_R[1], 4.3, 5, 3.4)
-	_trunk(b, TownMap.TREES[2], TownMap.TREE_R[2], 4.2, 8, 3.6)
+	_trunk(b, TownMap.TREES[0], TownMap.TREE_R[0], 5.6, 3, 4.6, TownMap.TREE_SIDE[0])
+	_trunk(b, TownMap.TREES[1], TownMap.TREE_R[1], 5.2, 5, 3.4, TownMap.TREE_SIDE[1])
+	_trunk(b, TownMap.TREES[2], TownMap.TREE_R[2], 5.2, 8, 3.6, TownMap.TREE_SIDE[2])
 
 func _grove(b: MeshBatch) -> void:
 	for p in TownMap.bananas():
@@ -388,14 +412,20 @@ func _grove(b: MeshBatch) -> void:
 
 func _banana_tall(b: MeshBatch, at: Vector3, salt: int) -> void:
 	var tall := 1.9 + 0.5 * absf(sin(salt * 1.7))
-	b.lathe("matte", at, [[0.14, 0.0], [0.11, tall * 0.7], [0.055, tall]], Color("4f5c39"), 9)
-	for i in 7:
-		var turn := Basis(Vector3.UP, i * 0.92 + salt)
-		var from := at + Vector3(0, tall - 0.05, 0)
-		for s in 5:
-			var t := s / 5.0
-			var p := from + turn * Vector3(0, sin(t * 2.2) * 0.55 - t * t * 0.9, t * 1.9)
-			b.box("matte", p, Vector3(0.46 * sin((t + 0.14) * 2.7), 0.008, 0.44), Color("2f5a2e").darkened(t * 0.25 + 0.08 * (i % 3)), turn * Basis(Vector3.RIGHT, t * 1.35 - 0.7), 0.0)
+	b.lathe("bark", at, [[0.15, 0.0], [0.125, tall * 0.4], [0.10, tall * 0.8], [0.05, tall]], Color("7d8a58"), 10)
+	for i in 8:
+		var turn := Basis(Vector3.UP, i * 0.81 + salt)
+		var from := at + Vector3(0, tall - 0.08, 0)
+		var pts: Array[Vector3] = []
+		var wide: Array[float] = []
+		var old := i == 0 or i == 5
+		var long := 1.7 + 0.4 * sin(salt + i * 1.9)
+		for q in 11:
+			var t := q / 10.0
+			pts.append(from + turn * Vector3(0, (sin(t * 2.1) * 0.75 - t * t * (0.9 if not old else 2.2)) * long * 0.55, t * long * (1.0 if not old else 0.55)))
+			# The wind tears the blade between its ribs.
+			wide.append(0.02 + 0.27 * pow(sin(minf(t * 1.02 + 0.03, 1.0) * PI), 0.55) * (0.72 if q % 2 else 1.0))
+		b.ribbon("matte", pts, wide, turn * Vector3.RIGHT, (Color("4d7d3c") if not old else Color("7a6a3a")).darkened(0.07 * (i % 4)), 0.22)
 
 func _clutter(b: MeshBatch) -> void:
 	_tricycle(b, Vector3(6.6, 0, -1.95))
@@ -434,8 +464,8 @@ func _edges(b: MeshBatch) -> void:
 		var p := Vector3(rng.randf_range(-36, 36), 0, -37.5 - rng.randf() * 3.0 if i % 4 == 0 else 27.0 + rng.randf() * 3.0) if on_x else Vector3(-35.0 - rng.randf() * 3.0 if i % 4 == 1 else 35.0 + rng.randf() * 3.0, 0, rng.randf_range(-36, 26))
 		var h := rng.randf_range(3.5, 7.5)
 		b.rod("bark", p, p + Vector3(rng.randf_range(-0.6, 0.6), h, rng.randf_range(-0.6, 0.6)), 0.13, Color("4d453a"), 6)
-		for k in 9:
-			b.box("leaf", p + Vector3(rng.randfn() * 1.1, h + rng.randfn() * 0.8, rng.randfn() * 1.1), Vector3(1.7, 0.02, 1.7), HEDGE.darkened(rng.randf() * 0.4), Basis.from_euler(Vector3(rng.randf_range(-0.8, 0.8), rng.randf() * TAU, rng.randf_range(-0.8, 0.8))), 0.0)
+		for k in 11:
+			b.card("leaf", p + Vector3(rng.randfn() * 1.0, h + rng.randfn() * 0.9, rng.randfn() * 1.0), rng.randf_range(1.8, 2.9), Basis.from_euler(Vector3(rng.randf_range(-1.0, 1.0), rng.randf() * TAU, rng.randf_range(-1.0, 1.0))), Color("6f8268").darkened(rng.randf() * 0.4))
 
 func _signs() -> void:
 	for s: Array in [["barangay", Vector3(-3.5, 2.62, -8.96), Vector2(4.2, 0.62), 0.0], ["kapilya", Vector3(18.0, 2.55, -22.96), Vector2(2.6, 0.46), 0.0], ["botika", Vector3(-24.5, 2.72, -8.96), Vector2(3.6, 0.55), 0.0],
@@ -489,8 +519,12 @@ func spark() -> void:
 
 ## Rain and mist stay around the eye.
 func follow(at: Vector3, delta: float) -> void:
+	# Under a roof the rain stands outside the window, or stops where there is none to see through.
+	var ground := Vector2(at.x, at.z)
+	var under := _map.roofed(ground)
 	for r in _follow:
-		r.global_position = Vector3(at.x, 4.6, at.z)
+		r.global_position = Vector3(at.x, 4.6, at.z) if not under else Vector3(0, 4.6, -9.4)
+		r.visible = not under or TownMap.in_plot(ground)
 	var tw := 1.0 - exp(-7.0 * delta)
 	for i in doors.size():
 		_door_now[i] = lerpf(_door_now[i], _door_want[i], tw)
@@ -502,6 +536,8 @@ func follow(at: Vector3, delta: float) -> void:
 		lamps[i].visible = _lamp_level > 0.02 and lamps[i].global_position.distance_squared_to(at) < 900.0
 		lamps[i].light_energy = 3.4 * _lamp_level * flick
 		(_lamp_glass[i].material_override as StandardMaterial3D).emission_energy_multiplier = 9.0 * _lamp_level * flick
+	for i in _flames.size():
+		_flames[i].light_energy = 0.9 + 0.18 * sin(t * 8.0 + i * 2.0) * sin(t * 5.1 + i)
 	_spark = maxf(0.0, _spark - delta * 1.4)
 	_spark_light.visible = _spark > 0.02
 	_spark_light.light_energy = 9.0 * _spark * (1.0 if fmod(t, 0.09) < 0.05 else 0.2)
@@ -536,7 +572,18 @@ func _weather_parts() -> void:
 	mist.visibility_aabb = AABB(Vector3(-16, -5, -16), Vector3(32, 10, 32))
 	add_child(mist)
 	mist.position.y = 0.6
+	mist.layers = 4   # Kept out of the CCTV night light.
 	_eaves()
+
+## The open barangay needs a little more sky than the view from the store did.
+func _tint() -> void:
+	super()
+	var night := 1.0 - _dawn
+	env.ambient_light_energy += 0.16 * night
+	env.fog_density = 0.034 - 0.022 * _dawn
+	env.fog_light_color = Color("1b2740").lerp(Color("c69a86"), _dawn).lerp(Color("7f93b5"), _flash * 0.5)
+	env.background_color = Color("101a2c").lerp(Color("c98f78"), _dawn).lerp(Color("8fa6cc"), _flash * 0.6)
+	_sun.light_energy += 0.24 * night
 
 func _process(delta: float) -> void:
 	super(delta)

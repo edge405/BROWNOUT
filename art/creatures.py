@@ -108,7 +108,7 @@ def lady_dress(P):
     x,y,z=P.T; Q=sym(P); t=np.clip((1.02-y)/.95,0,1); w=.105+.16*t**1.2; dp=.085+.15*t**1.2; r=np.sqrt((x/w)**2+(z/dp)**2); d=(r-1)*np.minimum(w,dp); d=np.maximum(d,y-1.02); d=np.maximum(d,.06-y)*.8
     a=np.arctan2(x,z); d=d+(.004+.020*t)*np.sin(a*11+2.0*np.sin(y*3.1))*t+.004*folds(P,4,20)
     d=U(d,ell(P,(0,1.13,.0),(.135,.17,.088)),.06); d=U(d,ell(Q,(.055,1.155,.065),(.050,.048,.035)),.04); d=U(d,cap(Q,(.03,1.29,-.01),(.140,1.255,-.01),.040,.045),.05)
-    d=U(d,ell(Q,(.170,1.265,-.01),(.060,.075,.055)),.03)                          # butterfly sleeves, soaked and fallen
+    d=U(d,ell(Q,(.142,1.225,-.006),(.082,.112,.070)),.04)                          # butterfly sleeves, soaked and fallen
     d=U(d,cap(P,(0,1.30,-.01),(0,1.40,-.01),.050,.044),.03); return S(d,(y-.10-.03*np.sin(a*7)-.02*np.sin(a*17)),.01)
 def lady_paint(v): w=step(1.315,1.335,v[:,1])[:,None]; g=(.75+.25*step(.1,.7,v[:,1]))[:,None]; return (np.ones((len(v),3),'float32')*g)*(1-w)+A(.62,.52,.47)*w
 def lady_hair(P):

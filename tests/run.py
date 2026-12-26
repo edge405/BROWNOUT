@@ -7,6 +7,7 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GODOT=os.environ.get('GODOT',r'C:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe')
 BAD=('SCRIPT ERROR','Parse Error','Compile Error','SHADER ERROR','FAILED:')
 DEAD=('Parse Error','Compile Error','Failed to load script')
+SPLIT={'flow_shift':(0,2,3,4),'flow_town':range(6)}
 LONG=('flow_shift','flow_town','unit_town','net_')      # start these first
 def run(job,limit=170):
     t=time.time(); name,_,night=job.partition('@')
@@ -25,7 +26,7 @@ def run(job,limit=170):
     return job,good,out,time.time()-t
 def jobs():
     names=sorted(os.path.basename(f)[:-3] for f in glob.glob(ROOT+'/tests/*_*.gd') if not f.endswith('town_bot.gd'))
-    js=[j for n in names for j in ([f'{n}@{k}' for k in (0,2,3,4)] if n=='flow_shift' else [n])]
+    js=[j for n in names for j in ([f'{n}@{k}' for k in SPLIT[n]] if n in SPLIT else [n])]
     return sorted(js,key=lambda j: not j.startswith(LONG))
 if __name__=='__main__':
     bad=[]; t=time.time()

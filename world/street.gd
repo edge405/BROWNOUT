@@ -166,6 +166,10 @@ func _make_rain(at: Vector3, box: Vector3, amount: int, life: float) -> void:
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Drops right against the lens would read as white bars.
+	sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	sm.distance_fade_min_distance = 0.7
+	sm.distance_fade_max_distance = 2.2
 	streak.material = sm
 	p.draw_pass_1 = streak
 	p.position = at

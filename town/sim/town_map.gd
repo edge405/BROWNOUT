@@ -57,6 +57,7 @@ const LAMPS: Array[Vector2] = [Vector2(-24, -1.5), Vector2(-12.4, -7.9), Vector2
 const LAMP_REACH := 6.0
 const TREES: Array[Vector2] = [Vector2(-20, -27), Vector2(10.0, -28.5), Vector2(-5.5, 16.5)]
 const TREE_R := [1.5, 0.8, 0.9]
+const TREE_SIDE := [1.0, 1.0, -1.0]     ## Which way the low limb points, along z.
 const LEGS: Array[Vector2] = [Vector2(-27.5, 16.0), Vector2(23.0, 23.6), Vector2(-26.5, -31.5), Vector2(28.5, -30.0), Vector2(-14.5, -31.0), Vector2(19.8, 15.2)]
 const CAMS: Array[Dictionary] = [
 	{at = Vector3(-3.6, 3.2, -1.4), look = Vector3(-13, 0.6, -4.8), name = "CAM 1  KALSADA KANLURAN", fix = Vector2(-3.9, -1.7)},
@@ -388,7 +389,7 @@ func _targets() -> void:
 			var d: Vector2 = HOUSES[i].door
 			_add("home", str(i), Vector3(d.x, 1.1, d.y + 0.45 * -HOUSES[i].face), 2.1)
 	for i in TREES.size():
-		_add("tree", str(i), Vector3(TREES[i].x, 0.5, TREES[i].y + TREE_R[i]), 3.6)
+		_add("tree", str(i), Vector3(TREES[i].x, 0.5, TREES[i].y + TREE_R[i] * TREE_SIDE[i]), 3.6)
 	for i in LEGS.size():
 		_add("legs", str(i), Vector3(LEGS[i].x, 0.7, LEGS[i].y), 2.2)
 	for i in CAMS.size():
