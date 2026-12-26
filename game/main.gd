@@ -4,6 +4,7 @@ extends Node
 var run: RunState
 var night: Night
 var screens := Screens.new()
+var town := TownFlow.new()
 var _stage: Node3D
 var _snapshot := {}
 var _pending := {}
@@ -13,14 +14,26 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(screens)
 	screens.chosen.connect(_on_chosen)
+	town.ui = screens
+	add_child(town)
 	to_title()
 	# `-- --play=story|daily|endless` skips the menu, for smoke tests of packaged builds.
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--play=") and a.trim_prefix("--play=") in ["story", "daily", "endless"]:
 			begin(a.trim_prefix("--play="), [])
+		elif a == "--play=town":
+			town.begin("town", [])
+
+## Whichever night is on screen.
+func current() -> Node:
+	return night if night else town.night
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and not event.is_echo() and night and not night.ending:
+	if event.is_action_pressed("pause") and not event.is_echo() and current() and not current().ending:
+		if town.watching:
+			town.stop_watching()
+			get_viewport().set_input_as_handled()
+			return
 		if get_tree().paused:
 			_resume()
 		else:
@@ -28,7 +41,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and night and not night.ending and not get_tree().paused and DisplayServer.get_name() != "headless" and Settings.profile == "":
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and current() and not current().ending and not get_tree().paused and DisplayServer.get_name() != "headless" and Settings.profile == "":
 		_pause()
 
 func _pause() -> void:
@@ -45,15 +58,28 @@ func to_title() -> void:
 	_drop_night()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_stage()
+	screens.title()
+
+func show_stage() -> void:
 	if not _stage:
 		_stage = TitleStage.new()
 		add_child(_stage)
-	screens.title()
+
+func clear_stage() -> void:
+	if _stage:
+		_stage.free()
+		_stage = null
+
+func refresh_stage() -> void:
+	clear_stage()
+	show_stage()
 
 func _drop_night() -> void:
 	if night:
 		night.free()
 		night = null
+	town.forget()
 	Sfx.hush()
 
 func begin(mode: String, mods: Array, seed_value := 0) -> void:
@@ -65,9 +91,7 @@ func begin(mode: String, mods: Array, seed_value := 0) -> void:
 
 func start_night() -> void:
 	_drop_night()
-	if _stage:
-		_stage.free()
-		_stage = null
+	clear_stage()
 	_snapshot = run.to_dict().duplicate(true)
 	if run.mode == "story":
 		Profile.checkpoint(run, true)
@@ -102,8 +126,7 @@ func _close_run(r: Dictionary) -> void:
 	Profile.checkpoint(null)
 	var filed := Profile.submit(run.record(ending if ending != "" else "dawn"), _official, run.practice)
 	_drop_night()
-	_stage = TitleStage.new()
-	add_child(_stage)
+	show_stage()
 	screens.game_over(ending, r, run, filed)
 
 func _achieve(r: Dictionary) -> void:
@@ -132,7 +155,11 @@ func _achieve(r: Dictionary) -> void:
 			Profile.unlock("walang_iniwan")
 
 func _on_chosen(action: String, data: Variant) -> void:
+	if action.begins_with("town_"):
+		return town.chosen(action, data)
 	match action:
+		"challenges":
+			screens.town.challenges()
 		"title":
 			to_title()
 		"title_confirm":
@@ -164,7 +191,10 @@ func _on_chosen(action: String, data: Variant) -> void:
 		"resume":
 			_resume()
 		"restart":
-			restart_night()
+			if town.night:
+				town.restart()
+			else:
+				restart_night()
 		"after_results":
 			_visit_shop()
 		"buy":
@@ -202,3 +232,6 @@ func _exit_tree() -> void:
 	Materials.release()
 	ItemMesh.release()
 	Look.release()
+	GearMesh.release()
+	Puff.release()
+	TownMap.release()

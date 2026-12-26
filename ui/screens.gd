@@ -22,6 +22,7 @@ var _page: Control
 var _mods: Array = []
 var _back := ""
 var title_mode := true
+var town := TownPages.new(self)
 
 func _ready() -> void:
 	layer = 10
@@ -44,7 +45,7 @@ func clear() -> void:
 func open() -> bool:
 	return _page != null
 
-func _new_page(shade: float, wide := 460.0, left := false) -> VBoxContainer:
+func page(shade: float, wide := 460.0, left := false) -> VBoxContainer:
 	clear()
 	_shade.visible = true
 	_shade.color = Color(0.01, 0.012, 0.02, shade)
@@ -62,13 +63,14 @@ func _new_page(shade: float, wide := 460.0, left := false) -> VBoxContainer:
 	_page = holder
 	return v
 
-func _button(to: Container, text: String, action: String, data: Variant = null, enabled := true) -> Button:
+func button(to: Container, text: String, action: String, data: Variant = null, enabled := true) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.disabled = not enabled
 	b.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 	b.set_meta("action", action)
+	b.set_meta("data", data)
 	b.mouse_entered.connect(func() -> void: if not b.disabled: b.grab_focus())
 	b.pressed.connect(func() -> void:
 		Sfx.play("ui", -4.0)
@@ -76,48 +78,59 @@ func _button(to: Container, text: String, action: String, data: Variant = null, 
 	to.add_child(b)
 	return b
 
-func _focus_first() -> void:
+func focus_first() -> void:
 	for b in _page.find_children("*", "Button", true, false):
 		if not b.disabled:
 			b.grab_focus.call_deferred()
 			return
 
-func _gap(to: Container, px: float) -> void:
+func gap(to: Container, px: float) -> void:
 	var c := Control.new()
 	c.custom_minimum_size.y = px
 	to.add_child(c)
 
-func _wrap(l: Label, w: float) -> Label:
+func para(l: Label, w: float) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = w
 	return l
+
+func scroller(inside: Control, area: Vector2) -> ScrollContainer:
+	var c := ScrollContainer.new()
+	c.custom_minimum_size = area
+	c.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	c.follow_focus = true
+	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.add_child(inside)
+	return c
 
 # --- pages
 
 func title() -> void:
 	title_mode = true
-	var v := _new_page(0.18, 400, true)
-	v.add_child(Look.label("BROWNOUT", 112, Look.PAPER, "title"))
+	var v := page(0.18, 400, true)
+	v.add_child(Look.label("BROWNOUT", 104, Look.PAPER, "title"))
 	v.add_child(Look.label("The Third Hand", 34, Look.AMBER, "hand"))
-	_gap(v, 14)
+	gap(v, 6)
 	if Profile.data.run != null:
-		_button(v, "Ituloy   ·   Night %d%s" % [int(Profile.data.run.night) + (2 if Profile.data.run.get("shop", false) else 1), "   (practice)" if Profile.data.run.get("practice", false) else ""], "continue")
-	_button(v, "Limang Gabi   ·   story, five nights", "setup", "story")
-	_button(v, "Hamon ng Araw   ·   daily seed", "setup", "daily")
-	_button(v, "Walang Umaga   ·   endless", "setup", "endless")
-	_button(v, "Mga Rekord", "records")
-	_button(v, "Settings", "settings", "title")
-	_button(v, "Quit", "quit")
-	_focus_first()
+		button(v, "Ituloy   ·   Night %d%s" % [int(Profile.data.run.night) + (2 if Profile.data.run.get("shop", false) else 1), "   (practice)" if Profile.data.run.get("practice", false) else ""], "continue")
+	if Profile.town.run != null:
+		button(v, town.saved_line(), "town_continue")
+	button(v, "Ang Baryo   ·   six nights in the barangay", "town_setup", "town")
+	button(v, "Limang Gabi   ·   five nights at the window", "setup", "story")
+	button(v, "Mga Hamon   ·   challenges", "challenges")
+	button(v, "Mga Rekord at Gantimpala", "records")
+	button(v, "Settings", "settings", "title")
+	button(v, "Quit", "quit")
+	focus_first()
 
 func setup(mode: String) -> void:
-	var v := _new_page(0.55, 640, true)
+	var v := page(0.55, 640, true)
 	var names := {"story": ["LIMANG GABI", "Five nights, each with one new rule. Three candles for all of them. Neighbours you turn away stay gone."],
 		"daily": ["HAMON NG ARAW", "One long night. Everyone who plays today meets the same visitors in the same order. Your first attempt is the official one."],
 		"endless": ["WALANG UMAGA", "Short waves that keep tightening. Dawn never comes. How long can you mind the store?"]}
 	v.add_child(Look.label(names[mode][0], 66, Look.PAPER, "title"))
-	v.add_child(_wrap(Look.label(names[mode][1], 23, Look.DIM), 620))
-	_gap(v, 8)
+	v.add_child(para(Look.label(names[mode][1], 23, Look.DIM), 620))
+	gap(v, 8)
 	var best := Look.label("", 23, Look.AMBER, "strong")
 	var factor := Look.label("", 23, Look.PAPER, "strong")
 	var refresh := func() -> void:
@@ -142,29 +155,43 @@ func setup(mode: String) -> void:
 	refresh.call()
 	v.add_child(best)
 	v.add_child(factor)
-	_gap(v, 8)
-	var start := _button(v, "Buksan ang tindahan   ·   Start", "start", mode)
-	_button(v, "Back", "title")
+	gap(v, 8)
+	var start := button(v, "Buksan ang tindahan   ·   Start", "start", mode)
+	button(v, "Back", "title" if mode == "story" else "challenges")
 	start.grab_focus.call_deferred()
+
+func set_mod(id: String, on: bool) -> void:
+	_mods.erase(id)
+	if on:
+		_mods.append(id)
 
 func mods() -> Array:
 	return _mods.duplicate()
 
-func pause() -> void:
-	var v := _new_page(0.72, 420)
+func pause(live := false) -> void:
+	var v := page(0.72, 420)
+	if live:
+		v.add_child(Look.label("SANDALI LANG", 72, Look.PAPER, "title"))
+		v.add_child(Look.label("The night goes on without you. It is shared.", 23, Look.RED))
+		gap(v, 10)
+		button(v, "Resume", "resume")
+		button(v, "Settings", "settings", "pause")
+		button(v, "Leave the night", "title_confirm")
+		focus_first()
+		return
 	v.add_child(Look.label("SANDALI LANG", 72, Look.PAPER, "title"))
 	v.add_child(Look.label("Paused", 23, Look.DIM))
-	_gap(v, 10)
-	_button(v, "Resume", "resume")
-	_button(v, "Restart this night", "restart")
+	gap(v, 10)
+	button(v, "Resume", "resume")
+	button(v, "Restart this night", "restart")
 	v.add_child(Look.label("Replaying or leaving a night midway turns the run into practice: no records.", 18, Look.DIM))
-	_button(v, "Settings", "settings", "pause")
-	_button(v, "Quit to title", "title_confirm")
-	_focus_first()
+	button(v, "Settings", "settings", "pause")
+	button(v, "Quit to title", "title_confirm")
+	focus_first()
 
 func settings(back: String) -> void:
 	_back = back
-	var v := _new_page(0.80, 660)
+	var v := page(0.80, 660)
 	v.add_child(Look.label("SETTINGS", 54, Look.PAPER, "title"))
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -202,11 +229,11 @@ func settings(back: String) -> void:
 		flags.add_child(c)
 	var h := HBoxContainer.new()
 	v.add_child(h)
-	_button(h, "Done", "settings_back", back).grab_focus.call_deferred()
-	_button(h, "Reset to defaults", "settings_reset", back)
+	button(h, "Done", "settings_back", back).grab_focus.call_deferred()
+	button(h, "Reset to defaults", "settings_reset", back)
 
 func records() -> void:
-	var v := _new_page(0.80, 900)
+	var v := page(0.86, 1060)
 	v.add_child(Look.label("MGA REKORD", 60, Look.PAPER, "title"))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 44)
@@ -227,22 +254,30 @@ func records() -> void:
 			label += "  +" + String(Modifiers.ALL[m].name if Modifiers.ALL.has(m) else m)
 		a.add_child(Look.label("%d    %s" % [r.score, label], 22, Look.PAPER, "strong"))
 		a.add_child(Look.label("streak %d,  night %d,  %d:%02d survived" % [r.streak, int(r.night) + 1, int(r.seconds) / 60, int(r.seconds) % 60], 18, Look.DIM))
-	_gap(a, 8)
+	gap(a, 8)
 	a.add_child(Look.label("Endings seen  %d / %d" % [Profile.data.endings.size(), ENDINGS.size()], 22, Look.AMBER, "strong"))
 	var b := VBoxContainer.new()
-	b.add_theme_constant_override("separation", 0)
+	b.add_theme_constant_override("separation", 6)
 	h.add_child(b)
 	b.add_child(Look.label("Achievements  %d / %d" % [Profile.data.achievements.size(), Profile.ACHIEVEMENTS.size()], 25, Look.AMBER, "strong"))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 0)
 	for id: String in Profile.ACHIEVEMENTS:
 		var got: bool = id in Profile.data.achievements
 		var line: Array = Profile.ACHIEVEMENTS[id]
-		b.add_child(Look.label("%s   %s" % [line[0], line[1]], 20, Look.PAPER if got else Color(Look.DIM, 0.55)))
-	_gap(v, 6)
-	_button(v, "Back", "title")
-	_focus_first()
+		list.add_child(Look.label("%s   %s" % [line[0], line[1]], 20, Look.PAPER if got else Color(Look.DIM, 0.55)))
+	b.add_child(scroller(list, Vector2(600, 400)))
+	gap(v, 4)
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	button(row, "Ang Baryo: boards and replays", "town_boards")
+	button(row, "Mga Papel", "town_journal", "records")
+	button(row, "Ayos ng tindahan", "town_looks")
+	button(row, "Back", "title")
+	focus_first()
 
 func results(r: Dictionary, run: RunState, last: bool) -> void:
-	var v := _new_page(0.62, 560)
+	var v := page(0.62, 560)
 	v.add_child(Look.label("UMAGA NA", 72, Look.PAPER, "title"))
 	v.add_child(Look.label(r.title, 24, Look.DIM))
 	var row := HBoxContainer.new()
@@ -258,32 +293,32 @@ func results(r: Dictionary, run: RunState, last: bool) -> void:
 		v.add_child(Look.label("Malinis. A flawless night relights a candle." if run.mode != "endless" else "Malinis. A flawless wave.", 23, Look.AMBER, "strong"))
 	if r.tally.turned_away > 0:
 		v.add_child(Look.label("Neighbours lost this run: %d of 3" % run.lost.size(), 23, Look.RED, "strong"))
-	_gap(v, 8)
-	_button(v, "Continue", "after_results", last)
-	_focus_first()
+	gap(v, 8)
+	button(v, "Continue", "after_results", last)
+	focus_first()
 
 func boons(run: RunState) -> void:
-	var v := _new_page(0.70, 640)
+	var v := page(0.70, 640)
 	v.add_child(Look.label("PAMANA NI LOLA", 60, Look.PAPER, "title"))
 	v.add_child(Look.label("One thing before dark. You have P%d." % run.pesos, 24, Look.DIM))
-	_gap(v, 6)
+	gap(v, 6)
 	for id in Boons.offer(hash([run.run_seed, run.night]), run.boons, run.candles):
 		var b: Dictionary = Boons.ALL[id]
-		_button(v, "%s   P%d\n%s" % [b.name, b.cost, b.en], "buy", id, run.pesos >= int(b.cost))
-	_button(v, "Save the money", "buy", "")
-	_focus_first()
+		button(v, "%s   P%d\n%s" % [b.name, b.cost, b.en], "buy", id, run.pesos >= int(b.cost))
+	button(v, "Save the money", "buy", "")
+	focus_first()
 
 func game_over(ending: String, r: Dictionary, run: RunState, filed: Dictionary) -> void:
 	var good := ending in ["home", "caught"]
-	var v := _new_page(0.88, 700)
+	var v := page(0.88, 700)
 	var e: Array = ENDINGS.get(ending, ["UMAGA NA", "The night is over. The street is wet and ordinary."])
 	v.add_child(Look.label(e[0], 68, Look.PAPER if good or r.failed == "" else Look.RED, "title"))
-	v.add_child(_wrap(Look.label(e[1], 25, Look.PAPER), 680))
+	v.add_child(para(Look.label(e[1], 25, Look.PAPER), 680))
 	if r.failed != "" and r.tally.has("last_tell"):
-		v.add_child(_wrap(Look.label("Remember: " + Nights.TELLS[r.tally.last_tell].en, 23, Look.AMBER, "strong"), 680))
+		v.add_child(para(Look.label("Remember: " + Nights.TELLS[r.tally.last_tell].en, 23, Look.AMBER, "strong"), 680))
 	elif r.failed == "tiktik":
-		v.add_child(_wrap(Look.label("Remember: faint ticking is close. Look up when it goes quiet.", 23, Look.AMBER, "strong"), 680))
-	_gap(v, 8)
+		v.add_child(para(Look.label("Remember: faint ticking is close. Look up when it goes quiet.", 23, Look.AMBER, "strong"), 680))
+	gap(v, 8)
 	v.add_child(Look.label("%d" % run.score(), 78, Look.AMBER, "title"))
 	var note := "Previous best %d" % filed.previous
 	if filed.new_best:
@@ -296,10 +331,10 @@ func game_over(ending: String, r: Dictionary, run: RunState, filed: Dictionary) 
 	elif run.mode == "daily":
 		v.add_child(Look.label("Official attempt for today." if filed.official else ("Extra attempt. Today's official score: " + (str(Profile.daily_official(run.run_seed, run.mods)) if Profile.daily_official(run.run_seed, run.mods) >= 0 else "abandoned")), 21, Look.DIM))
 	v.add_child(Look.label("Longest streak %d    Night %d    %d:%02d on shift" % [run.acc.best_streak, run.night + 1, int(run.clock) / 60, int(run.clock) % 60], 22, Look.DIM))
-	_gap(v, 8)
-	_button(v, "Isa pa   ·   Again", "again")
-	_button(v, "Title", "title")
-	_focus_first()
+	gap(v, 8)
+	button(v, "Isa pa   ·   Again", "again")
+	button(v, "Title", "title")
+	focus_first()
 
 func _announce(id: String) -> void:
 	var p := PanelContainer.new()

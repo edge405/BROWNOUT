@@ -46,6 +46,7 @@ const ENDINGS := {
 	"manananggal": ["MULA SA ITAAS", "You heard the wings. You thought there was time to cross the road."],
 	"kapre": ["ANG MAY-ARI NG PUNO", "Ash falls on the leaves like snow. He did warn you. He always does."],
 	"quota": ["SARADO", "No sales, no fuel, no candles. The dark does not need to break in."],
+	"dawn": ["UMAGA NA", "The rain thins out. The street is wet and ordinary, and the store is still yours."],
 	"debt": ["LUBOG SA UTANG", "The stall was never yours. The captain is very kind about it when he takes the keys."],
 }
 
@@ -55,7 +56,7 @@ const TEXTS := [
 		[95.0, "Lola Lina", "'Pag dumaan sa malaking puno, mag-tabi-tabi po ka. Pindutin ang X.", "If you pass the big trees, say tabi-tabi po. Press X."]],
 	[[3.0, "Ate Joy", "May babaeng naka-puti sa kalsada. Nawawala siya 'pag inilawan ko.", "There is a woman in white on the road. She disappears when I shine a light on her."],
 		[60.0, "Lola Lina", "Kung may umiiyak, patayin mo ang ilaw mo. Tingnan mo siya.", "If you hear weeping, put out your light. Look at her."]],
-	[[3.0, "Totoy", "Kuya ate, may malaking aso sa likod ng court. Wala namang aso doon.", "There is a big dog behind the court. Nobody there owns a dog."],
+	[[3.0, "Totoy", "Uy, may malaking aso sa likod ng court. Wala namang aso doon.", "There is a big dog behind the court. Nobody there owns a dog."],
 		[40.0, "Lola Lina", "Lagyan mo ng tabla ang pinto sa likod. Hawakan at pindutin ang R.", "Bar the back door. Hold a plank and press R near it."],
 		[120.0, "Lola Lina", "Huwag kang laging magtago sa iisang lugar. Natututo 'yan.", "Do not always hide in the same place. It learns."]],
 	[[3.0, "Boyet", "Pre, tatlong beses na 'kong dumaan sa bahay namin. Iisa lang ang kanto.", "I have walked past my own house three times. There is only one corner."],
@@ -143,3 +144,11 @@ static func ending(run: TownRun) -> String:
 	if truth: return "katotohanan"
 	if broken: return "putol"
 	return "mag_isa" if run.lost.size() >= 3 else "isa_pa"
+
+## The page shown when a run is over. Causes the simulation knows are mapped to endings here.
+static func ending_id(cause: String) -> String:
+	var id: String = {"alone": "mag_isa"}.get(cause, cause)
+	return id if ENDINGS.has(id) else "tatlo"
+
+static func is_good(id: String) -> bool:
+	return id in ["liwayway", "hustisya", "pahinga", "katotohanan", "putol", "isa_pa", "dawn"]

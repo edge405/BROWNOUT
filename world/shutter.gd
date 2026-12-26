@@ -5,6 +5,7 @@ extends Node3D
 const OPEN_Y := 2.98
 const SHUT_Y := 1.68
 var closed := false
+var paint := Color("86a09a")
 var _panel := Node3D.new()
 var _shake := 0.0
 
@@ -12,9 +13,9 @@ func _ready() -> void:
 	add_child(_panel)
 	_panel.position = Vector3(0, OPEN_Y, -0.20)
 	var b := MeshBatch.new()
-	b.box("gi", Vector3.ZERO, Vector3(2.60, 1.34, 0.018), Color("86a09a"), Basis.IDENTITY, 0.0)
+	b.box("gi", Vector3.ZERO, Vector3(2.60, 1.34, 0.018), paint, Basis.IDENTITY, 0.0)
 	for i in 14:
-		b.box("metal", Vector3(0, -0.64 + i * 0.098, 0.012), Vector3(2.60, 0.018, 0.016), Color("6d827c"))
+		b.box("metal", Vector3(0, -0.64 + i * 0.098, 0.012), Vector3(2.60, 0.018, 0.016), paint.darkened(0.19))
 	b.box("wood", Vector3(0, -0.66, 0.012), Vector3(2.62, 0.05, 0.05), Color("7d4f35"))
 	b.commit(_panel)
 

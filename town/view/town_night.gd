@@ -41,6 +41,7 @@ func _init(from: Session, state: TownRun, settings: Dictionary, as_hunter := fal
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	store.town = true
+	store.looks = TownLooks.clean(Profile.town.looks, Profile.data.achievements)
 	add_child(scape)
 	add_child(store)
 	add_child(eye)

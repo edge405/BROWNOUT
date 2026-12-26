@@ -16,6 +16,7 @@ const BAYS := {
 const WOODS := ["84664a", "775a40", "8e7052", "7e6246", "6d533b"]
 
 var town := false            ## In the barangay the yard has a gate and the back door really shuts.
+var looks := TownLooks.DEFAULTS   ## Earned decoration.
 var shutter: Shutter
 var stock: Stock
 var altar: Altar
@@ -31,8 +32,10 @@ var _fan_speed := 0.0
 
 func _ready() -> void:
 	_rng.seed = 5120
+	_wall = Color(TownLooks.PAINT[looks.paint].wall)
 	var b := MeshBatch.new()
 	_shell(b)
+	_charm(b)
 	_counter(b)
 	_shelves(b)
 	_clutter(b)
@@ -42,6 +45,7 @@ func _ready() -> void:
 	if not town:
 		_bodies()
 	shutter = Shutter.new()
+	shutter.paint = Color(TownLooks.PAINT[looks.paint].metal)
 	add_child(shutter)
 	stock = Stock.new()
 	add_child(stock)
@@ -58,6 +62,8 @@ func _ready() -> void:
 		gaps.append(g)
 	_lamp()
 
+var _wall := Color("64877b")
+
 func _wood(k := -1) -> Color:
 	return Color(WOODS[_rng.randi_range(0, 4) if k < 0 else k])
 
@@ -66,13 +72,13 @@ func _shell(b: MeshBatch) -> void:
 	# Side walls: painted plywood over hollow blocks, with battens.
 	for side: float in [-1.0, 1.0]:
 		b.box("block", Vector3(side * 3.27, 0.5, 2.4), Vector3(0.14, 1.0, 5.3), Color("b9b4a8"), Basis.IDENTITY, 0.0)
-		b.box("paint", Vector3(side * 3.27, 1.96, 2.4), Vector3(0.12, 1.92, 5.3), Color("64877b"), Basis.IDENTITY, 0.0)
+		b.box("paint", Vector3(side * 3.27, 1.96, 2.4), Vector3(0.12, 1.92, 5.3), _wall, Basis.IDENTITY, 0.0)
 		for i in 5:
 			b.box("wood", Vector3(side * 3.19, 1.96, 0.25 + i * 1.18), Vector3(0.035, 1.92, 0.07), _wood())
 	# Back wall around the door.
-	b.box("paint", Vector3(-0.92, 1.46, ROOM_Z + 0.06), Vector3(4.74, 2.92, 0.12), Color("6d9484"), Basis.IDENTITY, 0.0)
-	b.box("paint", Vector3(2.83, 1.46, ROOM_Z + 0.06), Vector3(0.86, 2.92, 0.12), Color("6d9484"), Basis.IDENTITY, 0.0)
-	b.box("paint", Vector3(1.925, 2.52, ROOM_Z + 0.06), Vector3(0.96, 0.8, 0.12), Color("6d9484"), Basis.IDENTITY, 0.0)
+	b.box("paint", Vector3(-0.92, 1.46, ROOM_Z + 0.06), Vector3(4.74, 2.92, 0.12), _wall.lightened(0.05), Basis.IDENTITY, 0.0)
+	b.box("paint", Vector3(2.83, 1.46, ROOM_Z + 0.06), Vector3(0.86, 2.92, 0.12), _wall.lightened(0.05), Basis.IDENTITY, 0.0)
+	b.box("paint", Vector3(1.925, 2.52, ROOM_Z + 0.06), Vector3(0.96, 0.8, 0.12), _wall.lightened(0.05), Basis.IDENTITY, 0.0)
 	for x: float in [DOOR.x - 0.04, DOOR.y + 0.04]:
 		b.box("wood", Vector3(x, 1.07, ROOM_Z + 0.05), Vector3(0.08, 2.14, 0.19), _wood(1))
 	b.box("wood", Vector3(1.925, 2.16, ROOM_Z + 0.05), Vector3(1.12, 0.09, 0.19), _wood(1))
@@ -80,10 +86,10 @@ func _shell(b: MeshBatch) -> void:
 		b.box("paint", Vector3(1.40, 1.05, 5.55), Vector3(0.045, 2.05, 0.90), Color("4c6e78"))
 	# Front wall around the window.
 	for side: float in [-1.0, 1.0]:
-		b.box("paint", Vector3(side * 2.27, 1.95, -0.05), Vector3(1.96, 1.96, 0.12), Color("64877b"), Basis.IDENTITY, 0.0)
+		b.box("paint", Vector3(side * 2.27, 1.95, -0.05), Vector3(1.96, 1.96, 0.12), _wall, Basis.IDENTITY, 0.0)
 		b.box("wood", Vector3(side * 1.31, 1.66, -0.04), Vector3(0.10, 1.40, 0.20), _wood(4))
 		b.box("block", Vector3(side * 2.4, 0.48, -0.30), Vector3(1.9, 0.96, 0.12), Color("a8a49a"), Basis.IDENTITY, 0.0)
-	b.box("paint", Vector3(0, 2.66, -0.05), Vector3(2.72, 0.56, 0.12), Color("64877b"), Basis.IDENTITY, 0.0)
+	b.box("paint", Vector3(0, 2.66, -0.05), Vector3(2.72, 0.56, 0.12), _wall, Basis.IDENTITY, 0.0)
 	b.box("wood", Vector3(0, 2.37, -0.04), Vector3(2.74, 0.10, 0.20), _wood(4))
 	b.box("block", Vector3(0, 0.48, -0.30), Vector3(3.0, 0.96, 0.10), Color("a8a49a"), Basis.IDENTITY, 0.0)
 	# Grille across the top of the opening, clear of faces and hands.
@@ -95,6 +101,43 @@ func _shell(b: MeshBatch) -> void:
 	for i in 7:
 		b.box("wood", Vector3(0, 2.80, -0.55 + i * 0.95), Vector3(6.6, 0.12, 0.06), _wood(4))
 	_roof(b, Rect2(-3.35, -1.15, 6.7, 6.35), 2.93)
+
+## One keepsake hung inside the window frame, clear of faces, hands and the ledger.
+func _charm(b: MeshBatch) -> void:
+	var at := Vector3(1.12, 2.30, 0.12)
+	if looks.charm != "wala":
+		b.rod("metal", at, at - Vector3(0, 0.10, 0), 0.0025, Color("8a8478"), 5)
+	match looks.charm:
+		"rosaryo":
+			for i in 27:
+				var a := lerpf(-PI * 0.5, PI * 1.5, i / 27.0)
+				b.lathe("matte", at + Vector3(cos(a) * 0.055, -0.21 - sin(a) * 0.10, 0), [[0.0, -0.007], [0.008, 0.0], [0.0, 0.007]], Color("5a2f1e"), 6)
+			b.box("metal", at - Vector3(0, 0.37, 0), Vector3(0.012, 0.09, 0.008), Color("b89a4a"))
+			b.box("metal", at - Vector3(0, 0.355, 0), Vector3(0.05, 0.012, 0.008), Color("b89a4a"))
+		"parol":
+			for i in 5:
+				var a := TAU * i / 5.0 + PI * 0.5
+				var c := at - Vector3(0, 0.27, 0)
+				var tip := c + Vector3(cos(a), sin(a), 0) * 0.17
+				for s: float in [-1.0, 1.0]:
+					var inner := c + Vector3(cos(a + s * PI / 5.0), sin(a + s * PI / 5.0), 0) * 0.07
+					b.rod("glow", inner, tip, 0.006, Color("ffb648") if i % 2 else Color("e8563f"), 5)
+					b.rod("glow", inner, c + Vector3(0, 0, 0.03 * s), 0.003, Color("ffd98a"), 5)
+			for s: float in [-1.0, 1.0]:
+				b.rod("matte", at + Vector3(s * 0.10, -0.40, 0), at + Vector3(s * 0.11, -0.52, 0), 0.007, Color("e9dcc0"), 5)
+		"kampanilya":
+			b.box("wood", at - Vector3(0, 0.11, 0), Vector3(0.16, 0.014, 0.05), _wood(1))
+			for i in 6:
+				var x := -0.066 + i * 0.0264
+				var drop := 0.16 + 0.05 * absf(sin(i * 2.1))
+				b.rod("metal", at + Vector3(x, -0.11, 0), at + Vector3(x, -0.11 - drop, 0), 0.0012, Color("a8a294"), 4)
+				for j in 3:
+					b.lathe("plastic", at + Vector3(x, -0.13 - drop * (j + 1) / 3.0, 0), [[0.0, -0.002], [0.017, 0.0], [0.0, 0.002]], Color("ddd6c4"), 9, Basis(Vector3.RIGHT, PI * 0.5))
+		"sungay":
+			for i in 9:
+				var x := (i - 4) * 0.006
+				b.rod("matte", at + Vector3(x * 0.5, -0.12, 0), at + Vector3(x * 2.2, -0.40 - 0.03 * sin(i * 3.0), 0.01 * sin(i)), 0.005, Color("1c1512"), 5)
+			b.tube("matte", at - Vector3(0, 0.13, 0), 0.018, 0.035, Color("a3281f"))
 
 func _roof(b: MeshBatch, area: Rect2, y: float) -> void:
 	const STEP := 0.45

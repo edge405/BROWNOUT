@@ -12,6 +12,9 @@ var goal := Vector2.INF
 var trails: Array = []       ## From TownSim.trails.
 var reveal := 1.0            ## 0..1 of the night, for playback.
 var labels := true
+var marks: Array = []        ## Log events with x, z, t and k, shown once the playback reaches them.
+var length := 1.0
+const BAD := ["harm", "folk_lost", "turned_away", "walked_off", "wrong_item"]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -29,7 +32,9 @@ func _box(r: Rect2, c: Color, fill := true) -> void:
 func _word(p: Vector2, text: String, px := 15, c := INK) -> void:
 	var f := Look.font("hand")
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string(f, _spot(p) - Vector2(w * 0.5, -px * 0.3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+	var at := _spot(p) - Vector2(w * 0.5, -px * 0.3)
+	at.x = clampf(at.x, 5.0, size.x - w - 5.0)
+	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
@@ -56,12 +61,25 @@ func _draw() -> void:
 			var h: Dictionary = TownMap.HOUSES[i]
 			_word((h.rect as Rect2).get_center(), {"berto": "Berto", "nena": "Nena", "dado": "Dado", "ising": "Ising", "tess": "Tess", "joy": "Joy", "boyet": "Boyet", "botika": "Botika", "barbero": "Barbero", "kap": "Kapitan"}[h.id], 13)
 	_trails()
+	_marks()
 	if goal != Vector2.INF:
 		draw_arc(_spot(goal), 9.0 + 2.0 * sin(Time.get_ticks_msec() * 0.005), 0, TAU, 24, Color("b23a2a"), 3.0)
 	if me != Vector2.INF:
 		var at := _spot(me)
 		var f := Vector2(-sin(heading), -cos(heading))
 		draw_colored_polygon(PackedVector2Array([at + f * 11.0, at + f.orthogonal() * 6.0 - f * 6.0, at - f * 3.0, at - f.orthogonal() * 6.0 - f * 6.0]), Color("b23a2a"))
+
+func _marks() -> void:
+	for e: Dictionary in marks:
+		if not e.has("x") or float(e.t) > reveal * length or float(e.x) == 0.0 and float(e.z) == 0.0:
+			continue
+		var p := _spot(Vector2(e.x, e.z))
+		if e.k in BAD:
+			for d: Vector2 in [Vector2(6, 6), Vector2(-6, 6)]:
+				draw_line(p - d, p + d, Color("b23a2a"), 3.0)
+		else:
+			draw_circle(p, 4.5, Color("3f7d4c"))
+			draw_arc(p, 4.5, 0, TAU, 16, INK, 1.0)
 
 func _trails() -> void:
 	var last := {}
@@ -72,7 +90,7 @@ func _trails() -> void:
 			var key := str(r[0]) + str(r[1])
 			var p := Vector2(r[2], r[3])
 			here[key] = p
-			var c: Color = [Color("1f5fa8"), Color("2f7a45")][int(r[1]) % 2] if int(r[0]) == 0 else HUES.get(r[1], INK)
+			var c: Color = [Color("1f5fa8"), Color("2f7a45")][(int(r[1]) - 1) % 2] if int(r[0]) == 0 else HUES.get(r[1], INK)
 			if last.has(key) and (last[key] as Vector2).distance_to(p) < 9.0:
 				draw_line(_spot(last[key]), _spot(p), Color(c, 0.75), 2.0, true)
 			if i == n - 1:

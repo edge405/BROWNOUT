@@ -11,6 +11,7 @@ var aim := {}
 var slot := 0
 var hunter := false
 var auto: Callable           ## Tests and demos may drive instead of the keyboard: func(snapshot) -> Cmd
+var replaying := false       ## Watching a tape: the mouse and keys do nothing.
 var _edges := 0
 var _shown := "?"
 var _fall := 0.0
@@ -36,7 +37,7 @@ func _process(_delta: float) -> void:
 	pass
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not active:
+	if not active or replaying:
 		return
 	if event is InputEventMouseMotion:
 		super(event)

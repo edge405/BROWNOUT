@@ -38,6 +38,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_score_before = run.acc.score
 	add_child(street)
+	store.looks = TownLooks.clean(Profile.town.looks, Profile.data.achievements)
 	add_child(store)
 	add_child(player)
 	hud = Hud.new()

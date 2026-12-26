@@ -16,8 +16,23 @@ const ACHIEVEMENTS := {
 	"walang_iniwan": ["Walang Iniwan", "Finish the story without turning a neighbour away."],
 	"lampas": ["Lampas Hatinggabi", "Survive five waves of Walang Umaga."],
 	"hamon": ["Hamon ng Araw", "Finish a daily challenge."],
+	"baryo_1": ["Unang Gabi sa Baryo", "Live through a night in the barangay."],
+	"baryo_6": ["Anim na Gabi", "Keep the store open for all six barangay nights."],
+	"tagahatid": ["Tagahatid", "Make five deliveries in one run."],
+	"kaharap": ["Kaharap", "Look at the White Lady until she fades."],
+	"hindi_tumakbo": ["Hindi Tumakbo", "Stand still while the Tikbalang charges."],
+	"nagtapon": ["Ang Naiwan", "Salt the half the Manananggal left behind."],
+	"kumpare": ["Kumpare", "Share tobacco with the Kapre."],
+	"imbestigador": ["Imbestigador", "Find all five proofs, over any number of runs."],
+	"ligtas": ["Ligtas ang Lahat", "Finish the barangay without losing a neighbour."],
+	"liwayway": ["Bukang-liwayway", "Set everything right."],
+	"bangungot": ["Gising Pa", "Survive a nightmare of threat 20 or more."],
+	"linggo": ["Hamon ng Baryo", "Survive a weekly challenge."],
+	"magkasama": ["Magkasama", "Reach dawn with a second storekeeper."],
+	"gutom": ["Gutom", "Win a night as the Aswang."],
 }
 
+var town: TownBook
 var data := {best = {}, daily = {}, achievements = [], endings = [], started = [], run = null}
 
 func _enter_tree() -> void:
@@ -27,6 +42,7 @@ func path() -> String:
 	return "user://%sprofile.json" % Settings.profile
 
 func load_file() -> void:
+	town = TownBook.new("user://%stown.json" % Settings.profile)
 	data = {best = {}, daily = {}, achievements = [], endings = [], started = [], run = null}
 	if not FileAccess.file_exists(path()):
 		return

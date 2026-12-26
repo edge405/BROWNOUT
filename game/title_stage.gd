@@ -9,6 +9,7 @@ var _visitor := Visitor.new()
 func _ready() -> void:
 	var street := Street.new()
 	var store := Store.new()
+	store.looks = TownLooks.clean(Profile.town.looks, Profile.data.achievements)
 	add_child(street)
 	add_child(store)
 	street.set_town_power(false)

@@ -3,6 +3,8 @@ extends HudBase
 ## Interface for barangay nights. Reads snapshots only.
 
 var night: TownNight
+var watching := false
+var watch_speed := 1.0
 var _lens := ColorRect.new()
 var _map := TownMapCard.new()
 var _goal := Look.label("", 22, Look.GREEN, "strong")
@@ -89,6 +91,8 @@ func _process(delta: float) -> void:
 	if not s.delivery.is_empty() and not night.hunter:
 		_goal.text = "Ihatid: %s kay %s   %ds" % [Gear.describe(s.delivery.item), People.get_person(s.delivery.who).name, int(s.delivery.left)]
 	_show_prompt(night.prompt(), english)
+	if watching:
+		_prompt.text = "PINAPANOOD   x%d        E  speed        Esc  leave" % int(watch_speed)
 	_notes.visible = Input.is_action_pressed("notes") and not night.ending
 	_goal.visible = not _notes.visible
 	if _notes.visible:
