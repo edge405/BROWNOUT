@@ -13,6 +13,7 @@ var pesos_tonight := 0
 var ending := false
 var failed := ""
 var lola_answer := ""
+var watcher := LaneWatcher.new()
 var tally := {served = 0, caught = 0, turned_away = 0, mistakes = 0, warded = 0, generator = false, tells = {}}
 
 var store := Store.new()
@@ -56,6 +57,7 @@ func _ready() -> void:
 	window.setup(self)
 	street.set_town_power(power.model.grid)
 	store.altar.set_lit(run.candles)
+	add_child(watcher)
 	refresh_ledger()
 	_shelves()
 	player.interacted.connect(func(t: Interactable) -> void: t.act.call())
@@ -153,6 +155,7 @@ func _process(delta: float) -> void:
 	Sfx.loop("rain_roof", 0.0 if inside else -4.0)
 	Sfx.loop("rain_street", -9.0 if inside else -1.0)
 	Sfx.loop("radio", -10.0 if power.model.bulb_lit() and _radio_on else -60.0, store.radio_at, "Music")
+	watcher.update(player, window.index, window.idle() and not roof.busy(), run.night, delta)
 	_mail()
 	_coach()
 	if power.model.grid and window.index >= 1 and window.idle() and window.timer < config.gap - 1.2:

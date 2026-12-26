@@ -1,8 +1,9 @@
 class_name AswangBeing
 extends Being
 ## The one that wears faces. It buys from your window, begs in the lane, runs as a dog, and remembers
-## where you hide. Warnings: a neighbour who breaks a rule, a howl before every chase. Weak to salt,
-## the stingray whip, a barred door, and light, which slows it.
+## where you hide. Sometimes it follows before it howls, and only moves while your back is turned.
+## Warnings: a neighbour who breaks a rule, paws behind you, a howl before every chase. Weak to salt,
+## the stingray whip, a barred door, and light, which slows it and ruins an ambush.
 
 const PACE := 4.0
 
@@ -18,6 +19,7 @@ var face_id := ""            ## Neighbour it wears while luring.
 var tell := ""
 var _pound := 0.0
 var _climb := 0.0
+var _lit := 0.0
 
 func setup(sim: TownSim, power: int) -> void:
 	super(sim, power)
@@ -58,7 +60,7 @@ func tick(sim: TownSim, dt: float) -> void:
 	if state == "guest":
 		guest_leaves(sim, false)
 	timer -= dt
-	if state in ["prowl", "stalk", "search"]:
+	if state in ["prowl", "search"]:
 		_sense(sim, dt)
 	match state:
 		"rest":
@@ -95,6 +97,8 @@ func tick(sim: TownSim, dt: float) -> void:
 			if timer <= 0.0:
 				set_state("rest", 8.0)
 				pos = _den(sim)
+		"stalk":
+			_stalk(sim, dt)
 		"howl":
 			var k := keeper(sim)
 			if k:
@@ -170,11 +174,42 @@ func _sense(sim: TownSim, dt: float) -> void:
 		last_seen = best.pos
 		if suspicion >= 1.0:
 			if sim.permit(self):
-				_howl(sim, best, 1.15 - 0.07 * level)
+				if state == "prowl" and level >= 2 and pos.distance_to(best.pos) > 5.0 and not best.beam() and sim.rng.randf() < 0.45:
+					suspicion = 0.0
+					victim = ""
+					set_state("stalk", sim.rng.randf_range(9.0, 17.0))
+					hunting = true
+					prey = best.id
+					_lit = 0.0
+				else:
+					_howl(sim, best, 1.15 - 0.07 * level)
 			else:
 				suspicion = 0.9
 	else:
 		suspicion = maxf(0.0, suspicion - dt * 0.35)
+
+## Comes closer whenever you are not looking. Turning your lamp on it ends the game early, for points.
+func _stalk(sim: TownSim, dt: float) -> void:
+	var k := keeper(sim)
+	if not k or not k.exposed() or TownMap.in_store(k.pos):
+		hunting = false
+		prey = -1
+		last_seen = pos if not k else k.pos
+		return set_state("prowl", 12.0)
+	var d := pos.distance_to(k.pos)
+	face(k.pos, dt)
+	if beamed(sim, k, 13.0, 13.0):
+		_lit += dt
+		if _lit > 0.55:
+			sim.tell("stalk_broken", pos)
+			sim.score("warded", {how = "lingon"}, k)
+			return _flee(sim)
+	if k.angle_to(Vector3(pos.x, 0.9, pos.y)) < 42.0 and sim.sight(pos, k.pos):
+		stop()
+	else:
+		walk_to(sim, k.pos, 3.0 + 0.12 * level, dt, 1.0)
+	if d < 4.2 or timer <= 0.0 or blocked >= 0:
+		_howl(sim, k, 1.30)
 
 func _howl(sim: TownSim, k: Keeper, wind_up: float) -> void:
 	suspicion = 0.0

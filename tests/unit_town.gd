@@ -9,7 +9,7 @@ func ok(v: bool, what: String) -> void:
 	checks += 1
 	if not v: failed += 1; printerr("FAILED: ", what)
 func _initialize() -> void:
-	for f: Callable in [geometry, commands, doors_and_hides, store, fairness, kapre, white, tiktik, tikbalang, manananggal, aswang, neighbours, mercy, omens, economy, story, versus, partners, determinism]: f.call()
+	for f: Callable in [geometry, commands, doors_and_hides, store, fairness, kapre, white, tiktik, tikbalang, manananggal, stalking, aswang, neighbours, mercy, omens, economy, story, versus, partners, determinism]: f.call()
 	print("%s unit_town: %d checks, %d failed" % ["PASS" if failed == 0 else "FAIL", checks, failed]); quit(1 if failed else 0)
 func fresh(beings := {}, night := 0, extra := {}, players := [1]) -> void:
 	var r := TownRun.begin("town", 5); r.night = night; var c := TownNights.for_run(r);
@@ -144,6 +144,13 @@ func manananggal() -> void:
 	k.pos = b.pos + Vector2(0, 1.8); k.give("pagi", 3); aim(Vector3(b.pos.x, 0.9, b.pos.y)); press(Cmd.APPLY); ok(b.state == "rest" and k.bag[0][1] == 2, "the whip reaches her when low, and wears"); k.pos = Vector2(-9, -5); b.timer = 0.0; play(16.0); ok(sim.run.candles == 2, "standing on the mark does not")
 	k.bag = [["asin", 1]]; k.safe = 0.0; k.pos = TownMap.LEGS[b.legs] + Vector2(0, 1.2); k.pos = sim.map.slide(k.pos, Vector2.ZERO, 0.24); use("legs:%d" % b.legs); ok(b.gone and got.has("legs_salted"), "salt on the lower half ends her night")
 	fresh({"manananggal": 4}); b = being(); b.timer = 0.0; play(0.1); k.pos = TownMap.WAKE; b.timer = 0.0; play(60.0, null, "folk_taken"); ok(got.has("roof_scratch") and got.has("folk_taken") and sim.run.lost.size() == 1, "sheltered, she takes a neighbour instead")
+func stalking() -> void:
+	# It gains ground only behind your back, and a lamp turned on it ends the ambush.
+	fresh({"aswang": 3}, 2, {folk_prey = false}); var b := being() as AswangBeing; k.pos = Vector2(-9, -5); b.pos = Vector2(2, -5); b.set_state("stalk", 30.0); b.prey = k.id; b.hunting = true
+	aim(Vector3(2, 0.9, -5)); play(1.0); var d := b.pos.distance_to(k.pos); ok(d > 10.8 and b.state == "stalk", "a stalker watched stands still (%.1f)" % d)
+	aim(Vector3(-20, 0.9, -5)); play(1.2); ok(b.pos.distance_to(k.pos) < d - 2.0, "and comes on when you turn away")
+	k.light = true; k.battery = 1.0; aim(Vector3(b.pos.x, 0.9, b.pos.y)); ok(play(2.0, null, "stalk_broken") and b.state == "flee", "light sends it off")
+	b.set_state("stalk", 30.0); b.prey = k.id; b.hunting = true; b.pos = Vector2(-2, -5); k.light = false; aim(Vector3(-20, 0.9, -5)); ok(play(4.0, null, "howl") and b.state == "howl", "ignored, it howls before it runs")
 func aswang() -> void:
 	fresh({"aswang": 3}, 2, {folk_prey = false}); var b := being() as AswangBeing; k.pos = Vector2(-9, -5); b.pos = Vector2(-2, -5); b.set_state("prowl", 30.0); b.yaw = PI * 0.5; b.last_seen = k.pos; ok(play(4.0, null, "howl"), "it howls first"); play(6.0); ok(sim.run.candles == 2, "and catches who stands there")
 	k.safe = 0.0; k.pos = Vector2(-9, -5); sim.calm = 0.0; b.pos = Vector2(-5, -5); b._howl(sim, k, 0.1); play(0.3); ok(b.state == "chase", "chase"); k.give("asin"); aim(Vector3(b.pos.x, 0.8, b.pos.y)); press(Cmd.APPLY); ok(b.stun > 0.0 and k.bag.is_empty(), "salt drops it"); play(3.6); ok(b.state == "flee", "and it runs")

@@ -37,6 +37,8 @@ func s_roof() -> void:
 	begin(2); night.power.model.light_on = true; night.store.gaps[2].appear(true); look(Vector3(0.5, 0, 1.9), Store.GAPS[2]); await wait(2.0); await snap("gap")
 	night.roof._event("dropped"); night.roof.brain.state = 3; night.roof.brain.timer = 10.0; look(Vector3(-0.2, 0, 1.0), Vector3(2.0, 0.5, 2.45)); await wait(1.2); await snap("dropped")
 	Input.action_press("crouch"); await wait(0.4); night.player.position = Vector3(0, 0, 0.45); night.player._yaw = PI; night.player._pitch = 0.05; night.roof.brain.timer = 6.0; night.power.model.light_on = false; await wait(2.2); await snap("hide"); Input.action_release("crouch")
+func s_lane() -> void:
+	begin(3); night.watcher._rolled = 5; night.watcher._here = true; night.window.index = 5; night.window.timer = 1e9; night.watcher._come = 0.72; look(Vector3(0, 0, 1.4), Vector3(0.6, 1.3, -2.5)); await wait(2.4); await snap("lane")
 func s_creature() -> void:
 	begin(2); night.power.model.grid = true; var b := TiktikBody.new(); night.add_child(b); b.drop_at(Vector3(0.6, 0, 3.4)); b.goal = Vector3(-0.4, 0, 1.9); b.speed = 1.1; b.look_at_node = night.player.camera; look(Vector3(0.3, 0, 1.0), Vector3(0.1, 0.5, 2.6)); await wait(1.6); await snap("creature")
 	look(b.global_position + Vector3(0.2, -0.9, -1.0) * Vector3(1, 0, 1), b.global_position + Vector3(0, 0.55, 0)); await wait(0.5); await snap("creature2"); b.free()

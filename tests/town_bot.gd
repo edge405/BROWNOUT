@@ -125,6 +125,7 @@ func danger(sim: TownSim, k: Keeper, dt: float) -> bool:
 					if best >= 0 and not k.store: use(sim, k, "hide:%d" % best); if cmd.move != Vector2.ZERO: cmd.buttons |= Cmd.RUN
 					else: home(sim, k)
 					return true
+				if aware("stalk", b.state == "stalk" and mine and d < 12.0, dt): light(k, true); look(k, Vector3(b.pos.x, 0.9, b.pos.y)); doing = "burn"; return true
 				if k.hide >= 0 and b.state == "search" and d < 14.0: return true
 				if b.state == "search" and mine and d < 9.0: home(sim, k, false); return true
 	return false

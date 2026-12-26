@@ -157,6 +157,13 @@ func _being_sound(key: String, b: Array, body: TownBody, delta: float) -> void:
 		"aswang":
 			if b[5] == "lure":
 				return
+			if b[5] == "stalk":
+				# Soft, close behind, and a step late when you stop.
+				_step[key] = float(_step.get(key, 0.0)) + b[6] * delta
+				if _step[key] > 0.9:
+					_step[key] = 0.0
+					Sfx.any("mud", 3, body.position, -7.0)
+				return
 			_step[key] = float(_step.get(key, 0.0)) + b[6] * delta
 			if _step[key] > 1.5 and d < 22.0:
 				_step[key] = 0.0

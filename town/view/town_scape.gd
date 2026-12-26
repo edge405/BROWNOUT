@@ -13,6 +13,7 @@ var _planks: Array[Node3D] = []
 var _cams: Array[Node3D] = []
 var _cam_leds: Array[MeshInstance3D] = []
 var _lamp_level := 0.0
+var uneasy: Array[Vector2] = []   ## Lamps near these places falter.
 var _map := TownMap.shared()
 var _spark := 0.0
 var _spark_light := OmniLight3D.new()
@@ -534,6 +535,9 @@ func follow(at: Vector3, delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	for i in lamps.size():
 		var flick := 1.0 if i != 3 else (0.35 if fmod(t, 5.3) < 0.18 or fmod(t, 7.9) < 0.1 else 1.0)
+		for p in uneasy:
+			if Vector2(lamps[i].global_position.x, lamps[i].global_position.z).distance_to(p) < 8.0:
+				flick *= 0.45 + 0.55 * absf(sin(t * 23.0 + i) * sin(t * 7.1))
 		lamps[i].visible = _lamp_level > 0.02 and lamps[i].global_position.distance_squared_to(at) < 900.0
 		lamps[i].light_energy = 3.4 * _lamp_level * flick
 		(_lamp_glass[i].material_override as StandardMaterial3D).emission_energy_multiplier = 9.0 * _lamp_level * flick

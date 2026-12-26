@@ -38,11 +38,13 @@ func pose(delta: float) -> void:
 	var upright := 0.0
 	if state == "pound":
 		upright = 1.0
+	elif state == "stalk" and pace < 0.3:
+		upright = 1.0                       # You turned round. It does not pretend.
 	elif state in ["search", "prowl"] and pace < 0.3 and fmod(time, 5.0) > 1.6:
 		upright = 0.92
 	_stood = lerpf(_stood, upright, 1.0 - exp(-(5.0 if upright > _stood else 9.0) * delta))
 	_gait.stand = _stood
-	_gait.low = lerpf(_gait.low, {"howl": 0.06, "search": 0.12, "prowl": 0.07, "stun": 0.36, "chase": 0.05}.get(state, 0.03), 1.0 - exp(-6.0 * delta))
+	_gait.low = lerpf(_gait.low, {"howl": 0.06, "search": 0.12, "prowl": 0.07, "stalk": 0.10, "stun": 0.36, "chase": 0.05}.get(state, 0.03), 1.0 - exp(-6.0 * delta))
 	_gait.pose(delta, arms, pace, time)
 	if state == "pound":
 		for i in 2:

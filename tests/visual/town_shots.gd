@@ -148,6 +148,16 @@ func s_dog() -> void:
 	sim.grid = false
 	pose("aswang", -6.0, -4.6, "chase", 0.0, 5.0)
 	await at(-1.2, -4.6, Vector3(-6, 0.7, -4.6), true, 60)
+func s_stalk() -> void:
+	pose("aswang", -6.4, -4.6, "stalk", 0.0, 0.0)
+	await at(0.6, -4.6, Vector3(-6, 1.2, -4.6), false, 70)
+func s_watcher() -> void:
+	sim.beings.clear()
+	await at(0.0, -4.6, Vector3(-6, 1.3, -6.0), false, 20)
+	night.haunts._place(Vector2(0.0, -4.6), night.eye)
+	night.haunts._left = 99.0
+	var w := night.haunts._watcher.position
+	await at(0.0, -4.6, Vector3(w.x, 1.3, w.z), false, 60); print("INFO watcher ", w, " left ", night.haunts._left, " seen ", night.haunts._watcher.seen_amount(), " for ", night.haunts._seen_for, " omen ", night.session.now.omen, " hush ", TownSounds.hush(night.session.now, Vector2(0, -4.6)))
 func s_tikbalang() -> void:
 	sim.grid = false
 	pose("tikbalang", -2.6, 11.5, "lead")

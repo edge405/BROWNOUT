@@ -20,6 +20,7 @@ var cast := TownCast.new()
 var props := TownProps.new()
 var sounds := TownSounds.new()
 var omen := OmenView.new()
+var haunts := Haunts.new()
 var hud := TownHud.new()
 
 var _cctv := Camera3D.new()
@@ -53,6 +54,7 @@ func _ready() -> void:
 	add_child(props)
 	add_child(sounds)
 	add_child(omen)
+	add_child(haunts)
 	add_child(_cctv)
 	_cctv.fov = 78
 	_cctv.far = 60.0
@@ -101,6 +103,9 @@ func _process(delta: float) -> void:
 	cast.update(session, delta)
 	props.update(s, eye.position, delta)
 	omen.update(session, eye.position, delta)
+	if not hunter and not ending:
+		haunts.update(s, session.own, eye, run.night, delta)
+	scape.uneasy.assign(s.beings.filter(func(b: Array) -> bool: return not b[0] in ["kapre", "tiktik", "half"] and b[5] != "lure").map(func(b: Array) -> Vector2: return Vector2(b[1], b[2])))
 	scape.apply_state(s)
 	scape.follow(eye.position, delta)
 	_lights(s, delta)

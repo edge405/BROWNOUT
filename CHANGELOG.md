@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Changed: every neighbour and creature is new, with real anatomy, expressions, cloth, hair and movement.
+- Added: something may follow you before it hunts. Listen, and look behind you.
 - Fixed: a freeze when the first customer arrived.
 - Changed: shared nights, seeded nights and the last night of a campaign now need sales. Waiting for morning no longer wins.
 - Fixed: a run limited to one candle could gain more.
