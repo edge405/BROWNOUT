@@ -10,6 +10,7 @@ const RECALL_COST := 16.0            ## Lamp light spent to bring someone back t
 const RECALL_MORE := 7.0             ## and this much more each time after, except on the gentle level.
 const FEED_RATE := 3.0               ## However many are at the lamp, it takes half a minute to put out. Time enough to come back.
 const GAS_LIGHT := 9.0
+const POT_REST := 11.0               ## Seconds before the same pot frightens it again.
 const SERVE_AT := Vector2(0.0, 0.95)
 
 var config := {}
@@ -33,6 +34,7 @@ var drops: Array[Dictionary] = []
 var customer := {}                   ## Someone at the window, wanting something.
 var tabako_left := false             ## Only where there is somebody to give it to.
 var bell_left := true
+var pots: Array[Dictionary] = []      ## Things that make a noise: {at, rest}. Only where something in the sky fears it.
 var lamp := LAMP
 var boss: Beast
 var director := Director.new()
@@ -42,6 +44,7 @@ var events: Array[Dictionary] = []
 var blessed := false
 var hurt_scale := 1.0
 var wind_scale := 1.0
+var feed_scale := 1.0
 var tokens := 2
 var recall_time := 5.0
 var tally := {nests = 0, lamp_low = LAMP, sales = 0, killed = {}, dusk = 0.0, boss_t = 0.0, half = false, friend = false, bosses = 0}
@@ -58,6 +61,7 @@ func _init(night_: int, level_: String, seed_: int, crew: Array = [1], settings 
 	var l: Dictionary = WatchNights.LEVELS[level]
 	hurt_scale = l.hurt
 	wind_scale = l.wind
+	feed_scale = l.feed
 	tokens = l.tokens
 	field = Field.take()
 	for id: int in crew:
@@ -74,6 +78,9 @@ func _init(night_: int, level_: String, seed_: int, crew: Array = [1], settings 
 		nests.append({id = n.id, at = at, hp = 380.0, most = 380.0, broods = 0, stock = float(n.stock), wards = n.wards.duplicate(), keeper = n.get("keeper", ""), woken = false, dead = false, calm = 0.0})
 	for p: Dictionary in WatchNights.PILES:
 		piles.append({at = field.near(p.at), has = p.has.duplicate(), taken = false})
+	if config.get("pots", false):
+		for p: Vector2 in WatchNights.POTS:
+			pots.append({at = field.near(p), rest = 0.0})
 	for l_: Array in config.get("lurkers", WatchNights.LURKERS):
 		var b := spawn(l_[0], field.near(l_[1]), "guard", -1)
 		b.go("lie")
@@ -102,7 +109,7 @@ func step(intents: Dictionary) -> void:
 	for id: int in fighters:
 		(fighters[id] as Fighter).step(intents.get(id, Intent.new()), TICK)
 	_light()
-	_feed_room = minf(6.0, _feed_room + FEED_RATE * (0.5 if phase == "boss" else 1.0) * TICK)
+	_feed_room = minf(6.0, _feed_room + FEED_RATE * feed_scale * (0.5 if phase == "boss" else 1.0) * TICK)
 	for b: Beast in beasts.duplicate():
 		if b.hp > 0.0:
 			b.step(TICK)
@@ -113,6 +120,8 @@ func step(intents: Dictionary) -> void:
 	_nests()
 	_pick_up()
 	_trade()
+	for p: Dictionary in pots:
+		p.rest = maxf(0.0, p.rest - TICK)
 	if over != "":
 		return
 	match phase:
@@ -120,7 +129,7 @@ func step(intents: Dictionary) -> void:
 			if t >= config.dusk:
 				fall_dark()
 		_:
-			dim(config.drain * press() * TICK, null)
+			dim(config.drain * press() * (Serpent.THIRST if moonless() else 1.0) * TICK, null)
 	director.step(TICK)
 	for id: int in builds.keys():
 		var b: Dictionary = builds[id]
@@ -158,15 +167,23 @@ func call_boss(rung := false) -> void:
 	tell("boss", boss.pos, {rung = rung, living = living, kind = boss.kind})
 	if boss is Weaver:
 		(boss as Weaver).arrive()
+	elif boss is Serpent:
+		(boss as Serpent).arrive()
+		if rung:
+			(boss as Serpent).hear(1.0)
+
+## The moon is in its throat, and the lamp is the last light there is.
+func moonless() -> bool:
+	return boss is Serpent and boss.hp > 0.0 and (boss as Serpent).stage == 3
 
 func dim(by: float, from: Beast) -> void:
 	if over != "" or by <= 0.0:
 		return
 	if from:
 		by = minf(by, _feed_room)
-		_feed_room -= by
 		if by <= 0.05:
 			return
+		_feed_room -= by
 		tell("dim", Field.LAMP, {n = by, kind = from.kind})
 	lamp -= by
 	tally.lamp_low = clampf(lamp, 0.0, tally.lamp_low)
@@ -289,10 +306,10 @@ func spawn(kind: String, at: Vector2, role: String, nest: int) -> Beast:
 	beasts.append(b)
 	return b
 
-func summon(by: Beast) -> void:
-	tell("summon", by.pos, {who = by.id})
+func summon(by: Beast, kind := "tiyanak") -> void:
+	tell("summon", by.pos, {who = by.id, kind = kind})
 	for i in 2 + fighters.size() - 1:
-		var b := spawn("tiyanak", field.near(by.pos + Vector2.from_angle(rng.randf() * TAU) * 4.0), "hunt", -1)
+		var b := spawn(kind, field.near(by.pos + Vector2.from_angle(rng.randf() * TAU) * 4.0), "hunt", -1)
 		b.go("circle")
 
 # --- shared nights
@@ -346,6 +363,8 @@ func blow(f: Fighter) -> void:
 			continue
 		f.hit_already.append(b)
 		_cut(f, b)
+	if boss is Serpent:
+		_scrape(f, m)
 	for s: Dictionary in shots.duplicate():
 		if s.has("seek") and s.by == 0:
 			var to: Vector3 = s.at - from
@@ -358,6 +377,20 @@ func blow(f: Fighter) -> void:
 			if d.length() - 0.7 < m.reach and absf(f.facing().angle_to(d)) < 0.9:
 				f.hit_already.append(n)
 				gnaw(n, m.dmg * _edge(f), f, f.arms().type)
+
+## A blow at the serpent's body away from its belly: the scales take most of it.
+func _scrape(f: Fighter, m: Dictionary) -> void:
+	var s := boss as Serpent
+	if s in f.hit_already or s.belly in f.hit_already or s.hp <= 0.0:
+		return
+	for c: Vector3 in s.coil:
+		var d := Vector2(c.x, c.z) - f.pos
+		if c.y < 1.2 and d.length() - 0.4 < m.reach and rad_to_deg(absf(f.facing().angle_to(d))) < m.arc + 8.0:
+			f.hit_already.append(s)
+			s.harm(m.dmg * _edge(f) * 0.35, f.arms().type, 0.0, f.pos, f)
+			f.tally.landed += 1
+			tell("scales", Vector2(c.x, c.z), {who = s.id, by = f.id})
+			return
 
 func _edge(f: Fighter) -> float:
 	var k := f.kit("blade")
@@ -411,7 +444,7 @@ func slain(b: Beast, by: Fighter, type: String) -> void:
 		phase = "night"
 		tally.bosses += 1
 		for o: Beast in beasts.duplicate():
-			if o.kind in ["kalahati", "manika", "larawan"]:
+			if o.kind in ["kalahati", "manika", "larawan", "lunok"]:
 				remove(o)
 		brighten(30.0)
 		for g: Fighter in fighters.values():
@@ -425,7 +458,7 @@ func slain(b: Beast, by: Fighter, type: String) -> void:
 				remove(o)
 		_end("won")
 		return
-	if rng.randf() < {"manika": 0.0, "santelmo": 0.55, "tiyanak": 0.30, "aso": 0.45, "multo": 0.6, "tikbalang": 1.0, "kapre": 1.0}.get(b.kind, 0.4):
+	if rng.randf() < {"manika": 0.0, "santelmo": 0.55, "sigbin": 0.5, "tiyanak": 0.30, "aso": 0.45, "multo": 0.6, "tikbalang": 1.0, "kapre": 1.0}.get(b.kind, 0.4):
 		var what: String = {"multo": "asin", "kapre": "gas", "santelmo": "gas"}.get(b.kind, Armory.STUFF[rng.randi() % 4])
 		drops.append({id = b.id, at = b.pos, what = what, n = 3 if b.most > 140.0 else 1})
 
@@ -465,6 +498,10 @@ func land(b: Beast) -> void:
 				b.poise = 0.0
 				b.stun(1.75 if b.most < 200.0 else 1.45, true)
 				return
+			"hurt":
+				if a.has("sap"):
+					f.stamina = maxf(0.0, f.stamina - float(a.sap))
+					tell("sapped", f.pos, {who = f.id})
 			"block":
 				if f.has("tibay"):
 					b.harm(2.0, "bangga", 26.0, f.pos, f)
@@ -487,7 +524,8 @@ func hurl(b: Beast) -> void:
 	var flat := Vector2(to.x - from.x, to.z - from.z).length()
 	var time := maxf(0.35, flat / (15.0 if b.attack.throws == "bato" else 13.0))
 	var v := (to - from) / time + Vector3(0, 4.9 * time, 0)
-	_shoot({kind = b.attack.throws, from = b, by = 0, at = from, v = v, g = 9.8, dmg = b.attack.dmg, blow = b.attack})
+	for wide: float in ([-0.17, 0.0, 0.17] if b.attack.throws == "tubig" else [0.0]):
+		_shoot({kind = b.attack.throws, from = b, by = 0, at = from, v = v.rotated(Vector3.UP, wide), g = 9.8, dmg = b.attack.dmg, blow = b.attack})
 
 const SWARM := 5.0                   ## Speed of thrown insects: a run outpaces them, a walk does not.
 
@@ -496,7 +534,7 @@ func _dig_at(b: Beast) -> void:
 	for f: Fighter in fighters.values():
 		if not f.alive() or f.pos.distance_to(b.pos) > 18.0:
 			continue
-		for i in 3 if b is Weaver and (b as Weaver).stage == 3 else 1:
+		for i in 3 if b.get("stage") == 3 else 1:
 			var at := field.near(f.pos + f.vel * 0.55 * i + (Vector2.from_angle(rng.randf() * TAU) * 1.2 if i else Vector2.ZERO))
 			dig(b, at, 0.95 + 0.38 * i)
 
@@ -625,7 +663,7 @@ func _fly() -> void:
 						if b.open():
 							crit = maxf(crit, 2.0)
 						f.tally.hits += 1
-						_deal(f, b, s.dmg * crit * (f.kit("sling") if s.kind == "bato" else 1.0), "bato", s.poise * (1.8 if hit.head else 1.0), crit)
+						_deal(f, b, s.dmg * crit * (f.kit("sling") if s.kind == "bala" else 1.0), "bato", s.poise * (1.8 if hit.head else 1.0), crit)
 					done = true
 					break
 			if not done:
@@ -1041,7 +1079,11 @@ func offer(f: Fighter) -> Dictionary:
 		look.call("ready", Vector3(Field.LAMP.x, 1.1, Field.LAMP.y), 1.9)
 	if tabako_left:
 		look.call("tabako", Vector3(WatchNights.TABAKO.x, 0.9, WatchNights.TABAKO.y), 2.0)
-	if bell_left and phase != "dusk" and not boss:
+	if boss is Serpent and (boss as Serpent).hears():
+		for i in pots.size():
+			if pots[i].rest <= 0.0:
+				look.call("pot", Vector3(pots[i].at.x, 0.9, pots[i].at.y), 2.0, {i = i})
+	if bell_left and phase != "dusk" and (not boss or boss is Serpent and (boss as Serpent).hears()):
 		look.call("bell", Vector3(WatchNights.BELL.x, 1.4, WatchNights.BELL.y), 2.0)
 	if f.tabako:
 		for b: Beast in beasts:
@@ -1084,9 +1126,16 @@ func use(f: Fighter) -> bool:
 			bell_left = false
 			tell("bell", WatchNights.BELL, {who = f.id})
 			for b: Beast in beasts:
-				if not b.ally and b.state != "lie":
+				if not b.ally and b.state != "lie" and b != boss:
 					b.stun(4.0, false)
-			call_boss(true)
+			if boss is Serpent:
+				(boss as Serpent).hear(1.0)
+			else:
+				call_boss(true)
+		"pot":
+			pots[o.i].rest = POT_REST
+			tell("clang", pots[o.i].at, {who = f.id, i = o.i})
+			(boss as Serpent).hear(Serpent.BANG)
 		"gift":
 			for b: Beast in beasts:
 				if b.id == o.id:
@@ -1225,6 +1274,8 @@ func close() -> void:
 		b.prey = null
 		if b is Widow:
 			(b as Widow).half = null
+		if b is Serpent:
+			(b as Serpent).belly = null
 	for f: Fighter in fighters.values():
 		f.battle = null
 		f.hit_already.clear()

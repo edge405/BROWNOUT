@@ -8,8 +8,8 @@ limit=next((float(f.split('=')[1]) for f in flags if f.startswith('--limit=')),5
 def go(job):
     skill,plan,level,n,*more=job.split('/'); t=time.time()
     args=[f'--skill={skill}',f'--plan={plan}',f'--level={level}',f'--n={n}',*(f'--{m}' for m in more),*[f for f in flags if '=' not in f]]
-    with tempfile.TemporaryFile('w+',encoding='utf8',errors='replace') as f:
-        p=subprocess.Popen([GODOT,'--headless','--path',ROOT,'--script','tests/sim/watch_balance.gd','--',*args],stdout=f,stderr=subprocess.STDOUT); why=''
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, open(d+'/out','wb') as w, open(d+'/out',encoding='utf8',errors='replace') as f:      # as in run.py
+        p=subprocess.Popen([GODOT,'--headless','--path',ROOT,'--script','tests/sim/watch_balance.gd','--',*args],stdout=w,stderr=subprocess.STDOUT); why=''
         while p.poll() is None:
             time.sleep(.2); f.seek(0); out=f.read()
             if any(b in out for b in BAD): why='SCRIPT ERROR'; time.sleep(.5)

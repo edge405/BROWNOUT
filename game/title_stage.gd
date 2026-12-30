@@ -1,10 +1,16 @@
 class_name TitleStage
 extends Node3D
-## Living backdrop for the menus: the dark store, the rain, and someone at the window.
+## Living backdrop for the menus: the dark store, the rain, and someone at the window. After the last night, the same
+## window in the morning with the power back.
+
+var morning := false
 
 var _camera := Camera3D.new()
 var _time := 0.0
 var _visitor := Visitor.new()
+
+func _init(day := false) -> void:
+	morning = day
 
 func _ready() -> void:
 	var street := Street.new()
@@ -14,9 +20,19 @@ func _ready() -> void:
 	add_child(store)
 	street.set_town_power(false)
 	store.set_bulb(0.0)
+	if morning:
+		street.set_town_power(true)
+		store.set_bulb(1.0)
+		store.set_fan(true)
+		street.dawn()
+		street.skip_to_morning()
 	add_child(_camera)
 	_camera.fov = 58
 	_camera.current = true
+	if morning:
+		Sfx.loop("radio", -14.0)
+		_process(0.0)
+		return
 	add_child(_visitor)
 	_visitor.setup("berto", false)
 	_visitor.stand_now()

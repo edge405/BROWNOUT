@@ -14,8 +14,8 @@ def run(job,limit=float(os.environ.get("LIMIT","280"))):      # generous: other 
     live=name.startswith('net_')      # two real processes talking: real time, not fixed steps
     script=[f'tests/{name}.gd','--'] if name.startswith('unit_') else ['tests/harness.gd','--','--run='+name]
     args=['--profile=test_'+job.replace('@','_')]+(['--'+('mode' if live else 'night')+'='+night] if night else [])
-    with tempfile.TemporaryFile('w+',encoding='utf8',errors='replace') as f:
-        p=subprocess.Popen([GODOT,'--headless',*(['--max-fps','120'] if live else ['--fixed-fps','60']),'--path',ROOT,'--script',*script,*args],stdout=f,stderr=subprocess.STDOUT); why=''; dead=0
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, open(d+'/out','wb') as w, open(d+'/out',encoding='utf8',errors='replace') as f:      # two handles: reading must not move where the game writes
+        p=subprocess.Popen([GODOT,'--headless',*(['--max-fps','120'] if live else ['--fixed-fps','60']),'--path',ROOT,'--script',*script,*args],stdout=w,stderr=subprocess.STDOUT); why=''; dead=0
         while p.poll() is None:
             time.sleep(.15); f.seek(0); out=f.read()
             if any(d in out for d in DEAD): dead=dead or time.time()

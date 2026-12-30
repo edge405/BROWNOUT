@@ -24,6 +24,9 @@ var _lessons: Array = [
 	["COACH_DOLLS", [], func() -> bool: return _met.has("dolls"), func() -> bool: return not night.battle.boss is Weaver or (night.battle.boss as Weaver).dolls < 2, 16.0],
 	["COACH_STAFF", ["hit"], func() -> bool: return _met.has("staff"), func() -> bool: return not night.battle.boss is Weaver, 12.0],
 	["COACH_LIES", ["torch"], func() -> bool: return _met.has("lies"), func() -> bool: return not night.battle.boss is Weaver or (night.battle.boss as Weaver).stage == 3, 14.0],
+	["COACH_POTS", ["act"], func() -> bool: return _met.has("pots") and _up(), func() -> bool: return _met.has("belly"), 18.0],
+	["COACH_BELLY", ["hit"], func() -> bool: return _met.has("belly") and not _up(), func() -> bool: return not night.battle.boss is Serpent, 12.0],
+	["COACH_SIGBIN", ["guard"], func() -> bool: return _met.has("sigbin"), func() -> bool: return int(night.battle.tally.killed.get("sigbin", 0)) > 0, 12.0],
 	["COACH_SEARCH", ["act"], func() -> bool: return _far > 5.0, func() -> bool: return _seen.has("got"), 40.0],
 	["COACH_HIT", ["hit"], func() -> bool: return _seen.has("got"), func() -> bool: return _n("swings") >= 3, 14.0],
 	["COACH_BUILD", ["build"], func() -> bool: return night.battle.phase == "dusk" and int(night.me.stuff.kahoy) >= 3 and _n("swings") > 0, func() -> bool: return _seen.has("built"), 24.0],
@@ -41,6 +44,9 @@ var _from := Vector2.INF
 
 func _n(what: String) -> int:
 	return int(night.me.tally[what])
+
+func _up() -> bool:
+	return night.battle.boss is Serpent and (night.battle.boss as Serpent).up
 
 func _lit_ghost() -> bool:
 	for b in night.battle.beasts:

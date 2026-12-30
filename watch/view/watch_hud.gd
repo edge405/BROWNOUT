@@ -254,6 +254,8 @@ func update(f: Fighter, b: Battle, delta: float) -> void:
 	_other.text = _say_other(b)
 	_boss.visible = b.boss != null and b.over == ""
 	var low := 40.0 if _boss.visible else 0.0
+	if b.boss is Serpent and (b.boss as Serpent).up:
+		low += 26.0                # room for the noise
 	_big.offset_top = 118 + low
 	_big.offset_bottom = 174 + low
 	_big_sub.offset_top = 172 + low
@@ -313,7 +315,8 @@ func _say_prompt(f: Fighter, b: Battle) -> void:
 		with.item = Lang.say("ITEM_" + String(o.item).to_upper())
 	if o.has("has"):
 		with.what = things(o.has)
-	_prompt.text = Lang.say("USE_" + String(o.kind).to_upper(), with)
+	var down: bool = o.kind == "bell" and b.boss != null
+	_prompt.text = Lang.say("USE_BELL_DOWN" if down else "USE_" + String(o.kind).to_upper(), with)
 
 static func things(d: Dictionary) -> String:
 	var out: Array = []

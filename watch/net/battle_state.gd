@@ -69,8 +69,8 @@ static func _vars(o: Object) -> Dictionary:
 static func _out(v: Variant) -> Variant:
 	if v is Fighter:
 		return {"@f": v.id}
-	if v is Beast:
-		return {"@b": v.id}
+	if v is Beast:      # one that is gone cannot be found again on the other side
+		return {"@b": v.id} if v.battle and v in v.battle.beasts else null
 	if v is Array:
 		return Array(v).map(_out)
 	if v is Dictionary:

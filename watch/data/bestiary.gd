@@ -80,6 +80,29 @@ const ALL := {
 		hp = 95.0, poise = 999.0, speed = 0.0, radius = 0.30, high = 1.6, sense = 0.0, token = 0, worth = 120, still = true,
 		weak = {apoy = 2.2, asin = 0.6, bato = 0.7},
 		attacks = {}},
+	"bakunawa": {
+		hp = 3100.0, poise = 150.0, speed = 4.4, radius = 0.55, high = 1.7, sense = 60.0, token = 2, worth = 1500, boss = true,
+		weak = {asin = 1.3, tusok = 1.15, bato = 1.1, apoy = 0.7, bala = 0.9},
+		attacks = {
+			"sisid": {wind = 0.95, live = 0.95, rest = 1.20, from = 14.0, reach = 1.50, arc = 90.0, dmg = 30.0, dash = 14.0, red = false},
+			"buga": {wind = 0.90, live = 0.10, rest = 0.90, from = 16.0, reach = 0.0, arc = 0.0, dmg = 14.0, dash = 0.0, red = false, throws = "tubig", shove = 5.0},
+			"tuka": {wind = 0.58, live = 0.16, rest = 0.30, from = 3.0, reach = 2.9, arc = 46.0, dmg = 21.0, dash = 4.0, red = false, chain = "tuka2"},
+			"tuka2": {wind = 0.36, live = 0.16, rest = 0.95, from = 0.0, reach = 2.9, arc = 46.0, dmg = 25.0, dash = 4.5, red = false},
+			"hambalos": {wind = 1.00, live = 0.22, rest = 1.10, from = 3.4, reach = 4.0, arc = 180.0, dmg = 32.0, dash = 0.0, red = true, shove = 8.0},
+			"daluhong": {wind = 1.00, live = 1.20, rest = 1.05, from = 12.0, reach = 1.40, arc = 75.0, dmg = 36.0, dash = 11.5, red = true, line = true},
+			"hukay": {wind = 0.80, live = 0.10, rest = 0.90, from = 16.0, reach = 0.0, arc = 0.0, dmg = 28.0, dash = 0.0, red = true, throws = "hukay"},
+		}},
+	"lunok": {
+		hp = 1.0, poise = 999.0, speed = 0.0, radius = 0.50, high = 0.9, sense = 0.0, token = 0, worth = 0, still = true,
+		weak = {},
+		attacks = {}},
+	"sigbin": {
+		hp = 70.0, poise = 26.0, speed = 5.0, radius = 0.36, high = 1.0, sense = 16.0, token = 1, worth = 130,
+		weak = {tusok = 1.5, asin = 1.4, apoy = 1.2, bato = 1.2},
+		attacks = {
+			"dakma": {wind = 0.62, live = 0.34, rest = 1.05, from = 4.4, reach = 1.20, arc = 60.0, dmg = 14.0, dash = 9.5, red = false, sap = 34.0},
+			"hagupit": {wind = 0.54, live = 0.16, rest = 0.80, from = 2.2, reach = 2.50, arc = 70.0, dmg = 13.0, dash = 0.0, red = false},
+		}},
 	"kalahati": {
 		hp = 170.0, poise = 999.0, speed = 0.0, radius = 0.32, high = 1.0, sense = 0.0, token = 0, worth = 300, still = true,
 		weak = {asin = 4.0, apoy = 1.6, talim = 0.6, tusok = 0.6, latigo = 0.7, bato = 0.25, bala = 0.4},

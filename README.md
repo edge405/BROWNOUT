@@ -8,9 +8,9 @@
 
 ![Holding off the hounds at a nest](docs/screenshots/fight.webp)
 
-## [⬇ Download for Windows](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.4/BROWNOUT-4.0.0-beta.4-windows.zip)
+## [⬇ Download for Windows](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-rc.1/BROWNOUT-4.0.0-rc.1-windows.zip)
 
-4.0.0-beta.4 · 126 MB · nothing to install · [other files and release notes](https://github.com/edge405/BROWNOUT/releases)
+4.0.0-rc.1 · 126 MB · nothing to install · [other files and release notes](https://github.com/edge405/BROWNOUT/releases)
 
 </div>
 
@@ -20,7 +20,7 @@ Search the houses before dark. Board the door, sharpen the bolo, and learn what 
 
 ## Play
 
-1. **[Download the ZIP](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.4/BROWNOUT-4.0.0-beta.4-windows.zip)** and unpack the whole folder.
+1. **[Download the ZIP](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-rc.1/BROWNOUT-4.0.0-rc.1-windows.zip)** and unpack the whole folder.
 2. Start **`BROWNOUT.exe`**.
 3. If Windows shows "Windows protected your PC", choose **More info → Run anyway**. The game is not signed with a paid certificate.
 
@@ -34,7 +34,7 @@ The first start takes longer than later ones, while your computer prepares the g
 - **Creatures with a weakness.** Salt, light, fire, a wall in the right place. They flank, retreat and notice your habits, so one trick will not last the night.
 - **A store worth defending.** Barricades, spikes, salt lines and torches. Trade at the window if you need supplies.
 - **Your own way to win.** Five weapons, a workbench, and a charm to choose for each nest you break.
-- **Two nights.** Each has its own nests, creatures and last visitor, and the last visitor has more than one way of fighting. Win the first to open the second.
+- **Three nights and an ending.** Each has its own nests, creatures and last visitor, and the last visitor has more than one way of fighting. Win a night to open the next.
 - **No morning.** An endless night where broken nests grow back elsewhere and the dark presses harder. Your ten best are kept for each level.
 - **Every loss explained.** The morning account says what went wrong, line by line, and one thing to try next.
 
@@ -126,6 +126,6 @@ Anything else: [open an issue](https://github.com/edge405/BROWNOUT/issues). Plea
 **Players:** [How to play](docs/PLAYING.md) · [What changed](CHANGELOG.md) · [All releases](https://github.com/edge405/BROWNOUT/releases)<br>
 **Developers:** [Run from source](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Art and audio](docs/ART.md) · [Credits and licences](ASSETS.md)
 
-This is a beta. Two nights, the endless night and shared nights are in; more nights are planned.
+This is a release candidate. All three nights, the ending, the endless night and shared nights are in. What it needs now is players: reports from other computers, and native readers for the translations.
 
 <div align="center"><br><em>Tabi-tabi po.</em></div>

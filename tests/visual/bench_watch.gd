@@ -1,16 +1,16 @@
 extends Node
-## Frame times in the watch while a bot fights. Vsync off. Args: --quality=0..2 --night=1 --boss
+## Frame times in the watch while a bot fights. Vsync off. Args: --quality=0..2 --night=0..2 --boss
 func _ready() -> void: go.call_deferred()
 func go() -> void:
-	var q := 1; var boss := "--boss" in OS.get_cmdline_user_args()
+	var q := 1; var which := 0; var boss := "--boss" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--quality="): q = int(a.trim_prefix("--quality="))
+		if a.begins_with("--night="): which = int(a.trim_prefix("--night="))
 	Settings.values.vsync = false; Settings.values.quality = q; Settings.apply()
-	var which := 1 if "--night=1" in OS.get_cmdline_user_args() else 0
 	var b := Battle.new(which, "tanod", 3); var bot := WatchBot.new(1, "expert", 4)
 	while b.over == "" and (b.phase != "boss" if boss else b.t < 80.0): b.step({1: bot.think(b)}); b.events.clear()
 	if not boss:   # A crowd at the store, wherever the bot got to.
-		for k: String in (["aso", "aso", "tikbalang", "multo", "tiyanak", "tiyanak"] if which == 0 else ["santelmo", "santelmo", "santelmo", "multo", "aso", "tikbalang"]): b.spawn(k, b.field.near(b.fighters[1].pos + Vector2(randf_range(-5, 5), randf_range(-5, 5))), "hunt", -1)
+		for k: String in (["aso", "aso", "tikbalang", "multo", "tiyanak", "tiyanak"] if which == 0 else (["santelmo", "santelmo", "santelmo", "multo", "aso", "tikbalang"] if which == 1 else ["sigbin", "sigbin", "sigbin", "santelmo", "aso", "tikbalang"])): b.spawn(k, b.field.near(b.fighters[1].pos + Vector2(randf_range(-5, 5), randf_range(-5, 5))), "hunt", -1)
 	var t0 := Time.get_ticks_msec(); var night := WatchNight.new(b); add_child(night); var built := Time.get_ticks_msec() - t0
 	night.eye.auto = func(at: Battle) -> Intent: return bot.think(at)
 	var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true)

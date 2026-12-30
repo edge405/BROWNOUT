@@ -35,6 +35,7 @@ var _raids: Array = []               ## [place, seconds left] for the compass.
 var _bench_near := false
 var _beat := 0.0
 var _hushed := false
+var _lit := false                    ## The power is back.
 
 func _init(b: Battle, mine := 1, shared: WatchLink = null) -> void:
 	battle = b
@@ -64,7 +65,8 @@ func _ready() -> void:
 	var kinds: Array = battle.config.pool.duplicate()
 	kinds.append("kapre")
 	for b: String in battle.config.get("bosses", [battle.config.boss]):
-		kinds.append_array([b, "kalahati"] if b == "balo" else [b, "manika", "larawan"])
+		kinds.append(b)
+		kinds.append_array({balo = ["kalahati"], barang = ["manika", "larawan"], bakunawa = ["sigbin"]}[b])
 	cast.warm(kinds)
 	fx.warm(Vector3(0, 1.0, -3.0))
 	eye.face(PI if me.pos.y < 0.0 else 0.0)
@@ -130,9 +132,11 @@ func _view(delta: float) -> void:
 		props.preview("", Vector2.ZERO, 0.0, false)
 	scape.dusk = move_toward(scape.dusk, clampf(1.0 - battle.t / float(battle.config.dusk), 0.0, 1.0) if battle.phase == "dusk" else 0.0, delta * 0.30)
 	scape.alarm = move_toward(scape.alarm, 1.0 if battle.boss and battle.over == "" else 0.0, delta * 0.4)
+	scape.full = 1.0 if battle.config.get("moon", false) else 0.0
+	scape.eaten = move_toward(scape.eaten, 1.0 if battle.moonless() and battle.over != "won" else 0.0, delta * (0.42 if battle.over == "" else 0.8))
 	scape.follow(eye.position, delta)
-	store.set_bulb(scape.dusk * 0.8)
-	store.set_fan(battle.phase == "dusk")
+	store.set_bulb(1.0 if _lit else scape.dusk * 0.8)
+	store.set_fan(_lit or battle.phase == "dusk")
 	Sfx.air(TownMap.in_store(me.pos))
 	_steps(delta)
 	_music(delta)
@@ -193,14 +197,22 @@ func _task() -> Array:
 		var w := battle.boss as Weaver
 		var how := "LAMP" if w.state == "hinga" else ("DOLLS" if w.dolls > 0 else str(w.stage))
 		return [Lang.say("GOAL_BARANG"), Lang.say("GOAL_BARANG_SUB_" + how, {n = w.dolls})]
+	if battle.boss is Serpent:
+		var s := battle.boss as Serpent
+		var now := "SWALLOW" if s.state == "swallow" else ("LAMP" if s.state == "hover" else ("AIR" if s.up else ("MOON" if s.stage == 3 else "DOWN")))
+		return [Lang.say("GOAL_BAKUNAWA"), Lang.say("GOAL_BAKUNAWA_SUB_" + now)]
 	if battle.boss:
 		return [Lang.say("GOAL_BOSS"), Lang.say("GOAL_BOSS_SUB_%d" % (battle.boss as Widow).stage if battle.boss is Widow else "GOAL_BOSS_SUB")]
 	var dead: int = battle.nests.size() - battle.living_nests()
 	if battle.config.get("endless", false):
 		return [Lang.say("GOAL_ENDLESS", {n = battle.tally.nests}), Lang.say("GOAL_ENDLESS_SUB")]
 	if battle.living_nests() == 0:
-		return [Lang.say("GOAL_WAIT" if _next_boss() == "balo" else "GOAL_WAIT_BARANG"), Lang.say("GOAL_WAIT_SUB")]
+		return [Lang.say("GOAL_WAIT" + _called(_next_boss())), Lang.say("GOAL_WAIT_SUB")]
 	return [Lang.say("GOAL_NESTS", {n = dead, of = battle.nests.size()}), Lang.say("GOAL_NESTS_SUB")]
+
+## Texts about the widow have plain names; the others carry theirs.
+static func _called(kind: String) -> String:
+	return "" if kind == "balo" else "_" + kind.to_upper()
 
 func _next_boss() -> String:
 	var kinds: Array = battle.config.get("bosses", [battle.config.boss])
@@ -219,6 +231,10 @@ func marks() -> Array:
 		out.append({at = battle.boss.pos, kind = "boss", color = Color("ff4a36"), now = true})
 		if battle.boss is Widow and (battle.boss as Widow).half and (battle.boss as Widow).half.hp > 0.0:
 			out.append({at = (battle.boss as Widow).half.pos, kind = "nest", color = Color("f2efe6"), now = false})
+	if battle.boss is Serpent and (battle.boss as Serpent).hears():
+		for p: Dictionary in battle.pots:
+			if p.rest <= 0.0:
+				out.append({at = p.at, kind = "nest", color = Look.AMBER, now = false})
 	for o: Beast in battle.beasts:
 		if o.kind == "manika":
 			out.append({at = o.pos, kind = "nest", color = Color("f2efe6"), now = false})
@@ -350,6 +366,9 @@ func _on_event(e: Dictionary) -> void:
 			if at.distance_to(me.pos) < 9.0: eye.jar(0.4)
 		"land":
 			if d.kind == "bala": Sfx.at("pebble", Vector3(e.x, d.y, e.z), -6.0)
+			elif d.kind == "tubig":
+				Sfx.at("splash1", Vector3(e.x, d.y, e.z), 5.0, 0.8)
+				fx.burst("splash", Vector3(e.x, d.y, e.z), Vector3.UP, 2.5)
 			elif d.kind == "bato":
 				Sfx.at("thud", Vector3(e.x, d.y, e.z), 4.0)
 				fx.burst("chips", Vector3(e.x, d.y, e.z))
@@ -358,6 +377,7 @@ func _on_event(e: Dictionary) -> void:
 			if at.distance_to(me.pos) < 18.0 and d.at == my_id:
 				Sfx.at("warn_red" if d.red else "warn", spot, (3.0 if d.red else -3.0) + (4.0 if d.unseen else 0.0))
 				coach.meet("red" if d.red else "white")
+				coach.meet(d.kind)
 			_cry(d, spot)
 		"strike":
 			match d.blow:
@@ -367,7 +387,12 @@ func _on_event(e: Dictionary) -> void:
 					if at.distance_to(me.pos) < 10.0: eye.jar(0.9)
 				"hampas", "sipa", "kalmot", "kalmot2", "huli": Sfx.at("swing_heavy", spot, 4.0, 0.8)
 				"pagaspas": Sfx.at("wing", spot, 8.0, 0.8)
-				"sisid": Sfx.at("swoop", spot, 8.0)
+				"sisid": Sfx.at("swoop", spot, 8.0, 1.0 if d.get("kind", "") != "bakunawa" else 0.6)
+				"buga": Sfx.at("gush", spot, 8.0)
+				"tuka", "tuka2": Sfx.at("swing_heavy", spot, 6.0, 0.7)
+				"hambalos": Sfx.at("whip", spot, 8.0, 0.5)
+				"hagupit": Sfx.at("whip", spot, 5.0, 0.9)
+				"daluhong": Sfx.at("drag", spot, 8.0, 1.2)
 				"tili": Sfx.at("shriek", spot, 8.0)
 				"hiyaw": Sfx.at("scream_far", spot, 5.0, 1.2)
 				_: Sfx.any("swing", 3, spot, 0.0)
@@ -478,9 +503,9 @@ func _on_event(e: Dictionary) -> void:
 			hud.headline(Lang.say("RAID"), Lang.say("RAID_SUB_" + String(d.plan).to_upper()), 3.0, Look.RED)
 		"learned": hud.headline(Lang.say("LEARNED"), Lang.say("LEARNED_" + String(d.what).to_upper()), 4.0, Look.RED)
 		"boss_soon":
-			var who := "BOSS_SOON" if _next_boss() == "balo" else "BOSS_SOON_BARANG"
+			var who := "BOSS_SOON" + _called(_next_boss())
 			hud.headline(Lang.say(who), Lang.say(who + "_SUB"), 4.0, Look.RED)
-			Sfx.play("howl" if who == "BOSS_SOON" else "kulisap", -8.0, 0.6)
+			Sfx.play({balo = "howl", barang = "kulisap", bakunawa = "serpent"}[_next_boss()], -8.0, 0.6)
 		"bell":
 			Sfx.at("church_bell", spot, 12.0)
 			Sfx.play("church_bell", -8.0)
@@ -488,9 +513,11 @@ func _on_event(e: Dictionary) -> void:
 		"boss":
 			Sfx.play("boss_in", -1.0)
 			scape.lightning(1.2)
-			hud.headline(Lang.say("BEAST_" + String(d.kind).to_upper()), Lang.say("BOSS_SUB"), 4.6, Look.RED)
+			hud.headline(Lang.say("BEAST_" + String(d.kind).to_upper()), Lang.say("BOSS_SUB" if d.kind != "bakunawa" else "BOSS_SUB_BAKUNAWA"), 4.6, Look.RED)
 			if d.kind == "barang":
 				coach.meet("dolls")
+			elif d.kind == "bakunawa":
+				coach.meet("pots")
 		"swarm":
 			Sfx.at("kulisap", spot, 5.0, 1.2)
 			fx.burst("smoke", spot, Vector3.UP, 0.5)
@@ -530,7 +557,8 @@ func _on_event(e: Dictionary) -> void:
 			Sfx.at("thud", spot, 8.0, 0.8)
 			fx.burst("plume", Vector3(e.x, 0.1, e.z))
 			fx.burst("clods", Vector3(e.x, 0.1, e.z))
-			fx.burst("bugs", Vector3(e.x, 0.2, e.z))
+			if battle.boss is Serpent: fx.burst("splash", Vector3(e.x, 0.2, e.z), Vector3.UP, 6.0)
+			else: fx.burst("bugs", Vector3(e.x, 0.2, e.z))
 			Sfx.at("splash2", spot, 4.0, 0.6)
 			if at.distance_to(me.pos) < 6.0: eye.jar(0.4)
 		"staff":
@@ -552,15 +580,64 @@ func _on_event(e: Dictionary) -> void:
 		"felled":
 			Sfx.at("thud", spot, 9.0, 0.6)
 			fx.burst("dust", Vector3(e.x, 0.2, e.z), Vector3.UP, 2.5)
-			hud.toast(Lang.say("TOAST_FELLED"), Look.AMBER)
+			hud.toast(Lang.say("TOAST_DOWN" if battle.boss is Serpent else "TOAST_FELLED"), Look.AMBER)
+			if battle.boss is Serpent:
+				Sfx.at("splash2", spot, 6.0, 0.5)
+				fx.burst("splash", Vector3(e.x, 0.2, e.z), Vector3.UP, 5.0)
+				coach.meet("belly")
 			eye.jar(0.5)
+		"clang":
+			props.clang(d.i)
+			Sfx.at("clang", spot, 8.0, randf_range(0.95, 1.06))
+			fx.burst("spark", Vector3(e.x, 0.95, e.z), Vector3.UP, 0.5)
+			if mine: eye.jar(0.25)
+			if battle.boss is Serpent and (battle.boss as Serpent).hears(): hud.toast(Lang.say("TOAST_CLANG"), Look.AMBER)
+		"grounded":
+			Sfx.at("serpent", spot, 9.0, 0.8)
+			hud.headline(Lang.say("BOSS_GROUNDED"), Lang.say("BOSS_GROUNDED_SUB"), 4.2, Look.RED)
+			coach.meet("belly")
+		"moon":
+			Sfx.at("serpent", spot, 10.0, 0.6)
+			scape.lightning(1.0)
+			hud.headline(Lang.say("BOSS_MOON"), Lang.say("BOSS_MOON_SUB"), 4.0, Look.RED)
+		"moon_gone":
+			Sfx.play("moon_out", 0.0)
+			scape.lightning(1.2)
+			eye.jar(0.8)
+			hud.headline(Lang.say("BOSS_MOON_GONE"), Lang.say("BOSS_MOON_GONE_SUB"), 4.2, Look.RED)
+		"lamon":
+			Sfx.at("serpent", Vector3(Field.LAMP.x, 3.0, Field.LAMP.y - 3.0), 9.0, 0.9)
+			_raids.append([Field.LAMP, 8.0])
+			hud.headline(Lang.say("BOSS_LAMON"), Lang.say("BOSS_LAMON_SUB"), 3.6, Look.RED)
+		"rises":
+			Sfx.at("wing", spot, 8.0, 0.6)
+			fx.burst("dust", Vector3(e.x, 0.2, e.z), Vector3.UP, 1.5)
+			hud.toast(Lang.say("TOAST_RISES"), Look.RED)
+		"cough":
+			props.flare = 1.4
+			Sfx.at("gush", spot, 6.0, 0.7)
+			Sfx.at("charm", spot, 4.0, 0.9)
+			fx.burst("embers", Vector3(e.x, 0.9, e.z), Vector3.UP, 3.0)
+			fx.flash(Vector3(e.x, 1.0, e.z), Color("ffb45a"), 9.0, 10.0, 0.6)
+			hud.toast(Lang.say("TOAST_COUGH"), Look.AMBER)
+		"scales":
+			Sfx.at("block", spot, 3.0, 1.35)
+			fx.burst("spark", spot, Vector3.UP, 0.5)
+			if d.by == my_id:
+				hud.toast(Lang.say("TOAST_SCALES"), Look.DIM)
+				coach.meet("belly")
+		"sapped":
+			if d.get("who", -1) == my_id:
+				Sfx.play("pant", -8.0, 0.9)
+				hud.draw.winded()
+				hud.toast(Lang.say("TOAST_SAPPED"), Look.RED)
 		"rejoin": hud.toast(Lang.say("TOAST_REJOIN"), Look.RED)
 		"last":
 			Sfx.at("shriek", spot, 9.0, 0.8)
 			hud.headline(Lang.say("BOSS_LAST_ORPHAN" if d.orphaned else "BOSS_LAST"), Lang.say("BOSS_LAST_SUB"), 3.6, Look.RED)
 		"summon":
 			Sfx.at("bata", spot, 6.0, 0.8)
-			hud.toast(Lang.say("TOAST_SUMMON"), Look.RED)
+			hud.toast(Lang.say("TOAST_SUMMON" if d.kind == "tiyanak" else "TOAST_SUMMON_SIGBIN"), Look.RED)
 		"tabako": hud.toast(Lang.say("TOAST_TABAKO"), Look.AMBER)
 		"friend":
 			Sfx.play("kapre_laugh", -2.0)
@@ -592,6 +669,8 @@ func _cry(d: Dictionary, spot: Vector3) -> void:
 		"barang", "larawan": Sfx.at("whisper" if d.blow != "sakmal" else "kulisap", spot, 6.0, 0.8)
 		"multo": Sfx.at("whisper", spot, 4.0)
 		"balo": Sfx.at("hiss" if d.blow != "tili" else "breath", spot, 7.0)
+		"sigbin": Sfx.at("clap_ears", spot, 5.0, 1.2)
+		"bakunawa": Sfx.at("serpent", spot, 7.0, {"tuka": 1.3, "tuka2": 1.5, "buga": 1.1}.get(d.blow, 0.9))
 
 func _on_hit(d: Dictionary, at: Vector2) -> void:
 	var spot := Vector3(at.x, d.y, at.y)
@@ -626,7 +705,7 @@ func _on_slain(d: Dictionary, at: Vector2) -> void:
 	var spot := Vector3(at.x, d.y + 0.8, at.y)
 	fx.burst("ichor" if d.kind != "multo" else "mist", spot, Vector3.UP, 1.4)
 	fx.burst("embers", spot, Vector3.UP, 1.2)
-	Sfx.at("die", spot, 4.0, {"tiyanak": 1.5, "aso": 1.1, "tikbalang": 0.7, "kapre": 0.5, "balo": 0.65, "barang": 0.6, "santelmo": 1.8, "manika": 1.4, "multo": 1.3}.get(d.kind, 1.0))
+	Sfx.at("die", spot, 4.0, {"tiyanak": 1.5, "aso": 1.1, "tikbalang": 0.7, "kapre": 0.5, "balo": 0.65, "barang": 0.6, "santelmo": 1.8, "sigbin": 1.2, "bakunawa": 0.4, "manika": 1.4, "multo": 1.3}.get(d.kind, 1.0))
 	if d.by == my_id:
 		_hold(0.06)
 	if d.kind == battle.config.boss:
@@ -653,8 +732,12 @@ func _finish(how: String) -> void:
 		Sfx.play("win", 0.0)
 	elif how == "won":
 		_end_in = 6.5
-		scape.dawn()
-		hud.headline(Lang.say("WON"), Lang.say("WON_SUB"), 6.0, Look.AMBER)
+		var last: bool = battle.config.get("last", false)
+		if last:
+			_lights_back()
+		else:
+			scape.dawn()
+			hud.headline(Lang.say("WON"), Lang.say("WON_SUB" + _called(battle.config.boss)), 6.0, Look.AMBER)
 		Sfx.play("win", 0.0)
 		get_tree().create_timer(2.4, false).timeout.connect(func() -> void: if is_inside_tree(): Sfx.play("rooster", -6.0))
 	else:
@@ -662,6 +745,25 @@ func _finish(how: String) -> void:
 		eye.active = false
 		hud.headline(Lang.say("LOST"), Lang.say("LOST_SUB"), 4.0, Look.RED)
 		Sfx.play("lose", 0.0)
+
+## The end of the last night: the moon first, then every window in the village, and only then the sun.
+func _lights_back() -> void:
+	_end_in = 10.5
+	hud.headline(Lang.say("WON_LAST"), Lang.say("WON_LAST_SUB"), 8.0, Look.AMBER)
+	var at := battle.boss.pos if battle.boss else Field.PLAZA
+	fx.burst("embers", Vector3(at.x, 1.0, at.y), Vector3.UP, 8.0)
+	var later := func(seconds: float, what: Callable) -> void:
+		get_tree().create_timer(seconds, false).timeout.connect(func() -> void: if is_inside_tree(): what.call())
+	later.call(2.2, func() -> void:
+		scape.set_town_power(true)
+		scape.apply_state(scape.ready_state())
+		store.set_fan(true)
+		_lit = true
+		props.flare = 1.4
+		Sfx.play("charm", -2.0, 0.7)
+		Sfx.play("hum", -12.0))
+	later.call(4.0, func() -> void: Sfx.play("radio", -12.0))
+	later.call(5.0, scape.dawn)
 
 func _walled(from: Vector3) -> bool:
 	var at := Vector2(from.x, from.z)

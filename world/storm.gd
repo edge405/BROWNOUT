@@ -30,6 +30,11 @@ func shade(rim: Color, fog: float, dawn: float, flash: float, gale: float) -> vo
 	_mat.set_shader_parameter("strike", strike)
 	_mat.set_shader_parameter("gale", gale)
 
+## A whole moon, and how much of it has been swallowed.
+func moon(full: float, eaten: float) -> void:
+	_mat.set_shader_parameter("full", full)
+	_mat.set_shader_parameter("eaten", eaten)
+
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:

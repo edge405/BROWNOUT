@@ -88,3 +88,17 @@ for k in range(26):
     b += (np.sin(ph) + .6 * np.sin(2 * ph) + .45 * np.sin(3 * ph) + .3 * np.sin(5 * ph)) * (.5 + .5 * np.sin(2 * np.pi * rg.uniform(1.5, 5) * t(s) + rg.uniform(0, 6.3))) * rg.uniform(.3, 1)
 b += flt(noise(s), 2600, 7500) * 2.2 * (.5 + .5 * np.sin(2 * np.pi * 31 * t(s))) ** 2
 save('kulisap', dist(norm(b), 1.6) * shape(s, [0, .12, .45, 1], [0, 1, .75, 0]), .6)
+
+synth.rg = np.random.default_rng(9091); rg = synth.rg       # the last night: pots, scales, and what swallowed the lights
+s = 1.5; b = np.zeros(N(s))                                   # a dented aluminium pot, struck and struck again
+for at, g, k in ((0., 1., 1.), (.17, .75, 1.03), (.33, .9, .99)):
+    for f, d, a in ((392, .20, .7), (611, .26, 1), (977, .22, .8), (1433, .16, .7), (2210, .11, .5), (3170, .07, .35), (4480, .04, .25)): put(b, mode(f * k * rg.uniform(.995, 1.005), d, .9, rg.uniform(0, 6)), at, a * g)
+    put(b, flt(noise(.03), 1500, 9000) * env(N(.03), .0005, .006), at, 1.6 * g); put(b, thump(240, 110, .1, .03), at, .7 * g)
+save('clang', dist(norm(room(b)), 1.4), .85)
+s = 2.2; b = voice(s, [74, 118, 96, 70, 48], [(300, 1), (640, .8), (1250, .4)], .22, .6) * shape(s, [0, .12, .5, 1], [0, 1, .7, 0])
+b += .55 * flt(noise(s), 1800, 6500) * shape(s, [0, .25, .7, 1], [0, .9, .5, 0]) * (.75 + .25 * np.sin(2 * np.pi * 27 * t(s))); put(b, sweep(1.2, 70, 34) * env(N(1.2), .08, .5), .05, .9)
+save('serpent', room(dist(norm(b), 1.9)), .85)
+s = .8; b = flt(noise(s), 160, 1500) * shape(s, [0, .3, .7, 1], [0, 1, .7, 0]) * (.45 + .55 * (np.sin(2 * np.pi * np.cumsum(shape(s, [0, .5, 1], [16, 30, 14])) / SR) > 0)); b = flt(b, None, 2200) + .5 * flt(noise(s), 60, 220) * shape(s, [0, .4, 1], [0, 1, 0]); save('drag', b, .6)
+s = .5; b = np.zeros(N(s)); [put(b, flt(noise(.07), 350, 2100) * env(N(.07), .002, .016) + .6 * thump(260, 120, .07, .02), at, g) for at, g in ((0., 1.), (.13, .8), (.27, .95))]; save('clap_ears', b, .55)
+s = 1.; b = flt(noise(s), 250, 3800) * shape(s, [0, .08, .4, 1], [0, 1, .5, 0]); [put(b, flt(noise(.06), 500, 3000) * env(N(.06), .003, .015), float(rg.uniform(.1, .8)), rg.uniform(.3, .9)) for _ in range(18)]; put(b, thump(130, 50, .3, .07), 0., 1.2); save('gush', b, .7)
+s = 5.; b = np.zeros(N(s)); put(b, voice(3.6, [240, 180, 110, 60, 38], [(500, 1), (1100, .6), (2100, .3)], .10, .5) * shape(3.6, [0, .15, .6, 1], [0, 1, .8, 0]), 0., 1.3); [put(b, gong(f, 1.7, 3.6), 1.1, g) for f, g in ((65, 1.4), (69, 1.1), (131, .5))]; put(b, sweep(2., 60, 24) * env(N(2.), .3, .8), 1.1, 1.5); save('moon_out', room(dist(norm(b), 1.6)), .9)

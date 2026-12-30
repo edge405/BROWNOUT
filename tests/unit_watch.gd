@@ -13,7 +13,7 @@ func ok(yes: bool, what: String) -> void:
 		printerr("FAILED: ", what)
 
 func _initialize() -> void:
-	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, endless, second, fire, book, callings, replay]:
+	for part: Callable in [warnings, dodging, guarding, hopping, weakness, breath, lamp, passive, building, forge, score, checkpoint, endless, second, fire, book, callings, slings, stalker, third, replay]:
 		part.call()
 		if b: b.close(); b = null
 	Field.drop()
@@ -122,7 +122,7 @@ func hopping() -> void:
 
 func weakness() -> void:
 	for kind: String in Bestiary.ALL:
-		if kind == "larawan": continue                      # any blow or light undoes it
+		if kind in ["larawan", "lunok"]: continue                      # any blow or light undoes it
 		var weak: Dictionary = Bestiary.ALL[kind].weak
 		var best := 0.0
 		for w: String in weak: best = maxf(best, weak[w])
@@ -204,6 +204,11 @@ func score() -> void:
 	var won := Reckoning.of(b)
 	ok(lost.score <= 3600, "farming cannot beat the cap (%d)" % lost.score); ok(lost.rank == "-" and won.rank != "-", "only a night that ends in morning is ranked")
 	var plain: int = won.score; f.tally.kills = 5000; ok(Reckoning.of(b).score == plain, "kills are not paid")
+	# Six at the lamp, nobody home: how long until it is out.
+	for row: Array in [["madali", 42.0, 60.0], ["tanod", 28.0, 40.0], ["bangungot", 28.0, 40.0]]:
+		var alone := Battle.new(0, row[0], 3); var eaten := 0.0; alone.lamp = 100.0
+		while alone.lamp > 0.0 and eaten < 90.0: alone.dim(6.0, Beast.make("aso")); alone.step({1: Intent.new()}); eaten += Battle.TICK
+		ok(eaten > row[1] and eaten < row[2], "%s leaves %d s to come back to the lamp" % [row[0], eaten]); alone.close()
 	for level: String in WatchNights.LEVELS: ok(is_equal_approx(WatchNights.LEVELS[level].factor, {"madali": 0.7, "tanod": 1.0, "bangungot": 1.5}[level]), "harder pays more")
 
 func checkpoint() -> void:
@@ -231,7 +236,7 @@ func endless() -> void:
 		for w: Rect2 in b.field.walls: room = minf(room, s.at.distance_to(s.at.clamp(w.position, w.end)))
 		ok(room > 1.2 and s.at.length() > 18.0, "room to fight at %s (%.1f)" % [s.id, room])
 	ok(b.tally.nests == 9 and fair, "nests can be broken without end"); ok(far, "each comes back elsewhere, away from the player"); ok(b.nests.any(func(n: Dictionary) -> bool: return n.most > 550.0), "and harder")
-	b.boss = null; b.phase = "night"; b.call_boss(); var x := b.boss; ok(x != null and b.over == "", "she comes"); b.slain(x, f, "talim"); ok(b.over == "" and b.phase == "night" and b.boss == null and b.lamp > 90.0, "her fall is not the end"); b.step({}); b.call_boss(); ok(b.boss is Weaver and x is Widow, "somebody else comes next"); x = b.boss; b.slain(x, f, "talim"); b.step({}); b.call_boss(); ok(b.boss is Widow, "then she comes back")
+	b.boss = null; b.phase = "night"; b.tally.bosses = 0; b.call_boss(); var x := b.boss; ok(x != null and b.over == "", "she comes"); b.slain(x, f, "talim"); ok(b.over == "" and b.phase == "night" and b.boss == null and b.lamp > 90.0, "her fall is not the end"); b.step({}); b.call_boss(); ok(b.boss is Weaver and x is Widow, "somebody else comes next"); x = b.boss; b.slain(x, f, "talim"); b.step({}); b.call_boss(); ok(b.boss is Serpent and b.pots.size() > 3, "then what lives in the sky"); x = b.boss; b.slain(x, f, "talim"); ok(b.over == "" and not b.beasts.any(func(q: Beast) -> bool: return q.kind == "lunok"), "which leaves nothing behind"); b.step({}); b.call_boss(); ok(b.boss is Widow, "then she comes back")
 	var early := b.press(); b.t += 600.0; ok(b.press() > early + 1.0, "the dark presses harder with time")
 	b.close(); b = Battle.new(0, "madali", 6, [1], WatchNights.ENDLESS); f = b.fighters[1]
 	while b.over == "" and b.t < 1500.0: f.hp = 100.0; b.step({}); b.events.clear()
@@ -317,9 +322,69 @@ func book() -> void:
 	k.file({won = false, night = 0, level = "madali", score = 900, rank = "-", t = 100.0, lamp = 0.0}); ok(not k.is_open(1), "losing opens nothing")
 	k.file({won = true, night = 0, level = "madali", score = 5000, rank = "B", t = 300.0, lamp = 40.0}); ok(k.is_open(1) and k.night == 1 and not k.is_open(2) and not k.is_open(-1), "winning at any level opens the next")
 	k.file({won = true, night = 1, level = "tanod", score = 7000, rank = "A", t = 350.0, lamp = 50.0}); k = WatchBook.new(file)
-	ok(k.is_open(1) and k.night == 1 and k.top(1, "tanod").score == 7000 and k.top(0, "tanod").is_empty() and k.top(0, "madali").score == 5000, "each night keeps its own record")
+	ok(k.is_open(1) and k.is_open(2) and not k.is_open(3) and k.night == 2 and k.top(1, "tanod").score == 7000 and k.top(0, "tanod").is_empty() and k.top(0, "madali").score == 5000, "each night keeps its own record")
 	var h := FileAccess.open(file, FileAccess.WRITE); h.store_string('{"night": 7, "won": ["una", 4]}'); h.close(); k = WatchBook.new(file); ok(k.night == 0 and k.is_open(1), "a strange file does no harm")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+
+## The slingshot itself, not only the numbers: a hunter's shot does more, a fighter's less.
+func slings() -> void:
+	var did := {}
+	for id: String in [""] + Armory.CALLINGS.keys():
+		fresh(); b.t = 0.0; b.order(f, ["calling", id]); f.pos = Vector2(-6.0, -4.6); f.yaw = PI / 2.0; f.pitch = 0.0
+		var x := b.spawn("kapre", f.pos + f.facing() * 5.0, "hunt", -1); x.go("rest", 99.0); var hp := x.hp; b.loose(f, 1.0); play(0.6); did[id] = hp - x.hp
+	ok(did[""] > 3.0 and absf(did.mangangaso / did[""] - Armory.CALLINGS.mangangaso.sling) < 0.02 and absf(did.mandirigma / did[""] - Armory.CALLINGS.mandirigma.sling) < 0.02, "a calling changes the slingshot: %s" % did)
+
+## The sigbin does nothing while it is watched, for a while.
+func stalker() -> void:
+	fresh(); f.pos = Vector2(-2.0, -4.6); f.yaw = PI / 2.0
+	var x := b.spawn("sigbin", Vector2(-7.0, -4.6), "hunt", -1); x.go("circle"); x.rest_left = 0.0; var early := false
+	for i in int(4.5 / Battle.TICK):
+		var c := Intent.new(); c.yaw = atan2(-(x.pos - f.pos).x, -(x.pos - f.pos).y); b.step({1: c}); early = early or x.state in ["wind", "strike"]
+	ok(not early, "watched, it holds back")
+	x.pos = Vector2(-7.0, -4.6); (x as Stalker).watched = 0.0; x.rest_left = 0.2; var away := 0.0
+	while x.state != "wind" and away < 6.0:
+		var c := Intent.new(); c.yaw = atan2((x.pos - f.pos).x, (x.pos - f.pos).y); b.step({1: c}); away += Battle.TICK
+	ok(x.state == "wind" and away < 4.0, "turned away from, it comes (%.1f s)" % away)
+	(x as Stalker).watched = 0.0; var stare := 0.0; x.go("circle"); b.release(x); x.rest_left = 0.0
+	while x.state != "wind" and stare < 14.0:
+		var c := Intent.new(); c.yaw = atan2(-(x.pos - f.pos).x, -(x.pos - f.pos).y); b.step({1: c}); stare += Battle.TICK
+	ok(x.state == "wind" and stare > 4.0, "staring at it does not work for ever (%.1f s)" % stare)
+	x = threaten("sigbin", "dakma"); f.stamina = 100.0; x.poise = 1.0e9; play(1.2); ok(int(said.get("sapped", 0)) == 1 and f.stamina < 80.0, "its bite takes your breath")
+
+## The last night: the serpent. Noise, the ground, the belly, the moon.
+func boss3() -> Serpent:
+	fresh(); b.config = WatchNights.NIGHTS[2].duplicate(true); b.config.boss_at = 1.0e9; b.call_boss(); f.pos = b.field.near(Vector2(-3.0, -4.7)); b.take_events(); return b.boss
+
+func pots_of() -> void:
+	b.pots.clear()
+	for p: Vector2 in WatchNights.POTS: b.pots.append({at = b.field.near(p), rest = 0.0})
+
+func third() -> void:
+	var s := boss3(); pots_of(); s.rest_left = 1.0e9; s._hungry = 1.0e9; b.step({})
+	ok(s is Serpent and s.belly and s.coil.size() == Serpent.LINKS and s.y > 4.0 and s.up, "it comes through the air")
+	for p: Dictionary in b.pots: ok(b.field.path(f.pos, p.at).size() > 0 and p.at.distance_to(Field.LAMP) > 3.0, "a pot can be walked to")
+	s.pos = f.pos + f.facing(); var hp := s.hp; f.begin("wind", 0.0); f.move = Armory.MELEE.bolo.light[0] if Armory.MELEE.has("bolo") else Armory.MELEE.values()[0].light[0]; f.hit_already.clear(); b.blow(f); ok(s.hp == hp, "in the air no blade reaches it")
+	# One pot is not enough, the same pot twice is not either, two are.
+	f.act = ""; f.pos = b.pots[0].at + Vector2(0, 1.0); f.yaw = 0.0; f.pitch = -0.5; var o := b.offer(f); ok(o.get("kind", "") == "pot", "a pot can be struck: %s" % o)
+	b.use(f); ok(s.up and s.noise > 0.4 and b.offer(f).get("kind", "") != "pot", "one is not enough, and it rests"); play(3.0)
+	f.pos = b.pots[1].at + Vector2(0, 1.0); f.yaw = 0.0; f.pitch = -0.5; b.use(f); ok(not s.up and s.state == "stun", "a second in time brings it down"); play(1.0); ok(s.y < 0.4 and Array(s.coil).all(func(c: Vector3) -> bool: return c.y < 0.9), "all of it (%.1f)" % s.y)
+	ok(b.offer(f).get("kind", "") != "pot", "on the ground nobody needs pots")
+	s = boss3(); pots_of(); s.rest_left = 1.0e9; s._hungry = 1.0e9; s.hear(Serpent.BANG); play(9.5); s.rest_left = 1.0e9; s.hear(Serpent.BANG); ok(s.up, "too far apart, the first is forgotten"); s.hear(1.0); ok(not s.up and s.span > Serpent.FALL, "a church bell is enough alone")
+	# On the ground: scales, belly, and what comes up again.
+	s.go("circle"); s.up = false; s.stage = 2; s.rest_left = 1.0e9; s._hungry = 1.0e9; s.y = 0.0; var hard := s.harm(10.0, "talim", 0.0, f.pos, f); var soft := s.belly.harm(10.0, "talim", 0.0, f.pos, f); ok(hard < soft * 0.7 and is_equal_approx(soft, 10.0), "scales turn a blow, the belly does not (%.1f, %.1f)" % [hard, soft])
+	b.lamp = 50.0; s.gulped = 0.0; s.state = "circle"; s.belly.harm(Serpent.COUGH * s.most * 1.1, "talim", 0.0, f.pos, f); ok(s.state == "stun" and b.lamp > 55.0, "enough of it, and some of the light comes back (%.0f)" % b.lamp)
+	var held := s.gulped; s.belly.harm(400.0, "talim", 0.0, f.pos, f); ok(s.gulped == held and s.state == "stun", "it cannot be kept lying there")
+	# Over the store it drinks the lamp, slowly enough to be stopped.
+	s = boss3(); pots_of(); s._hungry = 0.0; s.go("circle"); s.rest_left = 1.0e9; b.lamp = 100.0; b.step({}); ok(s.state == "hover", "it goes for the lamp")
+	while s.state == "hover": f.hp = 100.0; b.step({})
+	ok(b.lamp < 90.0 and b.lamp > 68.0, "left alone, one drink is not the end (%.0f)" % b.lamp); s._hungry = 0.0; s.go("circle"); play(2.0); s.hear(0.5); s.hear(0.5); ok(s.state == "stun", "noise stops it")
+	# It comes down for good, then takes the moon.
+	s = boss3(); s.hp = s.most * 0.6; s.go("circle"); s.rest_left = 1.0e9; b.step({}); ok(s.stage == 2 and not s.up, "hurt enough, it stays on the ground")
+	s.hp = s.most * 0.3; s.go("circle"); s.rest_left = 1.0e9; said.clear(); b.step({}); ok(s.stage == 3 and s.state == "swallow", "then it rises for the moon"); play(4.0); ok(int(said.get("moon_gone", 0)) == 1 and not s.up, "and comes back")
+	# The charge breaks on a wall; a restored battle is the same battle.
+	s = boss3(); s.up = false; s.y = 0.0; s.stage = 2; s.prey = f; f.pos = Vector2(-6.0, -4.6); s.pos = Vector2(-12.0, -4.6); s.turn_to(Vector2(-12.0, 9.0), 1.0e4); s.start("daluhong"); s.go("strike", 1.2); play(1.2); ok(int(said.get("crash", 0)) >= 1 or s.state in ["stun", "circle"], "a wall stops its charge")
+	var bytes := BattleState.capture(b); var c := Battle.new(2, "tanod", 1); ok(BattleState.restore(c, bytes) and BattleState.mark(c) == BattleState.mark(b) and c.boss is Serpent and (c.boss as Serpent).belly in c.beasts and (c.boss as Serpent).coil.size() == Serpent.LINKS and c.pots.size() == b.pots.size(), "the serpent survives being sent to the other side"); c.close()
+	b.slain(b.boss, f, "talim"); ok(b.over == "won" and b.beasts.is_empty(), "and it can be killed")
 
 func callings() -> void:
 	ok(Armory.CALLINGS.keys() == Armory.SCHOOLS, "one calling for each school of charms")

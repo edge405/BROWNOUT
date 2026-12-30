@@ -63,6 +63,9 @@ static func make(kind_: String) -> Beast:
 		"barang": b = Weaver.new()
 		"larawan": b = Lie.new()
 		"manika": b = Doll.new()
+		"bakunawa": b = Serpent.new()
+		"lunok": b = Belly.new()
+		"sigbin": b = Stalker.new()
 		_: b = Hound.new()
 	b.kind = kind_
 	b.spec = Bestiary.ALL[kind_]

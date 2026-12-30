@@ -37,7 +37,7 @@ static func of(b: Battle) -> Dictionary:
 			if sum >= r[1]:
 				rank = r[0]
 				break
-	return {won = won, how = b.over, score = score, factor = factor, rank = rank, lines = lines, t = b.t, lamp = b.lamp, level = b.level, night = b.night, calling = b.fighters.values()[0].calling if b.fighters.size() == 1 else "",
+	return {won = won, last = b.config.get("last", false), how = b.over, score = score, factor = factor, rank = rank, lines = lines, t = b.t, lamp = b.lamp, level = b.level, night = b.night, calling = b.fighters.values()[0].calling if b.fighters.size() == 1 else "",
 		nests = b.tally.nests, tally = f, killed = b.tally.killed, half = b.tally.half, friend = b.tally.friend, rules = RULES, crew = crew, lesson = lesson(b)}
 
 ## Without a morning only what was broken counts. Skill is paid per nest, so waiting around for parries earns nothing.
@@ -67,7 +67,10 @@ static func lesson(b: Battle) -> String:
 		if h.get("kind", "") == "balo": return "LESSON_BALO"
 		if h.get("kind", "") == "santelmo": return "LESSON_SANTELMO"
 		if h.get("kind", "") in ["barang", "larawan"]: return "LESSON_BARANG"
+		if h.get("kind", "") == "bakunawa": return "LESSON_BAKUNAWA"
+		if h.get("kind", "") == "sigbin": return "LESSON_SIGBIN"
 		return "LESSON_GUARD"
+	if b.boss is Serpent: return "LESSON_BAKUNAWA"
 	if b.tally.nests == 0: return "LESSON_NESTS"
 	if b.builds.is_empty(): return "LESSON_BUILD"
 	return "LESSON_LAMP"

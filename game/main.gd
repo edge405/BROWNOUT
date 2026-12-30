@@ -91,6 +91,11 @@ func show_stage() -> void:
 		_stage = TitleStage.new()
 		add_child(_stage)
 
+func show_morning() -> void:
+	clear_stage()
+	_stage = TitleStage.new(true)
+	add_child(_stage)
+
 func clear_stage() -> void:
 	if _stage:
 		_stage.free()

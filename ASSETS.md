@@ -14,7 +14,7 @@ Created for BROWNOUT by code in this repository. No samples, scans or photograph
 | `assets/audio/*.wav`, including the radio waltz | `art/sounds.py`, `art/sounds_town.py`, `art/sounds_night.py`, `art/sounds_fight.py`, `art/synth.py` (synthesis) |
 | Store, street, yard, goods | `world/*.gd` at runtime |
 | Barangay, creature bodies, tools, window charms | `town/view/*.gd`, `world/store.gd` at runtime |
-| Weapons, nests, buildings, fight effects | `watch/view/*.gd` at runtime |
+| Weapons, nests, buildings, fight effects, the third night's creatures | `watch/view/*.gd`, `watch/view/bodies/*.gd` at runtime |
 | `assets/splash.png` | The title set in Anton, listed under Fonts |
 | `shaders/*` | Written for this project |
 | `docs/screenshots/*` | Captured from the game with `tests/visual/` |

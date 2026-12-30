@@ -44,6 +44,13 @@ func _initialize() -> void:
 		var asks := {1: bots[0].think(a), 2: bots[1].think(a)}; a.step(asks); c.step(asks); a.events.clear(); c.events.clear()
 		if i % 60 == 0 and BattleState.mark(a) != BattleState.mark(c): same = false; print("INFO apart after %d ticks" % i); break
 	ok(same, "and goes on the same for half a minute"); ok(not BattleState.restore(c, var_to_bytes([1, 2])) and not BattleState.restore(c, var_to_bytes([{}, {}, {}, [["nobody", {}]], 1, 1, {}, {}])) and BattleState.mark(c) == BattleState.mark(a), "nonsense is refused and changes nothing"); a.close(); c.close()
+	# On every night, at many moments: a creature may have died in the middle of a blow.
+	for night in 3:
+		var one := Battle.new(night, "tanod", 31 + night, [1, 2]); one.field = Field.new(); var two_bots := [WatchBot.new(1, "average", 1), WatchBot.new(2, "average", 2)]; var alike := 0
+		for i in 60 * 110:
+			one.step({1: two_bots[0].think(one), 2: two_bots[1].think(one)}); one.events.clear()
+			if i % 600 == 599: var copy := battle(99); var was := BattleState.capture(one); alike += int(BattleState.restore(copy, was) and BattleState.capture(copy) == was); copy.close()
+		ok(alike == 11, "night %d copies exactly at every moment (%d of 11)" % [night + 1, alike]); one.close()
 	# Lockstep, on a clean line and a bad one.
 	for loss: float in [0.0, 0.25]:
 		var two := pair(7 + int(loss * 100), loss); run(two, 60 * 60); ok(two[0][0].tick >= 3600 and two[1][0].tick >= 3600, "a minute is played at %d%% loss" % int(loss * 100)); ok(BattleState.mark(two[0][0].battle) == BattleState.mark(two[1][0].battle) and two[0][0].resyncs == 0, "both see the same night, without help"); done(two)

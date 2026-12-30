@@ -15,6 +15,7 @@ var _builds := {}
 var _shots := {}
 var _fires := {}
 var _pits := {}
+var _pots: Array[Node3D] = []
 var _drops := {}
 var _tabako: Node3D
 var _ghost_kind := ""
@@ -31,6 +32,8 @@ func setup(b: Battle) -> void:
 		_nests.append(_nest(b.nests[i], i))
 	for i in b.piles.size():
 		_piles.append(_pile(b.piles[i], i))
+	for i in b.pots.size():
+		_pots.append(_pot(b.pots[i].at, i))
 	_tabako = GearMesh.create("tabako")
 	add_child(_tabako)
 	_tabako.position = Vector3(WatchNights.TABAKO.x, 0.78, WatchNights.TABAKO.y)
@@ -169,6 +172,58 @@ func _pile(p: Dictionary, salt: int) -> Node3D:
 	glint.name = "glint"
 	return root
 
+## A cooking pot with its lid hung under three bamboo poles, and a ladle to beat it with.
+func _pot(at: Vector2, salt: int) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.position = Vector3(at.x, 0, at.y)
+	root.rotation.y = salt * 1.3
+	var b := MeshBatch.new()
+	for i in 3:
+		var a := TAU * i / 3.0
+		b.rod("wood", Vector3(cos(a) * 0.46, 0, sin(a) * 0.46), Vector3(-cos(a) * 0.05, 1.62, -sin(a) * 0.05), 0.021, Color("9c8650"), 8)
+		b.rod("wood", Vector3(cos(a) * 0.012, 1.46, sin(a) * 0.012), Vector3(cos(a + 1.0) * 0.05, 1.54, sin(a + 1.0) * 0.05), 0.012, Color("5a4a30"), 6)
+	b.commit(root)
+	var hung := Node3D.new()
+	hung.name = "hung"
+	root.add_child(hung)
+	hung.position.y = 1.44
+	b = MeshBatch.new()
+	b.rod("dark", Vector3.ZERO, Vector3(0, -0.26, 0), 0.006, Color("3a342c"), 5)
+	for x: float in [-0.17, 0.17]:
+		b.rod("metal", Vector3(0, -0.26, 0), Vector3(x, -0.42, 0), 0.005, Color("6a6a66"), 5)
+	var tin := [Color("b9bdbb"), Color("a9a49a"), Color("c2b48e")][salt % 3] as Color
+	b.lathe("metal", Vector3(0, -0.70, 0), [[0.0, 0.0], [0.13, 0.006], [0.185, 0.05], [0.205, 0.14], [0.195, 0.25], [0.215, 0.27], [0.20, 0.275], [0.18, 0.25], [0.18, 0.06], [0.0, 0.03]], tin, 24)
+	b.lathe("dark", Vector3(0, -0.704, 0), [[0.0, 0.0], [0.14, 0.004], [0.193, 0.05], [0.202, 0.075]], Color("1c1815"), 24)
+	for x: float in [-1.0, 1.0]:
+		b.rod("metal", Vector3(x * 0.20, -0.45, -0.04), Vector3(x * 0.245, -0.45, 0.0), 0.007, tin, 6)
+		b.rod("metal", Vector3(x * 0.245, -0.45, 0.0), Vector3(x * 0.20, -0.45, 0.04), 0.007, tin, 6)
+	b.rod("dark", Vector3(0.05, -0.24, 0.06), Vector3(0.14, -0.40, 0.23), 0.003, Color("3a342c"), 5)
+	b.rod("wood", Vector3(0.14, -0.40, 0.23), Vector3(0.10, -0.72, 0.245), 0.011, Color("7c5a36"), 7)
+	b.lathe("metal", Vector3(0.10, -0.76, 0.245), [[0.0, 0.0], [0.035, 0.01], [0.045, 0.035], [0.0, 0.03]], Color("8f9492"), 12)
+	b.commit(hung)
+	var glint := _glint(Color("ffd48a"), 0.62)
+	root.add_child(glint)
+	glint.position.y = 0.92
+	glint.name = "glint"
+	glint.visible = false
+	return root
+
+## Set swinging by a blow.
+func clang(i: int) -> void:
+	_pots[i].set_meta("swing", 1.0)
+
+func _sync_pots(delta: float) -> void:
+	var wanted := battle.boss is Serpent and (battle.boss as Serpent).hears() and battle.over == ""
+	for i in _pots.size():
+		var swing: float = _pots[i].get_meta("swing", 0.0) * exp(-0.8 * delta)
+		_pots[i].set_meta("swing", swing)
+		var hung: Node3D = _pots[i].get_node("hung")
+		hung.rotation = Vector3(0.45 * swing * sin(_t * 5.2 + i), 0, 0.30 * swing * cos(_t * 4.3) + 0.02 * sin(_t * 1.1 + i * 2.0))
+		var g: Node3D = _pots[i].get_node("glint")
+		g.visible = wanted and battle.pots[i].rest <= 0.0
+		g.scale = Vector3.ONE * (0.8 + 0.35 * sin(_t * 5.0 + i))
+
 func _glint(c: Color, size: float) -> MeshInstance3D:
 	var g := MeshInstance3D.new()
 	var q := Puff.quad(size, Color(c, 0.55))
@@ -235,6 +290,7 @@ func update(delta: float) -> void:
 	_sync_shots(delta)
 	_sync_fires(delta)
 	_sync_pits()
+	_sync_pots(delta)
 	_sync_drops()
 
 func _show_nest(v: Dictionary, n: Dictionary, delta: float) -> void:
@@ -356,6 +412,28 @@ func _sync_shots(_delta: float) -> void:
 				l.light_color = Color("b4d84a")
 				l.omni_range = 1.6
 				l.light_energy = 0.9
+				n.add_child(l)
+			elif s.kind == "tubig":
+				n = Node3D.new()
+				var m := MeshInstance3D.new()
+				var ball := SphereMesh.new()
+				ball.radius = 0.19
+				ball.height = 0.38
+				ball.radial_segments = 14
+				ball.rings = 8
+				m.mesh = ball
+				var water := StandardMaterial3D.new()
+				water.albedo_color = Color(0.15, 0.24, 0.27)
+				water.roughness = 0.06
+				water.emission_enabled = true          # it has been where the lights are
+				water.emission = Color(0.04, 0.09, 0.11)
+				water.rim_enabled = true
+				m.material_override = water
+				n.add_child(m)
+				var l := OmniLight3D.new()
+				l.light_color = Color("8fd0dc")
+				l.omni_range = 2.2
+				l.light_energy = 0.8
 				n.add_child(l)
 			else:
 				var m := MeshInstance3D.new()

@@ -1,6 +1,9 @@
 extends "res://tests/bot.gd"
 ## The watch from the title to the morning and back, by keys and clicks: every page, pausing, losing, trying again, languages.
 var main: Node
+class Quiet extends Director:      # nobody else comes
+	func step(_dt: float) -> void: pass
+	func nest_fell() -> void: pass
 func settled() -> void:
 	while main.screens.holding(): await get_tree().process_frame
 func press(action: String, data: Variant = null) -> bool:
@@ -57,5 +60,15 @@ func run() -> void:
 	# The night without a morning: it ends in the dark, is ranked, and stays on the board.
 	await press("title"); await press("watch"); ok(await press("watch_endless"), "the endless night begins"); await until(func() -> bool: return night_() != null and night_()._warm == 0, 4.0); n = night_(); n.battle.fall_dark(); await frames(3); ok("0" in n.goal[0] and n.battle.config.get("endless", false), "its own goal: " + n.goal[0]); n.battle.nests[0].broods = 2; n.battle.gnaw(n.battle.nests[0], 9000.0, n.me, "apoy"); await until(func() -> bool: return main.watch.choosing == "charms", 3.0); await settled(); await tap("slot1"); await frames(3)
 	n.battle.nests[0].rest = 0.02; await until(func() -> bool: return not n.battle.nests[0].dead, 3.0); await frames(2); ok(n.props._nests[0].root.position.distance_to(Vector3(n.battle.nests[0].at.x, 0, n.battle.nests[0].at.y)) < 0.1, "the new nest stands where it is"); n.battle.lamp = 0.01; await until(func() -> bool: return main.screens.open(), 9.0); ok("New best" in words() and main.watch.book.endless.tanod.size() == 1, "ranked"); ok(await press("watch_boards") and "1.  500" in words() and "THE FIRST NIGHT" in words(), "on the board"); ok(WatchBook.new("user://%swatch.json" % Settings.profile).endless.tanod.size() == 1, "and saved")
-	await press("title"); ok(await press("legacy") and await press("setup", "story"), "the earlier editions are kept"); main.to_title(); await frames(3)
+	# The last night: closed until the one before it is won, then the serpent, the pots, the lights, and the morning after.
+	await press("title"); await press("watch"); ok(not await press("watch_night", 2), "the last night waits for the second"); main.watch.book.won = ["una", "dalawa"]; await press("title"); await press("watch"); ok(await press("watch_night", 2) and "A full moon" in words() and not "Win a night" in words(), "then it opens")
+	ok(await press("watch_start"), "it begins"); await until(func() -> bool: return night_() != null and night_()._warm == 0, 4.0); n = night_(); b = n.battle; me = n.me; b.fall_dark(); b.beasts.clear(); b.director.battle = null; b.director = Quiet.new(); b.call_boss(); var s: Serpent = b.boss; s.rest_left = 1.0e9; s._hungry = 1.0e9; await frames(4)
+	ok(n.cast.bodies.get(s.id) is SerpentBody and n.goal[0] == "Kill the Bakunawa" and n.marks().filter(func(m: Dictionary) -> bool: return m.color == Look.AMBER and m.kind == "nest").size() == b.pots.size(), "it is drawn, named, and the pots are marked")
+	for i in 2:
+		me.hp = 100.0; me.act = ""; me.vel = Vector2.ZERO; me.pos = b.pots[i].at + Vector2(0, 1.0); n.eye.face(0.0, -0.5); await frames(4); await tap("act"); await frames(3)
+	ok(not s.up and s.state == "stun", "two pots by the use key bring it down"); await wait(0.6)
+	s.hp = s.most * 0.3; s.stage = 3; await wait(0.4); ok(n.scape.eaten > 0.05, "the moon goes"); s.harm(1.0e6, "talim", 0.0, me.pos, me); await frames(3); ok(b.over == "won" and n.ending, "it dies"); await wait(3.0); ok(n._lit and n.scape.eaten == 0.0, "the lights and the moon come back")
+	await until(func() -> bool: return main.screens.open(), 14.0); ok("The Bakunawa" in words() and "huli" in main.watch.book.won, "it is on the account"); ok(await press("watch_ending") and "THE BROWNOUT IS OVER" in words() and "The last night" in words(), "the morning after"); ok(await press("watch_ending_back") and "The Bakunawa" in words(), "and back to the account")
+	ok(await press("watch_again"), "once more"); await until(func() -> bool: return night_() != null and night_()._warm == 0, 4.0); n = night_(); ok(n.battle.night == 2 and n.battle.boss == null and n.scape.eaten == 0.0 and not n._lit, "nothing of the ending is carried over"); main.to_title(); await frames(3)
+	ok(await press("legacy") and await press("setup", "story"), "the earlier editions are kept"); main.to_title(); await frames(3)
 	main.free(); await frames(3)

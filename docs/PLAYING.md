@@ -44,13 +44,13 @@ From time to time a group sets out for the lamp or for you. The message on scree
 
 ### The nights
 
-Winning the first night, at any level, opens the second. It has its own nests, creatures and last visitor, so what worked before may not be enough. The message under the goal at the top of the screen always says what to do next.
+There are three. Winning a night, at any level, opens the next. Each has its own nests, creatures and last visitor, so what worked before may not be enough. The message under the goal at the top of the screen always says what to do next.
 
 Once you have won a night, you can also choose **who keeps watch**. The fighter starts with a spear and tires less, the hunter is best with the slingshot, and the healer gets more out of each flask. Each has a weak spot, shown under the choice. "Just you" has neither.
 
 ### Levels and score
 
-**Gentle** slows attacks and lets only one creature strike at a time. **Watchman** is the normal night. **Nightmare** is faster and pays more.
+**Gentle** slows attacks, lets only one creature strike at a time and gives you longer to save the lamp. **Watchman** is the normal night. **Nightmare** is faster and pays more.
 
 The score counts nests, the last fight, the light left, time and clean fighting. Killing more small creatures earns nothing, so there is no reason to wait and collect them. If you lose to the last visitor, you may start again from that arrival, but that run sets no record.
 
@@ -64,7 +64,7 @@ Both players need the same version of the game and the same local network.
 
 1. Choose **Play → Two players on a local network**.
 2. One player hosts and picks a mode. The other picks the game from the list. If it does not appear, type the address shown on the host's screen.
-3. The host chooses the level and starts. A host who has opened the second night can choose that too.
+3. The host chooses the level and starts. The host can also choose any night they have opened.
 
 **Keep watch together.** One village and one lamp. Packs are bigger, each of you chooses your own charms, and every fall dims the light you share. The night does not stop for pages: choose a charm where it is safe.
 

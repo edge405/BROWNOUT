@@ -4,6 +4,8 @@ extends TownScape
 
 var dusk := 1.0                      ## 1 while the sun is going, 0 at night. The night eases it down.
 var alarm := 0.0                     ## 0..1, warms the sky while the widow is out.
+var full := 0.0                      ## A whole moon in a gap in the cloud.
+var eaten := 0.0                     ## 0..1, how much of it the serpent has.
 var _moon := DirectionalLight3D.new()
 
 func _ready() -> void:
@@ -33,7 +35,12 @@ func _tint() -> void:
 	env.fog_light_color = Color("24365a").lerp(Color("a8685a"), dusk).lerp(Color("c69a86"), _dawn).lerp(Color("5a1c20"), alarm * 0.45).lerp(Color("7f93b5"), _flash * 0.4)
 	env.background_color = env.fog_light_color.darkened(0.25)
 	_moon.light_color = Color("a9c4f0").lerp(Color("ff9d6b"), dusk).lerp(Color("d88a86"), alarm * 0.35)
-	_moon.light_energy = 0.62 * night + 0.55 * dusk + _flash * 0.5
+	_moon.light_energy = (0.62 + 0.30 * full) * night * (1.0 - 0.72 * eaten) + 0.55 * dusk + _flash * 0.5
+	if eaten > 0.0:
+		env.ambient_light_color = env.ambient_light_color.lerp(Color("9a5a58"), eaten * 0.55 * night)
+		env.fog_light_color = env.fog_light_color.lerp(Color("3c1418"), eaten * 0.5 * night)
+		_moon.light_color = _moon.light_color.lerp(Color("ff6a4a"), eaten)
+	storm.moon(full * (1.0 - dusk) * (1.0 - _dawn), eaten)
 	_sun.light_energy *= 0.6
 	_shade_sky(_flash, sky.wind / 8.0)
 

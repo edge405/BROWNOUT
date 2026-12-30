@@ -124,6 +124,8 @@ func compose(strength: float, room: int) -> Array:
 		out.append("multo"); left -= 3.0
 	if "santelmo" in pool and left >= 4.0 and battle.rng.randf() < 0.60:
 		out.append("santelmo"); left -= 2.0
+	if "sigbin" in pool and left >= 4.0 and battle.rng.randf() < 0.65:
+		out.append("sigbin"); left -= 2.0
 	while left >= 1.0 and out.size() < room:
 		var k: String = "aso" if left >= 2.0 and battle.rng.randf() < 0.62 else "tiyanak"
 		if not k in pool:

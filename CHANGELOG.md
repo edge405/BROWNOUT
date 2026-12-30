@@ -1,6 +1,33 @@
 # Changelog
 
-Versions are numbered major.minor.patch. A version ending in `-beta` is for trying out and may still change.
+Versions are numbered major.minor.patch. A version ending in `-beta` or `-rc` is for trying out. A `-beta` may still change; an `-rc` is finished as far as testing can tell and becomes the release if nothing serious turns up.
+
+## 4.0.0-rc.1
+
+### New
+
+- **The last night, and an ending.** Three new nests under a full moon, a new creature, and a last fight unlike the two before it. It opens when you win the second night, at any level.
+- A page for the morning after, with your best result of each night.
+- The endless night now has three different last visitors that take turns, and the new creature can come too.
+- The host of a shared night can choose any night that is open to them.
+
+### Changed
+
+- On **Gentle**, the lamp lasts about half as long again when creatures reach it, so there is time to come back from a far nest.
+- "Win a night to open the next one" is shown until every night is open.
+- Messages in the endless night no longer assume which last visitor fell.
+
+### Fixed
+
+- The Hunter's stronger slingshot and the Fighter's weaker one had no effect in 4.0.0-beta.4. Both now do what their descriptions say.
+- The hint about parrying thrown fire was never shown.
+- Winning the second night showed the message of the first.
+
+### Known limits
+
+- Both players need the same version. This one cannot join earlier betas.
+- Shared nights have been tested with two copies of the game on one computer, not yet with two computers.
+- Filipino and Hiligaynon still need to be read by native speakers.
 
 ## 4.0.0-beta.4
 

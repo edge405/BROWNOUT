@@ -184,6 +184,9 @@ func set_town_power(on: bool) -> void:
 func dawn() -> void:
 	_dawning = true
 
+func skip_to_morning() -> void:
+	_dawn = 0.85
+
 func _process(delta: float) -> void:
 	_next_flash -= delta
 	if _next_flash <= 0.0 and not _dawning:

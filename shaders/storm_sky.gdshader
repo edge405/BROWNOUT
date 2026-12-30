@@ -9,6 +9,8 @@ uniform float flash = 0.0;
 uniform vec2 strike = vec2(0.6, -0.8);
 uniform float gale = 0.0;
 uniform float fog_density = 0.0;
+uniform float full = 0.0;           // a whole moon standing clear of the cloud
+uniform float eaten = 0.0;          // how much of it is gone
 varying vec3 dir;
 void vertex() { dir = normalize(VERTEX); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }
@@ -23,6 +25,23 @@ void fragment() {
 	// A moon somewhere behind it: bright seams where the cloud is thin.
 	float moon = exp(-pow(distance(d, normalize(vec3(-0.35, 0.62, -0.70))) * 1.9, 2.0));
 	vec3 night = mix(top_color * 1.9, top_color * 0.55, cloud) + vec3(0.10, 0.14, 0.20) * moon * (1.0 - cloud * 0.8) * 1.3;
+	if (full > 0.0) {
+		vec3 md = normalize(vec3(-0.35, 0.62, -0.70));
+		vec3 mx = normalize(cross(md, vec3(0.0, 1.0, 0.0)));
+		vec2 q = vec2(dot(d, mx), dot(d, cross(mx, md))) / 0.115;
+		float r = length(q) + step(dot(d, md), 0.0) * 9.0;
+		float disc = smoothstep(1.0, 0.965, r);
+		float maria = texture(noise_tex, q * 0.13 + 0.2).r;
+		float craters = texture(noise_tex, q * 0.42 + 0.6).g;
+		vec3 face = vec3(0.98, 0.94, 0.80) * (0.62 + 0.45 * smoothstep(0.35, 0.65, maria) + 0.16 * (craters - 0.5)) * (0.72 + 0.28 * sqrt(max(0.0, 1.0 - r * r)));
+		float shade = smoothstep(-0.10, 0.10, length(q - vec2(2.3 * (1.0 - eaten), 0.5 * (1.0 - eaten))) - 1.08);
+		face *= mix(vec3(0.20, 0.028, 0.016), vec3(1.0), shade);
+		float veil = 1.0 - 0.65 * smoothstep(0.55, 0.95, cloud) * (1.0 - 0.3 * full);
+		float left = 1.0 - eaten;
+		night *= mix(1.0, 0.6, eaten);
+		night += mix(vec3(0.42, 0.07, 0.03), vec3(0.34, 0.40, 0.48), left) * (exp(-max(r - 1.0, 0.0) * 1.7) * 0.50 + exp(-max(r - 1.0, 0.0) * 0.42) * 0.20) * (1.0 - disc) * full * mix(0.55, 1.0, left);
+		night = mix(night, face * veil, disc * full);
+	}
 	vec3 morning = mix(vec3(0.95, 0.52, 0.34), vec3(0.42, 0.44, 0.58), smoothstep(0.0, 0.7, up)) * mix(1.0, 0.62, cloud);
 	vec3 c = mix(night, morning, dawn);
 	// Lightning lights the cloud from inside, on one side of the sky only.

@@ -14,6 +14,7 @@ var _numbers: Array = []
 var _watch := {}                  ## Beasts whose health is on show, with seconds left.
 var _boss := 1.0
 var _boss_slow := 1.0
+var _noise := 0.0
 var _t := 0.0
 
 func _process(delta: float) -> void:
@@ -262,7 +263,7 @@ func _threats(f: Fighter, b: Battle) -> void:
 func _beasts(_f: Fighter, b: Battle) -> void:
 	var cam: Camera3D = hud.night.eye.camera
 	for o: Beast in b.beasts:
-		if not _watch.has(o.id) or o == b.boss or o.ally or o.kind == "larawan":
+		if not _watch.has(o.id) or o == b.boss or o.ally or o.kind in ["larawan", "lunok"]:
 			continue
 		var at := hud.night.cast.head_of(o.id) + Vector3(0, 0.22, 0)
 		if cam.is_position_behind(at):
@@ -302,10 +303,19 @@ func _boss_bar(b: Battle, delta: float) -> void:
 	_plank(r)
 	draw_rect(Rect2(r.position, Vector2(w * _boss_slow, 14)), Color("e9dcc0", 0.7))
 	draw_rect(Rect2(r.position, Vector2(w * _boss, 14)), Color("a3201a") if not shut else Color("8d8478"))
-	for cut: float in [Widow.TEAR, Widow.LAST] if b.boss is Widow else [Weaver.SPLIT, Weaver.LAST]:
+	for cut: float in [Widow.TEAR, Widow.LAST] if b.boss is Widow else ([Weaver.SPLIT, Weaver.LAST] if b.boss is Weaver else [Serpent.GROUND, Serpent.MOON]):
 		draw_rect(Rect2(r.position.x + w * cut - 1.5, r.position.y - 3, 3, 20), Color(0, 0, 0, 0.8))
 	if b.boss.open():
 		draw_rect(r.grow(4), Look.AMBER, false, 2.5)
+	# How close the noise is to bringing it down.
+	var s := b.boss as Serpent
+	_noise = lerpf(_noise, clampf(s.noise, 0.0, 1.0) if s and s.up and s.state != "swallow" else 0.0, 1.0 - exp(-14.0 * delta))
+	if _noise > 0.02:
+		var q := Rect2(size.x * 0.5 - 130.0, 172, 260, 8)
+		_plank(q)
+		draw_rect(Rect2(q.position, Vector2(q.size.x * _noise, q.size.y)), Look.AMBER)
+		draw_string_outline(Look.font("strong"), Vector2(q.position.x - 208, 181), Lang.say("HUD_NOISE"), HORIZONTAL_ALIGNMENT_RIGHT, 196, 18, 5, Color(0, 0, 0, 0.7))
+		draw_string(Look.font("strong"), Vector2(q.position.x - 208, 181), Lang.say("HUD_NOISE"), HORIZONTAL_ALIGNMENT_RIGHT, 196, 18, Look.AMBER)
 
 func _floating() -> void:
 	var cam: Camera3D = hud.night.eye.camera

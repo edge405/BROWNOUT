@@ -3,6 +3,7 @@ extends RefCounted
 ## Menus of the watch: choosing a night, the workbench, the charms, and the account in the morning.
 
 var ui: Screens
+var _account: Array = []           ## What the last account was made from, to come back to it.
 
 func _init(screens: Screens) -> void:
 	ui = screens
@@ -31,7 +32,7 @@ func play(book: WatchBook) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == book.night:
 			b.add_theme_stylebox_override("normal", ui.chosen_box())
-	v.add_child(ui.para(Look.label(Lang.say("NIGHTSUB_%d" % (book.night + 1)) + ("" if book.is_open(1) else ".  " + Lang.say("NIGHT_LOCKED")), 21, Look.PAPER), 680))
+	v.add_child(ui.para(Look.label(Lang.say("NIGHTSUB_%d" % (book.night + 1)) + ("" if book.is_open(WatchNights.NIGHTS.size() - 1) else ".  " + Lang.say("NIGHT_LOCKED")), 21, Look.PAPER), 680))
 	v.add_child(Look.label(Lang.say("WATCH_LEVEL"), 23, Look.AMBER, "strong"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -147,6 +148,7 @@ func pause(live: bool) -> void:
 	ui.point_first()
 
 func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: bool) -> void:
+	_account = [r, filed, can_retry_boss, ranked]
 	var endless: bool = r.get("endless", false)
 	var race: Dictionary = r.get("race", {})
 	var good: bool = race.won if not race.is_empty() else r.won
@@ -199,6 +201,9 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 	g.add_child(Look.label(Lang.say("LINE_TOTAL"), 26, Look.AMBER, "strong"))
 	_right(g, str(r.score), Look.AMBER, 26)
 	ui.gap(v, 6)
+	var over: bool = r.won and r.get("last", false)
+	if over:
+		ui.button(v, Lang.say("ENDING_SEE"), "watch_ending")
 	if r.get("shared", false):
 		if r.host:
 			ui.button(v, Lang.say("AGAIN"), "lan_again")
@@ -212,7 +217,42 @@ func account(r: Dictionary, filed: Dictionary, can_retry_boss: bool, ranked: boo
 	if can_retry_boss:
 		ui.button(v, Lang.say("AGAIN_BOSS"), "watch_boss")
 	ui.button(v, Lang.say("TO_TITLE"), "title")
+	if over:
+		return ui.focus_first()
 	again.grab_focus.call_deferred()
+
+func account_again() -> void:
+	account(_account[0], _account[1], _account[2], _account[3])
+
+## After the last night: what became of the village, and which nights were kept to get there.
+func ending(book: WatchBook) -> void:
+	var v := ui.page(0.30, 780)
+	v.add_child(Look.label(Lang.say("ENDING_TITLE"), 56, Look.PAPER, "title"))
+	for i in 3:
+		v.add_child(ui.para(Look.label(Lang.say("ENDING_%d" % (i + 1)), 23), 760))
+	ui.gap(v, 6)
+	v.add_child(Look.label(Lang.say("ENDING_KEPT"), 23, Look.AMBER, "strong"))
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 30)
+	g.add_theme_constant_override("v_separation", 1)
+	v.add_child(g)
+	for i in WatchNights.NIGHTS.size():
+		var top := {}
+		var where := ""
+		for id: String in WatchNights.LEVEL_ORDER:
+			var t := book.top(i, id)
+			if not t.is_empty() and (top.is_empty() or t.score > top.score):
+				top = t
+				where = id
+		g.add_child(Look.label(night_name(i), 22))
+		g.add_child(Look.label("-" if where == "" else Lang.say("LEVEL_" + where.to_upper()), 22, Look.DIM))
+		g.add_child(Look.label("" if where == "" else "%s   %d" % [top.rank, top.score], 22, Look.AMBER, "strong"))
+		g.add_child(Look.label("" if where == "" else clock(top.t), 22, Look.DIM))
+	ui.gap(v, 6)
+	v.add_child(ui.para(Look.label(Lang.say("ENDING_NEXT"), 20, Look.DIM), 760))
+	ui.button(v, Lang.say("BACK"), "watch_ending_back")
+	ui.focus_first()
 
 ## The best of the watch: each night, and the ten longest nights without a morning, at each level.
 func boards(book: WatchBook) -> void:

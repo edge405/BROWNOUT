@@ -47,6 +47,14 @@ func chosen(action: String, data: Variant) -> void:
 		"watch_endless":
 			_night = ENDLESS
 			begin(_night, book.level)
+		"watch_ending":
+			Sfx.hush()
+			get_parent().show_morning()
+			ui.watch.ending(book)
+		"watch_ending_back":
+			Sfx.hush()
+			get_parent().refresh_stage()
+			ui.watch.account_again()
 		"watch_boards": ui.watch.boards(book)
 		"watch_again": begin(_night, book.level)
 		"watch_boss": begin(_night, book.level, 0, true)

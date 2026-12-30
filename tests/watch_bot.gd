@@ -57,6 +57,8 @@ func _threat(b: Battle, f: Fighter) -> Beast:
 	var guarded := b.boss is Weaver and (b.boss as Weaver).dolls > 0
 	var near := 9.0 if plan != "kite" else 14.0
 	for o: Beast in b.beasts:
+		if o.kind == "lunok" and (b.boss as Serpent).up:
+			continue
 		if o.hp <= 0.0 or o.ally or o.state == "lie" or o.kind == "kalahati" and b.boss and b.boss.y < 1.5:
 			continue
 		var d := o.pos.distance_to(f.pos)
@@ -150,11 +152,25 @@ func _fight(b: Battle, f: Fighter, foe: Beast, c: Intent) -> void:
 				return
 			if a != "" and left < 0.5:
 				return                                     # hold still for it
+	if b.boss is Serpent and (b.boss as Serpent).up and foe in [b.boss, (b.boss as Serpent).belly] and plan not in ["spam", "kite", "turtle"]:
+		var pot := -1
+		for i in b.pots.size():
+			if b.pots[i].rest <= 0.0 and (pot < 0 or f.pos.distance_to(b.pots[i].at) < f.pos.distance_to(b.pots[pot].at)):
+				pot = i
+		if pot >= 0:
+			var at: Vector2 = b.pots[pot].at
+			if f.pos.distance_to(at) > 1.3:
+				_walk(b, f, at, c)
+				c.bits |= Intent.RUN if f.stamina > 35.0 else 0
+			else:
+				_face(f, Vector3(at.x, 0.9, at.y), c, 14.0)
+				if b.offer(f).get("kind", "") == "pot": _press(c, Intent.USE)
+			return
 	if f.hp < 42.0 and f.flasks > 0 and d > 3.0:
 		_press(c, Intent.HEAL)
 		return
 	var air := foe.y > 1.6
-	var want := f.melee
+	var want := "sibat" if f.calling == "mandirigma" else f.melee      # what a fighter came with
 	if plan == "kite" or air or foe.kind == "santelmo" and d > 3.2 or d > 7.0 and foe == b.boss:
 		want = "sumpak" if "sumpak" in f.owned and d < 8.0 and int(f.stuff.bakal) > 0 else "tirador"
 	if plan == "spam":
@@ -221,11 +237,13 @@ func _errand(b: Battle, f: Fighter, c: Intent) -> void:
 	var home := plan == "turtle"
 	# Somebody at the lamp?
 	var feeding := false
+	var within := false
 	for o: Beast in b.beasts:
 		if o.hp > 0.0 and not o.ally and o.pos.distance_to(Field.LAMP) < 9.0 and o.role != "guard":
 			feeding = true
+			within = within or o.pos.y > -0.6      # the counter hides it from the street, its noise does not
 	if feeding and b.phase != "boss":
-		return _walk(b, f, Vector2(0.4, 1.6) if f.pos.y > 0.0 else Vector2(0, -1.6), c)
+		return _walk(b, f, Vector2(0.4, 1.6) if f.pos.y > 0.0 or within else Vector2(0, -1.6), c)
 	if b.lamp < 55.0 and int(f.stuff.gas) > 0 and b.phase != "boss":
 		return _go_use(b, f, Vector3(0, 1.1, 2.75), Vector2(0.0, 1.7), "oil", c)
 	if plan != "rush" and b.t < (70.0 if b.phase == "dusk" else 0.0) or home:
