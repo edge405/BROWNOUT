@@ -8,9 +8,9 @@
 
 ![Holding off the hounds at a nest](docs/screenshots/fight.webp)
 
-## [⬇ Download for Windows](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.3/BROWNOUT-4.0.0-beta.3-windows.zip)
+## [⬇ Download for Windows](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.4/BROWNOUT-4.0.0-beta.4-windows.zip)
 
-4.0.0-beta.3 · 126 MB · nothing to install · [other files and release notes](https://github.com/edge405/BROWNOUT/releases)
+4.0.0-beta.4 · 126 MB · nothing to install · [other files and release notes](https://github.com/edge405/BROWNOUT/releases)
 
 </div>
 
@@ -20,7 +20,7 @@ Search the houses before dark. Board the door, sharpen the bolo, and learn what 
 
 ## Play
 
-1. **[Download the ZIP](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.3/BROWNOUT-4.0.0-beta.3-windows.zip)** and unpack the whole folder.
+1. **[Download the ZIP](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-beta.4/BROWNOUT-4.0.0-beta.4-windows.zip)** and unpack the whole folder.
 2. Start **`BROWNOUT.exe`**.
 3. If Windows shows "Windows protected your PC", choose **More info → Run anyway**. The game is not signed with a paid certificate.
 
