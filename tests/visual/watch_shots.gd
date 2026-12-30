@@ -223,7 +223,7 @@ func s_builds() -> void:
 	b.fighters[1].pos = Vector2(0, -5.0)
 	for p: Array in [["harang", Vector2(-1.4, -2.6)], ["suyak", Vector2(1.2, -2.8)], ["guhit", Vector2(-1.2, -4.0)], ["sulo", Vector2(2.4, -4.2)]]:
 		f.act = ""; b.raise_build(f, p[0], p[1], 0.0)
-	_at(0.4, -6.9, Vector3(0, 0.4, -2.5), true); night.eye.building = "harang"; await _run(1.0)
+	_at(0.4, -8.2, Vector3(1.1, 0.0, -5.0), true); night.eye.building = "harang"; await _run(1.0)
 
 # --- weapons
 func _hold(w: String) -> void: f.owned.assign(["itak", "tirador", "sibat", "buntot", "sumpak"]); _dark(); _at(0.0, -4.6, Vector3(-9, 1.3, -4.6), true); f.take(w); await _run(0.8)

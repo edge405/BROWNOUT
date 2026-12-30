@@ -1,6 +1,6 @@
 # How to play
 
-This guide avoids spoilers. [The night watch](#the-night-watch) is the game that starts when you press Play. [The earlier editions](#the-earlier-editions) come after it.
+Everything you need to see the morning, and nothing that spoils it. [The night watch](#the-night-watch) is the game that starts when you press Play. [The earlier editions](#the-earlier-editions) come after it.
 
 ![The title screen](screenshots/01-title.jpg)
 
@@ -15,6 +15,8 @@ It burns down slowly, and faster when a creature reaches it. If you fall, you wa
 ### Before dark
 
 You have a little over a minute. Search the piles in and around the houses for wood, scrap, salt and kerosene. Use the workbench at the back of the store to improve or make a weapon. Press **B** to build where you expect trouble. If you are ready early, use the lamp to let night fall.
+
+![The workbench](screenshots/05-workbench.jpg)
 
 People may come to the window and trade supplies. Serving them is up to you.
 
@@ -34,6 +36,7 @@ People may come to the window and trade supplies. Serving them is up to you.
 | Ghosts | Hard to hit in the dark. Shine the flashlight on them, or use salt |
 | The horse-headed one | Meet its charge with a spear, or stand in front of a wall and move |
 | The giant | Leave it alone, or bring it something it likes |
+| The one that walks backwards | It waits while you look at it, but not for ever. Keep it in sight, and use a spear or salt |
 | Living fire | Guard just before its fire lands and it flies back. Step away when it goes out |
 
 ### Nests

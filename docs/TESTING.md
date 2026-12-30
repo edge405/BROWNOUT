@@ -17,7 +17,7 @@ A suite passes only if it reports success, exits cleanly and logs no script erro
 ## Balance
 
     python tests/sim/watch_run.py average/fair/tanod/6     the night watch: skill, plan, level, how many nights
-    python tests/sim/watch_run.py average/fair/tanod/6/night=1     the same on the second night; night=-1 is the endless one, crew=2 a shared one
+    python tests/sim/watch_run.py average/fair/tanod/6/night=1     the same on the second night, night=2 on the last; night=-1 is the endless one, crew=2 a shared one
     python tests/sim/run.py                window mode
     python tests/sim/town_run.py           barangay nights
 
@@ -35,16 +35,16 @@ These need a display. The two `shoot` scripts also need Pillow. The rest start t
     godot --path . --disable-vsync --script tests/harness.gd -- --run=visual/bench_watch --profile=bench --quality=0
     godot --path . --write-movie build/fight.avi --fixed-fps 30 --script tests/harness.gd -- --run=visual/watch_film --profile=film --from=150 --for=16 --seed=8
 
-Both take `--night=1` for the second night and `--boss` for its last fight. Run benchmarks with nothing else using the graphics card.
+Both take `--night=1` for the second night, `--night=2` for the last, and `--boss` for its last fight. Run benchmarks with nothing else using the graphics card.
 
 ## Measured
 
-The night watch at 1280×720 with a crowd of creatures, on Intel Iris Xe graphics (Core i5-1135G7, 16 GB, Windows 11):
+The last night, the heaviest of the three, at 1280×720 with a crowd of creatures, on Intel Iris Xe graphics (Core i5-1135G7, 16 GB, Windows 11):
 
 | Graphics | Average | Slowest 5 % of frames |
 | --- | --- | --- |
-| Low | 97 fps | 15 ms |
-| Medium | 49 fps | 26 ms |
+| Low | 104 fps | 13 ms |
+| Medium | 45 fps | 26 ms |
 
 The target is a steady 30 fps or better on integrated graphics at Low. No other hardware has been measured.
 

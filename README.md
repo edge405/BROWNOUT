@@ -6,7 +6,7 @@
 
 **First-person survival horror from Filipino folklore · Windows · Free**
 
-![Holding off the hounds at a nest](docs/screenshots/fight.webp)
+![Something lunges out of the dark at a nest](docs/screenshots/fight.webp)
 
 ## [⬇ Download for Windows](https://github.com/edge405/BROWNOUT/releases/download/v4.0.0-rc.2/BROWNOUT-4.0.0-rc.2-windows.zip)
 
@@ -14,9 +14,13 @@
 
 </div>
 
-The power is out. Three nests have opened around the village, and what crawls out of them is walking towards your grandmother's sari-sari store. The kerosene lamp on her table is the only thing they fear.
+The power goes out, as it often does. The neighbours light candles and complain. Then the dogs stop barking.
 
-Search the houses before dark. Board the door, sharpen the bolo, and learn what each creature hates. Then go out there and break the nests before the lamp goes out.
+Three nests have opened around the village, and the things that crawl out of them are walking towards your grandmother's store. They are not coming for the money. They are coming for the kerosene lamp on her table, because it is the last light left.
+
+You have a bolo, a little over a minute of daylight, and a shop full of instant noodles.
+
+**Keep the lamp burning. Go out and break the nests. Make it to morning.**
 
 ## Play
 
@@ -24,30 +28,51 @@ Search the houses before dark. Board the door, sharpen the bolo, and learn what 
 2. Start **`BROWNOUT.exe`**.
 3. If Windows shows "Windows protected your PC", choose **More info → Run anyway**. The game is not signed with a paid certificate.
 
-Press **Play**, then **Begin the night**. The first night teaches you as you go, and **Gentle** is a good level to learn on. A night takes about ten minutes.
+Press **Play**, then **Begin the night**. It teaches you as you go, and **Gentle** is a good level to start on. A night lasts about ten minutes, if the lamp does.
 
 The first start takes longer than later ones, while your computer prepares the graphics.
 
-## What is in it
+## What is out there
 
-- **Fights you win by reading.** A white flash can be blocked or parried. A red one must be dodged. Every attack shows itself first, and every swing costs stamina.
-- **Creatures with a weakness.** Salt, light, fire, a wall in the right place. They flank, retreat and notice your habits, so one trick will not last the night.
-- **A store worth defending.** Barricades, spikes, salt lines and torches. Trade at the window if you need supplies.
-- **Your own way to win.** Five weapons, a workbench, and a charm to choose for each nest you break.
-- **Three nights and an ending.** Each has its own nests, creatures and last visitor, and the last visitor has more than one way of fighting. Win a night to open the next.
-- **No morning.** An endless night where broken nests grow back elsewhere and the dark presses harder. Your ten best are kept for each level.
-- **Every loss explained.** The morning account says what went wrong, line by line, and one thing to try next.
+You may know some of them from your lola's stories. If you don't, you are about to meet them the hard way.
+
+- **Something with the head of a horse** that charges in a straight line. Mind which wall you are standing in front of.
+- **A woman in white** your blade goes almost straight through, until you put a light on her.
+- **A fire that remembers being a person.** What it throws at you can be sent back.
+- **A giant in the old tree** who does not have to be your enemy. He has a weakness, and it is not a sword.
+- **One that walks backwards.** It waits while you look at it, though not for ever. Now, who is watching the other one?
+
+And each night ends with a visitor of its own.
+
+| | |
+| --- | --- |
+| **The first night** | *Three nests, and something with wings* |
+| **The second night** | *Mist, thrown fire, and a man made of insects* |
+| **The last night** | *A full moon, and something that wants to eat it* |
 
 | | |
 | :---: | :---: |
-| ![The store at dusk](docs/screenshots/02-dusk.jpg) | ![Hounds coming from a nest](docs/screenshots/03-fight.jpg) |
-| *Get ready before dark* | *They are after you* |
-| ![Building in front of the store](docs/screenshots/04-builds.jpg) | ![The workbench](docs/screenshots/05-workbench.jpg) |
-| *Block the way in* | *Make one thing better* |
+| ![A neighbour at the store window at dusk](docs/screenshots/02-dusk.jpg) | ![Something with long arms lunges beside a hound](docs/screenshots/03-fight.jpg) |
+| *Dusk. She wants soap. You want scrap metal.* | *Dark. Nobody wants soap.* |
+| ![Placing a barricade in front of the store](docs/screenshots/04-builds.jpg) | ![The full moon above the lane](docs/screenshots/06-moon.jpg) |
+| *Four things to build, never enough wood* | *On the last night, look up* |
+
+## How you survive
+
+- **Read the blow.** Every attack shows itself first. A white flash can be blocked, or parried if you are brave. A red one cannot. Dodge.
+- **Do not get comfortable.** They watch how you fight. Lean on one trick and the screen tells you: *"They have noticed. You dodge too much. They will wait for you to land."*
+- **Fight with what a store has.** Salt, kerosene bottles, a slingshot, a stingray's tail, a shotgun made of pipe. Barricades, spikes, salt lines and torches for the ones that get past you.
+- **Leave the light, or lose it.** Hide beside the lamp and the nests never stop. Go out too long and you may be told that they have reached it.
+- **Become someone.** Every nest you break offers three charms; you keep one. Win a night, and you can return as a fighter, a hunter or a healer.
+- **Lose, and know why.** The morning account tells you what went wrong and one thing to try next. Then it is one press to go again.
+
+Want more? **No morning** is the night that does not end. The nests grow back, the dark presses harder, and the lamp *will* go out. The only question is how much you broke first.
 
 ### Earlier editions
 
-The horror shifts that came before are still here, complete, under **Earlier editions**. In these you serve customers through a window at night, and some of them are not quite people.
+Before the fighting, this was a quieter kind of horror, and it is still here, complete. You stand behind the counter at night. Customers come to the window and ask for coffee, soap, candles. Most of them are your neighbours.
+
+Look at their hands before you give them anything.
 
 | | |
 | :---: | :---: |
@@ -93,7 +118,7 @@ Neither translation has been checked by a native speaker yet. [Corrections are v
 | **Memory** | The game itself uses about 3 GB |
 | **Disk** | 200 MB |
 
-Tested on a laptop with Intel Iris Xe graphics (Core i5-1135G7, 16 GB) at 1280×720. The busiest fight ran at about 97 frames per second on Low, and 49 on Medium. Other machines have not been measured. There is no gamepad support, and no Mac or Linux build.
+Tested on a laptop with Intel Iris Xe graphics (Core i5-1135G7, 16 GB) at 1280×720. The busiest fight measured ran at about 100 frames per second on Low, and 45 on Medium. Other machines have not been measured. There is no gamepad support, and no Mac or Linux build.
 
 ## Two players
 
@@ -101,8 +126,8 @@ For two computers on the same network. Choose **Play → Two players on a local 
 
 | | |
 | --- | --- |
-| **Keep watch together** | One lamp, two watchmen, bigger packs |
-| **Race to morning** | A village each. Every nest you break sends a pack to the other |
+| **Keep watch together** | One lamp, two watchmen, bigger packs, and somebody to blame |
+| **Race to morning** | A village each. Every nest you break sends a pack to your friend |
 
 Nothing is sent over the internet. [Setting it up](docs/PLAYING.md#two-players)
 
@@ -126,6 +151,16 @@ Anything else: [open an issue](https://github.com/edge405/BROWNOUT/issues). Plea
 **Players:** [How to play](docs/PLAYING.md) · [What changed](CHANGELOG.md) · [All releases](https://github.com/edge405/BROWNOUT/releases)<br>
 **Developers:** [Run from source](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Art and audio](docs/ART.md) · [Credits and licences](ASSETS.md)
 
-This is a release candidate. All three nights, the ending, the endless night and shared nights are in. What it needs now is players: reports from other computers, and native readers for the translations.
+This is a release candidate: the whole game is in, from the first night to the ending. What it needs now is you. Say where you got lost, what felt unfair, and what made you jump, by [opening an issue](https://github.com/edge405/BROWNOUT/issues). Native readers of Filipino and Hiligaynon are especially welcome.
+
+### A few words you will meet
+
+| | |
+| --- | --- |
+| **Brownout** | What Filipinos call a power cut. Everybody there has a story about one |
+| **Sari-sari store** | A small shop run from the front window of a home, selling a little of everything, one sachet at a time |
+| **Bolo** | A heavy farm knife. Every house has one |
+| **Lola** | Grandmother |
+| **Tabi-tabi po** | "Excuse me, please." Said when passing places where someone you cannot see might live |
 
 <div align="center"><br><em>Tabi-tabi po.</em></div>
