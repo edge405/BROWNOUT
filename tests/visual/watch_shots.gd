@@ -406,3 +406,15 @@ func s_warn_red() -> void:
 		if o.state == "wind" and o.t > 0.5: break
 	_still()
 func s_hurt() -> void: await _meet("aso", 2.2, 0.3); night.set_process(true); f.hp = 26; night.hud.hurt(Vector2(-3, -3), 20); night.hud.toast("+2 scrap"); night.hud.toast(Lang.say("TOAST_PARRY"), Look.AMBER); night.hud.headline(Lang.say("RAID"), Lang.say("RAID_SUB_SIEGE"), 3.0, Look.RED); Settings.values.hints = true; night.hud.coach("COACH_GUARD", ["guard"]); await _run(0.25); _still()
+## Climbing out past a neighbour, seen by the one who climbs: at the counter, on it, and just outside.
+func _climb(z: float) -> void:
+	b._next_guest = 0.0; _at(0.0, 1.3, Vector3(0, 1.5, -5)); await _run(5.5); var left := 240
+	while f.pos.y > z and left > 0: left -= 1; _intent.move = Vector2(0, -1); await get_tree().process_frame
+	_still()
+func s_climb_a() -> void: await _climb(1.25)
+func s_climb_b() -> void: await _climb(-0.15)
+func s_climb_c() -> void: await _climb(-1.0)
+func s_loot_far() -> void: _at(0.5, -4.4, Vector3(7.6, 0.6, -3.6)); await _run(0.6); _still()
+func s_loot_near() -> void: _at(-1.4, -13.0, Vector3(-1.4, 0.4, -14.6)); await _run(0.6); _still()
+func s_loot_dark() -> void: _dark(); _at(-3.0, -4.6, Vector3(7.6, 0.6, -3.6)); await _run(0.8); _still()
+func s_loot_dusk() -> void: _at(5.4, -4.2, Vector3(7.6, 0.5, -3.6)); await _run(0.6); _still()

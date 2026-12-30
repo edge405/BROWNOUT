@@ -6,6 +6,7 @@ static var BODIES := {tiyanak = ImpBody, aso = HoundBody, tikbalang = HorseBody,
 	bakunawa = SerpentBody, lunok = BellyBody, sigbin = SigbinBody}
 const FAR := 46.0
 const DEATH := 1.5
+const ROOM := 0.72                   ## Metres between a neighbour and a player.
 const RIM := 1 << 7                  ## A layer only creatures are on, for the light that draws their edge.
 
 var battle: Battle
@@ -21,6 +22,7 @@ var _next := {}
 var partner := ""                    ## What the other player is called.
 var _mates := {}
 var _guest: Visitor
+var _aside := 0.0                   ## Which way the neighbour at the window has stepped, to let someone climb out.
 var _pool := {}
 var _rim := DirectionalLight3D.new()  ## Moonlight from behind them, wherever the player looks: dark shapes stay readable.
 
@@ -37,11 +39,14 @@ func setup(b: Battle, camera: Node3D, effects: WatchFx) -> void:
 	add_child(_rim)
 
 ## Builds one of each behind the opening card, so nothing stutters when it first appears.
-func warm(kinds: Array) -> void:
+## Draws one of each kind once, inside the hall across the lane, so that none is seen and none stutters when it comes.
+func warm(kinds: Array, at: Vector3) -> void:
 	Materials.ready_people()
 	for k: String in kinds:
+		if _pool.has(k):
+			continue
 		var b := _make(k)
-		b.position = Vector3(1.5, 0.2, -4.0)
+		b.position = at
 		b.state = "circle"
 		_pool[k] = [b]
 
@@ -53,6 +58,7 @@ func cool() -> void:
 
 func _make(kind: String) -> TownBody:
 	var b: TownBody = BODIES[kind].new() if kind != "larawan" else WeaverBody.new(true)
+	b.position.y = -30.0                # its first sparks fly before it is put in its place
 	add_child(b)
 	b.watch = eye
 	for m in b.find_children("*", "GeometryInstance3D", true, false):
@@ -261,7 +267,7 @@ func _mates_update(_alpha: float, delta: float) -> void:
 			m.position = Vector3(f.pos.x, 0, f.pos.y)
 			_mates[f.id] = m
 		var at: Vector3 = (_mates[f.id] as Node3D).position.lerp(Vector3(f.pos.x, f.y, f.pos.y), 1.0 - exp(-18.0 * delta))
-		_mates[f.id].show_player([f.id, 0, 0, f.pos.x, f.pos.y, f.yaw, f.pitch, false, f.torch, f.down, -1, "", f.vel.length()], at, f.yaw, delta)
+		_mates[f.id].show_player([f.id, 0, 0, f.pos.x, f.pos.y, f.yaw, f.pitch, f.stoop() > 0.2, f.torch, f.down, -1, "", f.vel.length()], at, f.yaw, delta)
 		_mates[f.id].arm(f, delta)
 
 func _guest_update(delta: float) -> void:
@@ -272,6 +278,7 @@ func _guest_update(delta: float) -> void:
 			_guest.stride = 2.6
 			_guest.rotation.y = lerp_angle(_guest.rotation.y, PI * 0.5, 1.0 - exp(-6.0 * delta))
 			_guest.hands = Visitor.Hands.WALK
+			_keep_apart()
 			if _guest.position.x > 9.0:
 				_guest.queue_free()
 				_guest = null
@@ -283,7 +290,8 @@ func _guest_update(delta: float) -> void:
 		add_child(_guest)
 		_guest.setup(c.who, true)
 		_guest.position = Vector3(-9.0, 0, -1.6)
-	var goal := Vector3(0, 0, -1.05)
+	_make_way()
+	var goal := Vector3(0, 0, -1.05) if _aside == 0.0 else Vector3(1.15 * _aside, 0, -1.25)
 	var d := goal - _guest.position
 	if d.length() > 0.08:
 		var pace := minf(2.7, d.length() * 3.0)
@@ -291,6 +299,8 @@ func _guest_update(delta: float) -> void:
 		_guest.stride = pace
 		_guest.rotation.y = lerp_angle(_guest.rotation.y, atan2(d.x, d.z), 1.0 - exp(-8.0 * delta))
 		_guest.hands = Visitor.Hands.WALK
+	elif _aside != 0.0:
+		_guest.stride = 0.0
 	else:
 		_guest.stride = 0.0
 		_guest.rotation.y = lerp_angle(_guest.rotation.y, 0.0, 1.0 - exp(-8.0 * delta))
@@ -298,3 +308,25 @@ func _guest_update(delta: float) -> void:
 		if _guest.hands == Visitor.Hands.WALK:
 			_guest.place_hands()
 	_guest.gaze_target = eye
+	_keep_apart()
+
+## The window is also a way out. Whoever waits there steps to the side while somebody climbs through.
+func _make_way() -> void:
+	for f: Fighter in battle.fighters.values():
+		if f.pos.y < Field.SILL.end.y and f.pos.distance_to(Vector2(0, -1.05)) < 1.9:
+			if _aside == 0.0:
+				_aside = -1.0 if f.pos.x > 0.0 else 1.0
+			return
+	_aside = 0.0
+
+## Nobody stands inside anybody, however fast they came.
+func _keep_apart() -> void:
+	for f: Fighter in battle.fighters.values():
+		var d := Vector2(_guest.position.x, _guest.position.z) - f.pos
+		var l := d.length()
+		if l < ROOM:
+			var to := d / l if l > 0.01 else Vector2.RIGHT
+			if absf(to.x) < 0.5:
+				to = Vector2(_aside if _aside != 0.0 else 1.0, 0.0)
+			_guest.position.x = f.pos.x + to.x * ROOM
+			_guest.position.z = minf(f.pos.y + to.y * ROOM, -1.0)

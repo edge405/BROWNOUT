@@ -13,6 +13,11 @@ func press(action: String, data: Variant = null) -> bool:
 		if b.get_meta("action", "") == action and (data == null or b.get_meta("data") == data) and not b.disabled:
 			b.pressed.emit(); await frames(2); return true
 	return false
+func _strays(n: WatchNight) -> int:      # bodies that are drawn but belong to nothing alive
+	var out := 0
+	for c in n.cast.get_children():
+		if c is TownBody and c.visible and c.position.y > -5.0 and not c in n.cast.bodies.values(): out += 1
+	return out
 func words() -> String:
 	var out := ""
 	if main.screens._page:
@@ -29,10 +34,18 @@ func run() -> void:
 	ok(await press("watch"), "the watch is first on the title"); ok("THE NIGHT WATCH" in words(), "its page"); ok(await press("watch_level", "madali") and main.watch.book.level == "madali", "a level is chosen"); ok(await press("watch_how", "watch") and "White: block" in words(), "how to survive"); await press("watch_how_back"); await press("watch_level", "tanod")
 	ok(await press("watch_start"), "it begins"); ok(night_() != null and not main.screens.open() and main.current() == night_(), "the night is up")
 	await until(func() -> bool: return night_()._warm == 0, 3.0); var n := night_(); var b := n.battle; var me := n.me; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	ok(_strays(n) == 0, "nobody stands about who is not in the night")
 	# Moving and looking.
 	var from := me.pos; n.eye.face(0.0); hold("forward"); await wait(0.5); release("forward"); ok(me.pos.distance_to(from) > 0.3, "keys walk")
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var yaw: float = n.eye.yaw(); var mm := InputEventMouseMotion.new(); mm.relative = Vector2(120, 0); mm.screen_relative = Vector2(120, 0); Input.parse_input_event(mm); await frames(2); ok(n.eye.yaw() < yaw, "the mouse turns the eyes")
+	# A neighbour at the window lets whoever climbs through pass, out and in again, and comes back to the window.
+	var cast: BattleCast = n.cast; var close := [9.0]; var side := [0.0]; b._next_guest = 0.0; me.pos = Vector2(0, 1.4); me.vel = Vector2.ZERO; n.eye.face(0.0); await until(func() -> bool: return b.customer.get("here", false) and cast._guest and cast._guest.hands == Visitor.Hands.COUNTER, 8.0)
+	var high := [0.0]
+	var near := func() -> bool:
+		var g := Vector2(cast._guest.position.x, cast._guest.position.z); close[0] = minf(close[0], g.distance_to(me.pos)); side[0] = maxf(side[0], absf(g.x)); var head: Vector3 = n.eye.camera.global_position; high[0] = maxf(high[0], head.y if absf(head.z) < 0.3 else 0.0); return false
+	ok(cast._guest != null and absf(cast._guest.position.x) < 0.1, "a neighbour waits at the window"); hold("forward"); await until(func() -> bool: near.call(); return me.pos.y < -3.0, 4.0); release("forward"); ok(me.pos.y < -3.0 and close[0] > 0.6 and side[0] > 0.6, "and steps aside for whoever climbs out (%.2f m apart)" % close[0])
+	await until(func() -> bool: return absf(cast._guest.position.x) < 0.1 and cast._guest.hands == Visitor.Hands.COUNTER, 3.0); ok(absf(cast._guest.position.x) < 0.1 and cast._guest.hands == Visitor.Hands.COUNTER, "then returns to it"); close[0] = 9.0; n.eye.face(PI); hold("forward"); await until(func() -> bool: near.call(); return me.pos.y > 0.5, 4.0); release("forward"); ok(me.pos.y > 0.5 and close[0] > 0.6, "and for whoever climbs in (%.2f m)" % close[0]); ok(high[0] > 1.4 and high[0] < 2.0, "the head stays under the beam of the window (%.2f m)" % high[0]); b.customer = {}; b._next_guest = 999.0
 	# A swing meets a hound; its health falls.
 	b.beasts.clear(); me.pos = Vector2(0, -5); me.vel = Vector2.ZERO; n.eye.face(0.0); var dog := b.spawn("aso", Vector2(0, -6.4), "hunt", -1); dog.go("stagger"); await swing(); await wait(0.4); ok(dog.hp < dog.most, "a click cuts"); ok(me.tally.swings >= 1, "one swing was made")
 	click(MOUSE_BUTTON_RIGHT, true); await wait(0.2); ok(me.act == "guard", "the right button guards"); click(MOUSE_BUTTON_RIGHT, false); await wait(0.1)
@@ -69,6 +82,6 @@ func run() -> void:
 	ok(not s.up and s.state == "stun", "two pots by the use key bring it down"); await wait(0.6)
 	s.hp = s.most * 0.3; s.stage = 3; await wait(0.4); ok(n.scape.eaten > 0.05, "the moon goes"); s.harm(1.0e6, "talim", 0.0, me.pos, me); await frames(3); ok(b.over == "won" and n.ending, "it dies"); await wait(3.0); ok(n._lit and n.scape.eaten == 0.0, "the lights and the moon come back")
 	await until(func() -> bool: return main.screens.open(), 14.0); ok("The Bakunawa" in words() and "huli" in main.watch.book.won, "it is on the account"); ok(await press("watch_ending") and "THE BROWNOUT IS OVER" in words() and "The last night" in words(), "the morning after"); ok(await press("watch_ending_back") and "The Bakunawa" in words(), "and back to the account")
-	ok(await press("watch_again"), "once more"); await until(func() -> bool: return night_() != null and night_()._warm == 0, 4.0); n = night_(); ok(n.battle.night == 2 and n.battle.boss == null and n.scape.eaten == 0.0 and not n._lit, "nothing of the ending is carried over"); main.to_title(); await frames(3)
+	ok(await press("watch_again"), "once more"); await until(func() -> bool: return night_() != null and night_()._warm == 0, 4.0); n = night_(); ok(n.battle.night == 2 and n.battle.boss == null and n.scape.eaten == 0.0 and not n._lit, "nothing of the ending is carried over"); ok(_strays(n) == 0, "and nobody stands about in the last night either"); main.to_title(); await frames(3)
 	ok(await press("legacy") and await press("setup", "story"), "the earlier editions are kept"); main.to_title(); await frames(3)
 	main.free(); await frames(3)

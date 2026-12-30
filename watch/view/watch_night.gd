@@ -6,6 +6,8 @@ extends Node3D
 signal finished(result: Dictionary)
 signal page_wanted(kind: String)     ## "charms" or "bench": choices that stop a night played alone.
 
+const UNSEEN := Vector3(-2.5, 0.2, -12.5)      ## Behind the front wall of the hall, but in front of the eyes.
+
 var battle: Battle
 var me: Fighter
 var my_id := 1
@@ -67,8 +69,8 @@ func _ready() -> void:
 	for b: String in battle.config.get("bosses", [battle.config.boss]):
 		kinds.append(b)
 		kinds.append_array({balo = ["kalahati"], barang = ["manika", "larawan"], bakunawa = ["sigbin"]}[b])
-	cast.warm(kinds)
-	fx.warm(Vector3(0, 1.0, -3.0))
+	cast.warm(kinds, UNSEEN)
+	fx.warm(UNSEEN + Vector3(0, 0.8, 0))
 	eye.face(PI if me.pos.y < 0.0 else 0.0)
 	scape.apply_state(scape.ready_state())
 	Sfx.occluder = _walled

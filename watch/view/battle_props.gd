@@ -224,12 +224,15 @@ func _sync_pots(delta: float) -> void:
 		g.visible = wanted and battle.pots[i].rest <= 0.0
 		g.scale = Vector3.ONE * (0.8 + 0.35 * sin(_t * 5.0 + i))
 
+## Points at something to fetch or to strike.
 func _glint(c: Color, size: float) -> MeshInstance3D:
 	var g := MeshInstance3D.new()
-	var q := Puff.quad(size, Color(c, 0.55))
-	(q.material as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	(q.material as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	(q.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/beckon.gdshader")
+	m.set_shader_parameter("tint", c)
+	q.material = m
 	g.mesh = q
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return g

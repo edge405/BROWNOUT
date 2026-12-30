@@ -72,7 +72,11 @@ func aim() -> Vector3:
 	return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 
 func eye() -> Vector3:
-	return Vector3(pos.x, y + EYE, pos.y)
+	return Vector3(pos.x, y + EYE - stoop(), pos.y)
+
+## How far the head is down to pass under the beam, on top of the counter.
+func stoop() -> float:
+	return 0.8 * y if Field.on_sill(pos) else 0.0
 
 func has(charm: String) -> bool:
 	return charm in charms

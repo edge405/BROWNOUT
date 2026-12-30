@@ -162,7 +162,7 @@ func follow(f: Fighter, at: Vector3, delta: float) -> void:
 	var side := Basis(Vector3.UP, _yaw).x
 	var drift := f.vel.dot(Vector2(side.x, side.z))
 	_side = lerpf(_side, -drift / Fighter.WALK * 0.014 if bob else 0.0, 1.0 - exp(-8.0 * delta))
-	var want := Fighter.EYE
+	var want := Fighter.EYE - f.stoop()
 	if f.act == "dodge": want -= 0.34 * sin(clampf(f.act_t / f.act_len, 0.0, 1.0) * PI)
 	if f.act == "search" or f.act == "build": want -= 0.45
 	_fall = move_toward(_fall, 1.0 if f.act == "down" else 0.0, delta * (2.6 if f.act == "down" else 9.0))

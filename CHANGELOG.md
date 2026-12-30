@@ -2,6 +2,18 @@
 
 Versions are numbered major.minor.patch. A version ending in `-beta` or `-rc` is for trying out. A `-beta` may still change; an `-rc` is finished as far as testing can tell and becomes the release if nothing serious turns up.
 
+## 4.0.0-rc.2
+
+### Fixed
+
+- Climbing out through the store window went straight through a waiting neighbour, and the view passed through the beam above. Neighbours now step aside, and you duck.
+- On the last night, a creature that was not part of the night stood motionless in the lane outside the store. A flame could also flare up on the counter as a night began.
+- The marks over things worth searching were large pale balls. They are now small lights that show from afar and fade when you are close.
+
+### Known limits
+
+- Both players need the same version. This one cannot join 4.0.0-rc.1 or any beta.
+
 ## 4.0.0-rc.1
 
 ### New
