@@ -90,7 +90,7 @@ Neither translation has been checked by a native speaker yet. [Corrections are v
 | --- | --- |
 | **System** | 64-bit Windows. Tested on Windows 11 |
 | **Graphics** | A card or chip with Vulkan 1.2 |
-| **Memory** | The game itself uses about 2.2 GB |
+| **Memory** | The game itself uses about 3 GB |
 | **Disk** | 200 MB |
 
 Tested on a laptop with Intel Iris Xe graphics (Core i5-1135G7, 16 GB) at 1280×720. The busiest fight ran at about 97 frames per second on Low, and 49 on Medium. Other machines have not been measured. There is no gamepad support, and no Mac or Linux build.
